@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+# Record-level outputs never enter the repo; scripts write group aggregates only.
+*.h5
+*.parquet
+scratch/

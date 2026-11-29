@@ -1,0 +1,203 @@
+"""Split the change in household net income into its leaves.
+
+At the pinned commit, household_net_income adds household_market_income,
+household_benefits and household_refundable_tax_credits, and subtracts
+household_tax_before_refundable_credits and household_health_costs. Each of
+those is a list of variables (some from parameters, some in code). This
+module walks that tree to its leaves, so the change in each leaf is
+measured, and the caller checks that the leaves sum to the total.
+
+Reported groups:
+
+- ``wages``: the change in employment income, which under these reforms is
+  the employer-incidence module's wage pass-through.
+- ``employee_surcharge`` and ``self_employment_surcharge``: the new levy
+  (computed by ``scenarios.surcharge``), split out of the employee Medicare
+  and self-employment Medicare leaves.
+- ``existing_payroll_taxes``: every other change in employee and
+  self-employment payroll taxes, mostly existing taxes on the lower wages.
+- ``federal_income_tax``: income_tax_before_refundable_credits less
+  income_tax_refundable_credits_in_force, the federal return's tax after
+  refundable credits (so EITC and refundable CTC count here). The premium
+  tax credit is reported on its own.
+- ``state_local_income_tax``: state and local taxes before refundable
+  credits, less their refundable credits.
+- one entry per benefit program, and any other market-income leaf.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from wish_ltss import arr
+
+EMPLOYEE_PAYROLL = [
+    "employee_social_security_tax",
+    "employee_medicare_tax",
+    "additional_medicare_tax",
+    "employee_state_payroll_tax",
+]
+SELF_EMPLOYMENT = [
+    "self_employment_social_security_tax",
+    "self_employment_medicare_tax",
+]
+FEDERAL_INCOME_TAX_BEFORE = ["income_tax_before_refundable_credits", "flat_tax"]
+FEDERAL_REFUNDABLE = ["income_tax_refundable_credits_in_force"]
+PREMIUM_TAX_CREDIT = ["premium_tax_credit_in_force"]
+STATE_LOCAL_BEFORE = [
+    "household_state_tax_before_refundable_credits",
+    "local_income_tax_before_refundable_credits",
+    "local_occupational_tax",
+]
+STATE_LOCAL_REFUNDABLE = [
+    "household_refundable_state_tax_credits",
+    "household_refundable_local_tax_credits",
+]
+
+
+def _as_list(spec, parameters):
+    if isinstance(spec, str):
+        node = parameters
+        for part in spec.split("."):
+            node = getattr(node, part)
+        return list(node)
+    return list(spec)
+
+
+def annual(sim, variable, period, map_to=None):
+    """A variable's annual value as a float array, summing months if needed."""
+    definition = sim.tax_benefit_system.get_variable(variable).definition_period
+    if definition == "month":
+        return sum(
+            arr(sim.calculate(variable, f"{period}-{m:02d}", map_to=map_to)).astype(
+                np.float64
+            )
+            for m in range(1, 13)
+        )
+    return arr(sim.calculate(variable, period, map_to=map_to)).astype(np.float64)
+
+
+def check_tree(system, period) -> None:
+    """Fail if the pinned tree this module assumes has changed."""
+    from policyengine_us.variables.gov.irs.tax.payroll.employee_payroll_tax import (
+        EMPLOYEE_PAYROLL_TAX_COMPONENTS,
+    )
+
+    if list(EMPLOYEE_PAYROLL_TAX_COMPONENTS) != EMPLOYEE_PAYROLL:
+        raise RuntimeError(
+            f"employee payroll tax components changed: {EMPLOYEE_PAYROLL_TAX_COMPONENTS}"
+        )
+    expected = {
+        "household_net_income": (
+            [
+                "household_market_income",
+                "household_benefits",
+                "household_refundable_tax_credits",
+            ],
+            ["household_tax_before_refundable_credits", "household_health_costs"],
+        ),
+        "household_tax_before_refundable_credits": (
+            [
+                "employee_payroll_tax",
+                "self_employment_tax",
+                "income_tax_before_refundable_credits",
+                "flat_tax",
+                "household_state_tax_before_refundable_credits",
+                "local_income_tax_before_refundable_credits",
+                "local_occupational_tax",
+            ],
+            None,
+        ),
+        "household_refundable_tax_credits": (
+            [
+                "income_tax_refundable_credits_in_force",
+                "premium_tax_credit_in_force",
+                "household_refundable_state_tax_credits",
+                "household_refundable_local_tax_credits",
+            ],
+            None,
+        ),
+    }
+    for name, (adds, subtracts) in expected.items():
+        variable = system.get_variable(name)
+        if list(variable.adds) != adds:
+            raise RuntimeError(f"{name} adds changed: {variable.adds}")
+        if subtracts is not None and list(variable.subtracts or []) != subtracts:
+            raise RuntimeError(f"{name} subtracts changed: {variable.subtracts}")
+    parameters = system.parameters(str(period))
+    if parameters.gov.hud.abolition:
+        raise RuntimeError("HUD abolition changes household_benefits' list")
+    flat = parameters.gov.contrib.ubi_center.flat_tax
+    if flat.abolish_payroll_tax or flat.abolish_self_emp_tax:
+        raise RuntimeError("a payroll-tax abolition switch is on")
+
+
+def leaves(system, period) -> dict[str, list[str]]:
+    """Leaf variables by top-level node, at ``period``."""
+    parameters = system.parameters(str(period))
+    market = system.get_variable("household_market_income").adds
+    return {
+        "market": _as_list(market, parameters),
+        "benefits": list(parameters.gov.household.household_benefits),
+        "health_costs": ["household_health_costs"],
+    }
+
+
+def household_changes(reform_sim, baseline_sim, period, levy_surcharge_household):
+    """Change in each leaf, mapped to households, plus the grouped terms.
+
+    ``levy_surcharge_household`` maps "employee" and "self_employment" to
+    household-level arrays of the new levy (the employer side doesn't enter
+    household income directly; it reaches it through wages).
+
+    Returns (leaf_changes, groups), both dicts of household-level arrays.
+    Signs follow household net income: a positive value raises it.
+    """
+    system = reform_sim.tax_benefit_system
+    tree = leaves(system, period)
+
+    def delta(variable):
+        reform = annual(reform_sim, variable, period, "household")
+        base = annual(baseline_sim, variable, period, "household")
+        return reform - base
+
+    leaf = {}
+    for name in tree["market"]:
+        leaf[f"market:{name}"] = delta(name)
+    for name in tree["benefits"]:
+        leaf[f"benefit:{name}"] = delta(name)
+    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
+        leaf[f"refundable:{name}"] = delta(name)
+    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
+        leaf[f"tax:{name}"] = -delta(name)
+    leaf["health_costs"] = -delta("household_health_costs")
+
+    total = delta("household_net_income")
+
+    employee_surcharge = levy_surcharge_household["employee"]
+    se_surcharge = levy_surcharge_household["self_employment"]
+    payroll_change = sum(leaf[f"tax:{n}"] for n in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT)
+    groups = {
+        "wages": leaf["market:employment_income"],
+        "employee_surcharge": -employee_surcharge,
+        "self_employment_surcharge": -se_surcharge,
+        "existing_payroll_taxes": payroll_change + employee_surcharge + se_surcharge,
+        "federal_income_tax": sum(
+            leaf[f"tax:{n}"] for n in FEDERAL_INCOME_TAX_BEFORE
+        )
+        + leaf["refundable:income_tax_refundable_credits_in_force"],
+        "premium_tax_credit": leaf["refundable:premium_tax_credit_in_force"],
+        "state_local_income_tax": sum(leaf[f"tax:{n}"] for n in STATE_LOCAL_BEFORE)
+        + sum(leaf[f"refundable:{n}"] for n in STATE_LOCAL_REFUNDABLE),
+        "other_market_income": sum(
+            leaf[f"market:{n}"] for n in tree["market"] if n != "employment_income"
+        ),
+        "benefits": sum(leaf[f"benefit:{n}"] for n in tree["benefits"]),
+        "health_costs": leaf["health_costs"],
+    }
+    groups["net_income"] = total
+    groups["unexplained"] = total - sum(
+        value for key, value in groups.items() if key != "net_income"
+    )
+    leaf["net_income"] = total
+    return leaf, groups

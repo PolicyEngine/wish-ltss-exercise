@@ -143,9 +143,36 @@ def leaves(system, period) -> dict[str, list[str]]:
     }
 
 
-def household_changes(reform_sim, baseline_sim, period, levy_surcharge_household):
-    """Change in each leaf, mapped to households, plus the grouped terms.
+def leaf_values(sim, period) -> dict[str, np.ndarray]:
+    """Each leaf's annual value by household, plus household net income.
 
+    Values are as the variables define them (taxes positive); signs are set
+    in ``household_changes``. Computing one simulation's values at a time
+    lets a caller drop that simulation's computed arrays before the next.
+    """
+    tree = leaves(sim.tax_benefit_system, period)
+
+    def value(variable):
+        return annual(sim, variable, period, "household")
+
+    values = {}
+    for name in tree["market"]:
+        values[f"market:{name}"] = value(name)
+    for name in tree["benefits"]:
+        values[f"benefit:{name}"] = value(name)
+    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
+        values[f"refundable:{name}"] = value(name)
+    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
+        values[f"tax:{name}"] = value(name)
+    values["health_costs"] = value("household_health_costs")
+    values["net_income"] = value("household_net_income")
+    return values
+
+
+def household_changes(reform_values, baseline_values, levy_surcharge_household):
+    """Change in each leaf by household, plus the grouped terms.
+
+    ``reform_values`` and ``baseline_values`` come from ``leaf_values``.
     ``levy_surcharge_household`` maps "employee" and "self_employment" to
     household-level arrays of the new levy (the employer side doesn't enter
     household income directly; it reaches it through wages).
@@ -153,26 +180,15 @@ def household_changes(reform_sim, baseline_sim, period, levy_surcharge_household
     Returns (leaf_changes, groups), both dicts of household-level arrays.
     Signs follow household net income: a positive value raises it.
     """
-    system = reform_sim.tax_benefit_system
-    tree = leaves(system, period)
-
-    def delta(variable):
-        reform = annual(reform_sim, variable, period, "household")
-        base = annual(baseline_sim, variable, period, "household")
-        return reform - base
-
+    if set(reform_values) != set(baseline_values):
+        raise RuntimeError("reform and baseline leaf lists differ")
     leaf = {}
-    for name in tree["market"]:
-        leaf[f"market:{name}"] = delta(name)
-    for name in tree["benefits"]:
-        leaf[f"benefit:{name}"] = delta(name)
-    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
-        leaf[f"refundable:{name}"] = delta(name)
-    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
-        leaf[f"tax:{name}"] = -delta(name)
-    leaf["health_costs"] = -delta("household_health_costs")
-
-    total = delta("household_net_income")
+    for key, reform in reform_values.items():
+        change = reform - baseline_values[key]
+        leaf[key] = -change if key.startswith("tax:") or key == "health_costs" else change
+    market = [k[len("market:"):] for k in leaf if k.startswith("market:")]
+    benefits = [k for k in leaf if k.startswith("benefit:")]
+    total = leaf["net_income"]
 
     employee_surcharge = levy_surcharge_household["employee"]
     se_surcharge = levy_surcharge_household["self_employment"]
@@ -190,14 +206,13 @@ def household_changes(reform_sim, baseline_sim, period, levy_surcharge_household
         "state_local_income_tax": sum(leaf[f"tax:{n}"] for n in STATE_LOCAL_BEFORE)
         + sum(leaf[f"refundable:{n}"] for n in STATE_LOCAL_REFUNDABLE),
         "other_market_income": sum(
-            leaf[f"market:{n}"] for n in tree["market"] if n != "employment_income"
+            leaf[f"market:{n}"] for n in market if n != "employment_income"
         ),
-        "benefits": sum(leaf[f"benefit:{n}"] for n in tree["benefits"]),
+        "benefits": sum(leaf[k] for k in benefits),
         "health_costs": leaf["health_costs"],
     }
     groups["net_income"] = total
     groups["unexplained"] = total - sum(
         value for key, value in groups.items() if key != "net_income"
     )
-    leaf["net_income"] = total
     return leaf, groups

@@ -10,7 +10,7 @@ from policyengine_core.reforms import Reform
 from policyengine_us import Simulation
 
 from wish_ltss import arr
-from wish_ltss.decompose import household_changes
+from wish_ltss.decompose import household_changes, leaf_values
 from wish_ltss.scenarios import (
     ARC,
     ARC_ALL_WORKERS,
@@ -68,6 +68,13 @@ def population_situation(people=PEOPLE):
 
 def calc(sim, variable, period=YEAR):
     return arr(sim.calculate(variable, period)).astype(float)
+
+
+# PolicyEngine stores computed values as float32, which carries about seven
+# significant digits. Where a test compares values computed along different
+# paths (not the same formula twice), it allows that rounding: a millionth of
+# the value plus a cent.
+FLOAT32 = dict(rtol=1e-5, atol=1e-2)
 
 
 def test_current_law_rates_match_the_pin():
@@ -189,9 +196,9 @@ def test_employee_surcharge_is_rate_times_wages_and_scales_with_the_rate():
         sim = Simulation(situation=population_situation(), reform=no_pass_through(HR4289, scale))
         np.testing.assert_allclose(calc(sim, "payroll_tax_gross_wages"), wages)
         changes[scale] = calc(sim, "employee_medicare_tax") - calc(base, "employee_medicare_tax")
-        np.testing.assert_allclose(changes[scale], scale * HR4289.employee * wages, atol=1e-6)
-    np.testing.assert_allclose(changes[2.0], 2 * changes[1.0], atol=1e-6)
-    np.testing.assert_allclose(changes[0.5], 0.5 * changes[1.0], atol=1e-6)
+        np.testing.assert_allclose(changes[scale], scale * HR4289.employee * wages, **FLOAT32)
+    np.testing.assert_allclose(changes[2.0], 2 * changes[1.0], **FLOAT32)
+    np.testing.assert_allclose(changes[0.5], 0.5 * changes[1.0], **FLOAT32)
 
 
 def test_surcharge_function_reproduces_the_levy_on_the_reform_base():
@@ -201,13 +208,13 @@ def test_surcharge_function_reproduces_the_levy_on_the_reform_base():
     # both on the reform's wages.
     wages = calc(sim, "payroll_tax_gross_wages")
     np.testing.assert_allclose(
-        calc(sim, "employee_medicare_tax") - MEDICARE_EMPLOYEE * wages, parts["employee"], atol=1e-6
+        calc(sim, "employee_medicare_tax") - MEDICARE_EMPLOYEE * wages, parts["employee"], **FLOAT32
     )
     se = calc(sim, "taxable_self_employment_income")
     np.testing.assert_allclose(
         calc(sim, "self_employment_medicare_tax") - MEDICARE_SELF_EMPLOYMENT * se,
         parts["self_employment"],
-        atol=1e-6,
+        **FLOAT32,
     )
 
 
@@ -234,9 +241,14 @@ def test_decomposition_accounts_for_every_dollar(levy):
         key: arr(sim.map_result(value, "person", "household")).astype(float)
         for key, value in parts.items()
     }
-    leaf, groups = household_changes(sim, sim.baseline, YEAR, to_household)
-    np.testing.assert_allclose(groups["unexplained"], 0, atol=1e-6)
+    leaf, groups = household_changes(
+        leaf_values(sim, YEAR), leaf_values(sim.baseline, YEAR), to_household
+    )
+    # float32 values near $250,000 are 1.6 cents apart, and the identity sums
+    # about a dozen of them, so allow a millionth of the household's income.
+    income = np.abs(arr(sim.baseline.calculate("household_net_income", YEAR)).astype(float))
+    assert np.all(np.abs(groups["unexplained"]) <= 1e-6 * income + FLOAT32["atol"]), groups["unexplained"]
     np.testing.assert_allclose(
-        sum(v for k, v in leaf.items() if k != "net_income"), leaf["net_income"], atol=1e-6
+        sum(v for k, v in leaf.items() if k != "net_income"), leaf["net_income"], **FLOAT32
     )
     assert groups["wages"].sum() < 0

@@ -30,7 +30,7 @@ uv run python scripts/run_households.py --out results/households
 uv run python scripts/build_tables.py
 ```
 
-Each financing run loads the full population file and takes about ten minutes and several gigabytes of memory. The runs read the population file from the local Hugging Face cache with `HF_HUB_OFFLINE=1`.
+Each financing run loads the full population file and reads it from the local Hugging Face cache with `HF_HUB_OFFLINE=1`. Computing the whole household-net-income tree for the reform and for current law in one process passed 20 GB of memory, so each run computes current law first on the reform's baseline branch, copies what it needs into arrays, drops the branch's computed values, and then computes the reform. `meta.json` records the peak memory after each side.
 
 ## Methods: financing (piece A)
 

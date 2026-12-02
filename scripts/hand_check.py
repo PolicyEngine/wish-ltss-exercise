@@ -104,7 +104,7 @@ def case_situation(state, applicant, spouse, values, resources):
             "medicaid_ltss_non_delaware_assistance_unit_size": {MONTH: 1},
             "medicaid_ltss_home_market_value": {MONTH: 0.0},
             "medicaid_ltss_home_encumbrances": {MONTH: 0.0},
-            "medicaid_ltss_home_ownership_share": {MONTH: 1.0},
+            "medicaid_ltss_home_ownership_share": {MONTH: 0.0},
             "medicaid_ltss_home_occupied_by_spouse": {MONTH: has_spouse},
             "medicaid_ltss_home_occupied_by_child_under_21": {MONTH: False},
             "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {MONTH: False},

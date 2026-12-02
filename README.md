@@ -93,6 +93,15 @@ Every choice is fixed in [docs/piece-b-validation-rule.md](docs/piece-b-validati
 - **Resources.** Bank, stock and bond assets for 2026, as the model gives them; retirement accounts and home equity count as zero, because the file has neither. Under *carrier* each person keeps their own; under *pooled* each household's total is split equally across its marital units that contain a target, then equally within each unit.
 - **Income.** The screen's defaults: one twelfth of each person's annual SSI-counted income, which the rule's check 4 tests for plausibility before any pass rate.
 - **Washington.** The medically needy route needs a monthly cost of care and medical expenses that no source gives here. The headline assumes $9,000 and $0; runs at $6,000, $12,000, and $1,000 of expenses show how much the answer depends on them.
+- **Inputs left at their defaults.** Every screen input either is set or defaults to "none" or the standard treatment, and B relies on those defaults:
+  - no qualified income trust, deposits or opening date;
+  - no impairment-related work expenses;
+  - no needs-based or state public-assistance income;
+  - no community spouse shelter expenses (they enter only after eligibility);
+  - SSI payments aren't counted as income, since the annual-source default already leaves them out;
+  - Texas treats interest and dividends as arising from countable resources;
+  - Delaware's post-six-month budget election isn't supplied;
+  - Washington's sole and joint ownership inputs are left unreported; they apply only to stays that began before October 1989.
 
 `scripts/run_population_screen.py` runs one pass, with each ownership scenario and Washington variant as a branch of one simulation. `scripts/hand_check.py` rebuilds 30 sampled cases (10 per state) as one-case household runs, with code that works out the targets, the sample, the applicant, the spouse, the pooled shares and the snapshots for itself, and compares every answer. `scripts/summarize_population.py` turns the two passes into aggregates, applies the rule, and writes `summary.json`, `validation.json` and `TABLES.md`. Record-level arrays stay out of git.
 

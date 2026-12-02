@@ -110,6 +110,8 @@ def test_screen_inputs_follow_the_rule(s, ownership):
         cost = person["medicaid_ltss_cost_of_care"]
         np.testing.assert_array_equal(cost > 0, applicant & (s.state == "WA"))
         np.testing.assert_array_equal(person["medicaid_ltss_setting"] == "INSTITUTIONAL", applicant)
+        share = person["medicaid_ltss_home_ownership_share"]
+        assert np.all(np.bincount(s.marital_unit, weights=share) <= 1)
 
 
 @given(structures())

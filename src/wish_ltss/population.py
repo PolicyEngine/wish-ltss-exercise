@@ -186,7 +186,11 @@ def screen_inputs(
         "medicaid_ltss_non_delaware_assistance_unit_size": unit_size.astype(np.int64),
         "medicaid_ltss_home_market_value": np.zeros(n),
         "medicaid_ltss_home_encumbrances": np.zeros(n),
-        "medicaid_ltss_home_ownership_share": np.ones(n),
+        # No home in the file, so no ownership share. Delaware adds the
+        # spouses' shares (one owner, DSSM 20320.7.C) and fails closed above 1,
+        # so a share of 1 each would fail every Delaware couple without the
+        # spouse-in-home exception.
+        "medicaid_ltss_home_ownership_share": np.zeros(n),
         "medicaid_ltss_home_occupied_by_spouse": community_spouse,
         "medicaid_ltss_home_occupied_by_child_under_21": np.zeros(n, dtype=bool),
         "medicaid_ltss_home_occupied_by_blind_or_disabled_child": np.zeros(n, dtype=bool),

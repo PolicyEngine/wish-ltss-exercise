@@ -267,6 +267,11 @@ def main() -> int:
         applicant, community, out, gap = screen_run(
             sim, s, resources[own], mode, args.pass_number, wa_name, limits, name.replace(":", "_")
         )
+        # With no home value, nobody can fail the home-equity test; a failure
+        # means an input fails closed, as an ownership share above 1 does.
+        home_failures = int(np.sum(~out["medicaid_ltss_home_equity_eligible"].astype(bool)))
+        if home_failures:
+            raise RuntimeError(f"{name}: {home_failures} applicants fail home equity with no home value")
         disagreements[name] = pop.gap_disagreements(
             out["medicaid_ltss_financial_pathway"],
             gap["income_gap"],

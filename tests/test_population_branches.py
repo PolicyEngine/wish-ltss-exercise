@@ -141,6 +141,9 @@ def assert_gaps_agree(out, gap):
         out["medicaid_ltss_csra_resource_eligible"],
     )
     assert counts == {"income": 0, "resource": 0}
+    # No home value anywhere, so nobody fails home equity (a Delaware couple
+    # with ownership shares summing above 1 would fail closed).
+    assert np.asarray(out["medicaid_ltss_home_equity_eligible"], bool).all()
 
 
 @pytest.mark.parametrize("ownership", pop.OWNERSHIP)

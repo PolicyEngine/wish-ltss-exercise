@@ -7,7 +7,7 @@ Pieces A and C of the Brookings LTSS workshop exercise (11 February 2027), built
 
 - **B, the population screen.** Everyone 65 or older in the three states' households of the population file, each run through the same screen as if they had entered a nursing facility, under two assumptions about who in the household owns the assets. It is checked against a validation rule written before any of its code.
 
-Results for A and C are in [results/TABLES.md](results/TABLES.md), built from the CSV and JSON files beside it. Piece B's go in `results/population/` once it has run.
+Results for A and C are in [results/TABLES.md](results/TABLES.md), built from the CSV and JSON files beside it. Piece B's are in [results/population/TABLES.md](results/population/TABLES.md). B validates under its rule, but who in the household owns the assets moves the self-care group's pass rates by 13.5 points, more than the rule's 5, so none of B's population pass rates may be cited ([validation.json](results/population/validation.json)).
 
 ## Pins
 

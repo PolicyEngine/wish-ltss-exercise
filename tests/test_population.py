@@ -83,6 +83,35 @@ def test_same_facility_takes_both_spouses_only_when_both_are_targets(s):
     np.testing.assert_array_equal(together[partner[together]], True)
 
 
+@given(structures(), st.sampled_from(pop.OWNERSHIP))
+def test_screen_inputs_follow_the_rule(s, ownership):
+    resources = pop.assign_resources(s, ownership)
+    partner = pop.spouse(s)
+    for mode, number in (("alone", 1), ("alone", 2), ("same_facility", 1)):
+        applicant = pop.applicants(s, mode, number)
+        person, unit = pop.screen_inputs(s, resources, applicant, mode, pop.WA_VARIANTS["headline"])
+        size = person["medicaid_ltss_non_delaware_assistance_unit_size"]
+        community = person["medicaid_ltss_has_community_spouse"]
+        snapshot = person["medicaid_ltss_couple_countable_resources_at_first_institutionalization"]
+        paired = applicant & (partner >= 0)
+        if mode == "alone":
+            assert np.all(size == 1)
+            np.testing.assert_array_equal(community, paired)
+            assert not unit["medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility"].any()
+        else:
+            np.testing.assert_array_equal(size == 2, paired & (s.state == "TX"))
+            assert not community.any()
+            together = unit["medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility"]
+            np.testing.assert_array_equal(together[s.marital_unit[applicant]], True)
+        np.testing.assert_allclose(
+            snapshot[paired], resources[paired] + resources[partner[paired]]
+        )
+        assert np.all(snapshot[~paired] == 0)
+        cost = person["medicaid_ltss_cost_of_care"]
+        np.testing.assert_array_equal(cost > 0, applicant & (s.state == "WA"))
+        np.testing.assert_array_equal(person["medicaid_ltss_setting"] == "INSTITUTIONAL", applicant)
+
+
 @given(structures())
 def test_spouse_is_symmetric_and_within_the_marital_unit(s):
     partner = pop.spouse(s)

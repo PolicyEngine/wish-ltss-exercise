@@ -171,7 +171,12 @@ def screen_inputs(
     alone = mode == "alone"
     community_spouse = applicant & has_partner & alone
     cost, expenses = wa
-    unit_size = np.where(applicant & has_partner & (mode == "same_facility"), 2, 1)
+    # Same facility: Texas tests the couple as a unit of 2; Delaware derives
+    # its own unit and ignores this input; Washington is modeled only with
+    # one-person units, so its couples are two individual budgets.
+    unit_size = np.where(
+        applicant & has_partner & (mode == "same_facility") & (s.state == "TX"), 2, 1
+    )
     person = {
         "medicaid_ltss_setting": np.where(applicant, "INSTITUTIONAL", "UNKNOWN"),
         "medicaid_ltss_waiver": np.full(n, "NONE"),

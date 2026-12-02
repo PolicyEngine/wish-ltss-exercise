@@ -7,7 +7,7 @@ individual's, and passing never gets harder as resources fall.
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from wish_ltss import arr
@@ -207,37 +207,49 @@ def same_facility_couple(state, own, spouse_resources):
     )
 
 
-amounts = st.integers(0, 150).map(lambda k: 500.0 * k)  # $0 to $75,000 in $500 steps
+# Amounts drawn where the answers change: near the $2,000 individual limit
+# for one person, and up to past the spousal allowance for a couple. With
+# ``assume`` every counted example reaches its assertion.
+near_individual_limit = st.integers(0, 80).map(lambda k: 50.0 * k)  # $0 to $4,000
+couple_totals = st.integers(0, 160).map(lambda k: 500.0 * k)  # $0 to $80,000
 states = st.sampled_from(pop.STATES)
 
 
 @settings(max_examples=12)
-@given(states, amounts, st.integers(0, 100))
+@given(states, near_individual_limit, st.integers(0, 100))
 def test_a_couples_resource_test_is_no_harder_than_an_individuals(state, total, share):
     """If one person passes the resource test holding the total alone, a couple
     holding the same total, split any way, passes it too: with a spouse at home,
     and (Texas and Delaware) in the same facility."""
+    assume(single(state, total)["resource"][0])
     own = total * share / 100
-    if not single(state, total)["resource"][0]:
-        return
     assert community_couple(state, own, total - own)["resource"][0]
     if state != "WA":
         assert same_facility_couple(state, total / 2, total / 2)["resource"].all()
 
 
 @settings(max_examples=12)
-@given(states, amounts, amounts, st.integers(0, 100))
-def test_passing_never_gets_harder_as_resources_fall(state, high, cut, share):
-    """Lower resources (snapshots falling with them) never turn a pass into a fail."""
-    low = max(high - cut, 0.0)
-    if single(state, high)["passes"][0]:
-        assert single(state, low)["passes"][0]
-    if community_couple(state, high * share / 100, high * (100 - share) / 100)["passes"][0]:
-        assert community_couple(state, low * share / 100, low * (100 - share) / 100)["passes"][0]
+@given(states, near_individual_limit, st.floats(0, 1))
+def test_one_persons_pass_never_gets_harder_as_resources_fall(state, high, fraction):
+    """Lower resources never turn a pass into a fail."""
+    assume(single(state, high)["passes"][0])
+    assert single(state, high * fraction)["passes"][0]
+
+
+@settings(max_examples=12)
+@given(states, couple_totals, st.floats(0, 1), st.integers(0, 100))
+def test_a_couples_pass_never_gets_harder_as_resources_fall(state, high, fraction, share):
+    """Lower couple resources, with the snapshots falling with them, never turn a pass into a fail."""
+    assume(community_couple(state, high * share / 100, high * (100 - share) / 100)["passes"][0])
+    low = high * fraction
+    assert community_couple(state, low * share / 100, low * (100 - share) / 100)["passes"][0]
 
 
 @pytest.mark.parametrize("state", pop.STATES)
 def test_the_screens_limits_order_as_expected(state):
-    """A plain check of the anchors the properties rest on."""
+    """Anchors the properties rest on: each conditional above holds for many of its draws."""
     assert single(state, 0)["resource"][0]
+    assert single(state, 1_500)["passes"][0]
     assert not single(state, 1e6)["resource"][0]
+    assert community_couple(state, 10_000, 10_000)["passes"][0]
+    assert not community_couple(state, 75_000, 75_000)["passes"][0]

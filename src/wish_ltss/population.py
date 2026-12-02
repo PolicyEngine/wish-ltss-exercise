@@ -185,6 +185,8 @@ def screen_inputs(
         "medicaid_ltss_has_community_spouse": community_spouse,
         "medicaid_ltss_non_delaware_assistance_unit_size": unit_size.astype(np.int64),
         "medicaid_ltss_home_market_value": np.zeros(n),
+        "medicaid_ltss_home_encumbrances": np.zeros(n),
+        "medicaid_ltss_home_ownership_share": np.ones(n),
         "medicaid_ltss_home_occupied_by_spouse": community_spouse,
         "medicaid_ltss_home_occupied_by_child_under_21": np.zeros(n, dtype=bool),
         "medicaid_ltss_home_occupied_by_blind_or_disabled_child": np.zeros(n, dtype=bool),
@@ -248,4 +250,29 @@ def gaps(
         "resources_tested": tested,
         "resource_threshold": threshold,
         "resource_gap": threshold - tested,
+    }
+
+
+def gap_disagreements(
+    pathway: np.ndarray,
+    income_gap: np.ndarray,
+    income_eligible: np.ndarray,
+    resource_gap: np.ndarray,
+    resource_eligible: np.ndarray,
+    tolerance: float = 0.01,
+) -> dict[str, int]:
+    """Modeled cases where a gap's sign contradicts the screen's own test.
+
+    ``gaps`` re-derives each threshold, so a nonzero count means the gap
+    figures misstate the screen and must not be reported.
+    """
+    modeled = pathway != "UNMODELED"
+
+    def count(gap, eligible):
+        gap = np.asarray(gap, dtype=np.float64)
+        return int(np.sum(modeled & (np.abs(gap) > tolerance) & ((gap >= 0) != np.asarray(eligible, bool))))
+
+    return {
+        "income": count(income_gap, income_eligible),
+        "resource": count(resource_gap, resource_eligible),
     }

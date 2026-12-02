@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import xml.etree.ElementTree as ET
@@ -186,10 +187,15 @@ def render(summary, validation) -> str:
         "| State | Income gap (25th, median, 75th) | Resource gap (25th, median, 75th) |",
         "|---|---|---|",
     ]
-    for state in STATES:
-        q = summary["headline"]["carrier"]["gap_quartiles"][state]
-        fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs)
-        lines.append(f"| {state} | {fmt(q['income_gap'])} | {fmt(q['resource_gap'])} |")
+    if validation["gap_figures"]["reported"]:
+        for state in STATES:
+            q = summary["headline"]["carrier"]["gap_quartiles"][state]
+            fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs)
+            lines.append(f"| {state} | {fmt(q['income_gap'])} | {fmt(q['resource_gap'])} |")
+    else:
+        lines.append(
+            "| Withheld | A gap's sign contradicts the screen's own test in some run; see `validation.json` | |"
+        )
     lines += [
         "",
         "## Sensitivity: both spouses in the same facility",
@@ -211,6 +217,8 @@ def main() -> int:
     parser.add_argument("--dir", type=Path, required=True)
     args = parser.parse_args()
     d = args.dir
+    for name in ("summary.json", "validation.json", "TABLES.md"):
+        (d / name).unlink(missing_ok=True)  # never leave an earlier attempt's result in place
     passes = {n: np.load(d / f"pass{n}.npz", allow_pickle=False) for n in (1, 2)}
     metas = {n: json.loads((d / f"pass{n}.json").read_text()) for n in (1, 2)}
     for key in ("person_id", "weight", "state", "self_care"):
@@ -238,6 +246,19 @@ def main() -> int:
 
     # Validation checks.
     hand = json.loads((d / "hand_checks.json").read_text())
+    for n in (1, 2):
+        checked = hand["passes_checked"][str(n)]
+        if checked != {
+            "npz_sha256": hashlib.sha256((d / f"pass{n}.npz").read_bytes()).hexdigest(),
+            "finished_utc": metas[n]["finished_utc"],
+        }:
+            raise RuntimeError(f"hand_checks.json checked a different pass {n}; rerun the hand checks")
+    disagreements = {
+        f"pass{n}:{run}": counts
+        for n in (1, 2)
+        for run, counts in metas[n]["gap_disagreements"].items()
+        if any(counts.values())
+    }
     tests = junit(d / "property_tests.xml")
     unmodeled_by = {
         f"{own}:{state}": summary["headline"][own]["by_state"][state]["unmodeled"]
@@ -298,6 +319,10 @@ def main() -> int:
             "cells_under_50_records": cells_under_50,
         },
         "washington_cost_of_care": washington,
+        "gap_figures": {
+            "reported": not disagreements,
+            "runs_where_a_gap_contradicts_the_screen": disagreements,
+        },
         "population_figures_may_be_cited": validated and ownership_ok,
         "written_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

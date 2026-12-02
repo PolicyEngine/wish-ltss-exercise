@@ -143,10 +143,53 @@ def read_outputs(branch, applicant: np.ndarray) -> dict[str, np.ndarray]:
     return out
 
 
+def resource_limits(sim) -> dict[str, float]:
+    p = sim.tax_benefit_system.parameters(pop.MONTH)
+    ltc = p.gov.hhs.medicaid.eligibility.long_term_care
+    ssi = p.gov.ssa.ssi.eligibility.resources.limit
+    return {
+        "ssi_individual": float(ssi.individual),
+        "ssi_couple": float(ssi.couple),
+        "wa_individual": float(ltc.financial.wa.resources.individual),
+    }
+
+
+def screen_run(sim, s, resources, mode, pass_number, wa_name, limits, branch_name):
+    """One run as a branch: (applicant mask, community-spouse flags, outputs, gaps)."""
+    applicant = pop.applicants(s, mode, pass_number if mode == "alone" else 1)
+    wa = pop.WA_VARIANTS[wa_name]
+    person_inputs, unit_inputs = pop.screen_inputs(s, resources, applicant, mode, wa)
+    branch = sim.get_branch(branch_name)
+    set_inputs(branch, person_inputs, unit_inputs)
+    out = read_outputs(branch, applicant)
+    sim.branches.pop(branch_name, None)  # the parent keeps every branch until told otherwise
+    del branch
+    community = person_inputs["medicaid_ltss_has_community_spouse"][applicant]
+    gap = pop.gaps(
+        s.state[applicant],
+        out["medicaid_ltss_assistance_unit_size"],
+        out["medicaid_ltss_financial_pathway"],
+        out["medicaid_ltss_countable_income"],
+        out["medicaid_ltss_special_income_limit"],
+        out["medicaid_ltss_countable_resources"],
+        out["medicaid_ltss_community_spouse_countable_resources"],
+        out["medicaid_ltss_csra"],
+        community,
+        wa,
+        limits,
+    )
+    return applicant, community, out, gap
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--pass", dest="pass_number", type=int, choices=[1, 2], required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--checks-only",
+        action="store_true",
+        help="run the input checks, write <out>/input_checks.json and stop; computes no screen result",
+    )
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -172,6 +215,11 @@ def main() -> int:
     checks = input_checks(s, weight, care, sim)
     meta["input_checks"] = checks
     print(json.dumps(checks), flush=True)
+    if args.checks_only:
+        meta["memory_peak_gb"] = peak_gb()
+        meta["finished_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        (args.out / "input_checks.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
+        return 0 if (checks["counts_match_rule"] and checks["income_check_passes"]) else 3
     if not (checks["counts_match_rule"] and checks["income_check_passes"]):
         meta["stopped"] = "input checks failed; no screen result computed"
         (args.out / f"pass{args.pass_number}.json").write_text(json.dumps(meta, indent=2))
@@ -182,14 +230,7 @@ def main() -> int:
     model = {v: arr(sim.calculate(v, pop.YEAR)).astype(np.float64) for v in pop.INCOME_VARIABLES}
     status = {v: arr(sim.calculate(v, pop.YEAR)).astype(bool) for v in pop.STATUS_VARIABLES}
 
-    p = sim.tax_benefit_system.parameters(pop.MONTH)
-    ltc = p.gov.hhs.medicaid.eligibility.long_term_care
-    ssi = p.gov.ssa.ssi.eligibility.resources.limit
-    limits = {
-        "ssi_individual": float(ssi.individual),
-        "ssi_couple": float(ssi.couple),
-        "wa_individual": float(ltc.financial.wa.resources.individual),
-    }
+    limits = resource_limits(sim)
     meta["resource_limits"] = limits
 
     runs = [("alone", own, wa) for own in pop.OWNERSHIP for wa in pop.WA_VARIANTS]
@@ -220,40 +261,29 @@ def main() -> int:
         **{f"status:{k}": v for k, v in status.items()},
     }
     partner = pop.spouse(s)
+    disagreements = {}
     for mode, own, wa_name in runs:
         name = f"{mode}:{own}:{wa_name}"
-        applicant = pop.applicants(s, mode, args.pass_number if mode == "alone" else 1)
-        wa = pop.WA_VARIANTS[wa_name]
-        person_inputs, unit_inputs = pop.screen_inputs(s, resources[own], applicant, mode, wa)
-        branch_name = name.replace(":", "_")
-        branch = sim.get_branch(branch_name)
-        set_inputs(branch, person_inputs, unit_inputs)
-        out = read_outputs(branch, applicant)
-        community = person_inputs["medicaid_ltss_has_community_spouse"][applicant]
-        gap = pop.gaps(
-            s.state[applicant],
-            out["medicaid_ltss_assistance_unit_size"],
+        applicant, community, out, gap = screen_run(
+            sim, s, resources[own], mode, args.pass_number, wa_name, limits, name.replace(":", "_")
+        )
+        disagreements[name] = pop.gap_disagreements(
             out["medicaid_ltss_financial_pathway"],
-            out["medicaid_ltss_countable_income"],
-            out["medicaid_ltss_special_income_limit"],
-            out["medicaid_ltss_countable_resources"],
-            out["medicaid_ltss_community_spouse_countable_resources"],
-            out["medicaid_ltss_csra"],
-            community,
-            wa,
-            limits,
+            gap["income_gap"],
+            out["is_medicaid_ltss_income_eligible"],
+            gap["resource_gap"],
+            out["medicaid_ltss_csra_resource_eligible"],
         )
         saved[f"{name}:index"] = np.flatnonzero(applicant)
         saved[f"{name}:community_spouse"] = community
         saved[f"{name}:has_partner"] = (partner >= 0)[applicant]
         for key, values in {**out, **gap}.items():
             saved[f"{name}:{key}"] = np.asarray(values)
-        progress(f"{name}: {int(applicant.sum())} applicants")
-        sim.branches.pop(branch_name, None)  # the parent keeps every branch until told otherwise
-        del branch
+        progress(f"{name}: {int(applicant.sum())} applicants; gap disagreements {disagreements[name]}")
 
     np.savez_compressed(args.out / f"pass{args.pass_number}.npz", **saved)
     meta["runs"] = [":".join(r) for r in runs]
+    meta["gap_disagreements"] = disagreements
     meta["memory_peak_gb"] = peak_gb()
     meta["seconds"] = round(time.time() - STARTED)
     meta["finished_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

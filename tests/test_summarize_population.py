@@ -1,5 +1,6 @@
 """The piece B summarizer on made-up pass files: shares, coverage and the rule."""
 
+import hashlib
 import importlib.util
 import json
 import sys
@@ -18,7 +19,9 @@ spec.loader.exec_module(summ)
 PATHWAYS = np.array(["SPECIAL_INCOME", "INSTITUTIONAL_MEDICALLY_NEEDY"])
 
 
-def made_up(tmp_path: Path, seed: int = 0, unmodeled: bool = False, pooled_shift: float = 0.0):
+def made_up(
+    tmp_path: Path, seed: int = 0, unmodeled: bool = False, pooled_shift: float = 0.0, gap_errors: int = 0
+):
     rng = np.random.default_rng(seed)
     n_units = 600
     sizes = rng.integers(1, 3, n_units)
@@ -72,7 +75,8 @@ def made_up(tmp_path: Path, seed: int = 0, unmodeled: bool = False, pooled_shift
         (tmp_path / f"pass{number}.json").write_text(
             json.dumps(
                 {
-                    "finished_utc": "2026-12-03T00:00:00Z",
+                    "finished_utc": f"2026-12-03T00:00:0{number}Z",
+                    "gap_disagreements": {"alone:carrier:headline": {"income": gap_errors, "resource": 0}},
                     "input_checks": {
                         "counts_match_rule": True,
                         "income_check_passes": True,
@@ -84,13 +88,26 @@ def made_up(tmp_path: Path, seed: int = 0, unmodeled: bool = False, pooled_shift
                 }
             )
         )
-    (tmp_path / "hand_checks.json").write_text(
-        json.dumps({"all_match": True, "checks": 60, "mismatches_by_field": {}})
-    )
+    write_hand(tmp_path, all_match=True)
     (tmp_path / "property_tests.xml").write_text(
         '<testsuites><testsuite tests="12" failures="0" errors="0" skipped="0"/></testsuites>'
     )
     return s, weight, truth
+
+
+def write_hand(tmp_path, all_match, mismatches=None):
+    checked = {
+        str(n): {
+            "npz_sha256": hashlib.sha256((tmp_path / f"pass{n}.npz").read_bytes()).hexdigest(),
+            "finished_utc": json.loads((tmp_path / f"pass{n}.json").read_text())["finished_utc"],
+        }
+        for n in (1, 2)
+    }
+    (tmp_path / "hand_checks.json").write_text(
+        json.dumps(
+            {"all_match": all_match, "checks": 60, "mismatches_by_field": mismatches or {}, "passes_checked": checked}
+        )
+    )
 
 
 def run_main(tmp_path, monkeypatch):
@@ -136,9 +153,7 @@ def test_a_large_ownership_gap_blocks_citation_but_not_validation(tmp_path, monk
 
 def test_a_failed_hand_check_fails_validation(tmp_path, monkeypatch):
     made_up(tmp_path)
-    (tmp_path / "hand_checks.json").write_text(
-        json.dumps({"all_match": False, "checks": 60, "mismatches_by_field": {summ.BOTH: 1}})
-    )
+    write_hand(tmp_path, all_match=False, mismatches={summ.BOTH: 1})
     _, validation = run_main(tmp_path, monkeypatch)
     assert not validation["validated"]
 
@@ -146,3 +161,21 @@ def test_a_failed_hand_check_fails_validation(tmp_path, monkeypatch):
 def test_weighted_quantiles_on_equal_weights():
     values = np.arange(1, 101, dtype=float)
     assert summ.weighted_quantiles(values, np.ones(100)) == [25.0, 50.0, 75.0]
+
+
+def test_hand_checks_of_other_passes_are_refused(tmp_path, monkeypatch):
+    made_up(tmp_path)
+    meta = json.loads((tmp_path / "pass2.json").read_text())
+    meta["finished_utc"] = "2026-12-04T00:00:00Z"  # pass 2 reran after the hand checks
+    (tmp_path / "pass2.json").write_text(json.dumps(meta))
+    monkeypatch.setattr(sys, "argv", ["summarize_population.py", "--dir", str(tmp_path)])
+    with pytest.raises(RuntimeError, match="different pass 2"):
+        summ.main()
+    assert not (tmp_path / "validation.json").exists()
+
+
+def test_gaps_that_contradict_the_screen_are_withheld(tmp_path, monkeypatch):
+    made_up(tmp_path, gap_errors=3)
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["gap_figures"]["reported"]
+    assert "Withheld" in (tmp_path / "TABLES.md").read_text()

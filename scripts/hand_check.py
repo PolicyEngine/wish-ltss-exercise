@@ -12,7 +12,8 @@ income, resource and home-equity tests and the overall result with the
 population run's, in both ownership scenarios.
 
 Prints match counts and aggregates only, and writes
-``<dir>/hand_checks.json``. Exits 1 if any field differs.
+``<dir>/hand_checks.json`` with the hash and finish time of each pass file
+it checked. Exits 10 if any field differs (an error exits 1).
 
 Usage:
   uv run python scripts/hand_check.py --dir results/population
@@ -21,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -38,6 +40,7 @@ MONTH = "2026-07"
 YEAR = 2026
 FIPS = {48: "TX", 10: "DE", 53: "WA"}
 PER_STATE = 10
+MISMATCH = 10  # exit code when a field differs; uncaught errors exit 1
 WA_COST_OF_CARE = 9_000.0  # the headline assumption
 COMPARED = (
     "medicaid_ltss_financial_pathway",
@@ -100,6 +103,8 @@ def case_situation(state, applicant, spouse, values, resources):
             "medicaid_ltss_has_community_spouse": {MONTH: has_spouse},
             "medicaid_ltss_non_delaware_assistance_unit_size": {MONTH: 1},
             "medicaid_ltss_home_market_value": {MONTH: 0.0},
+            "medicaid_ltss_home_encumbrances": {MONTH: 0.0},
+            "medicaid_ltss_home_ownership_share": {MONTH: 1.0},
             "medicaid_ltss_home_occupied_by_spouse": {MONTH: has_spouse},
             "medicaid_ltss_home_occupied_by_child_under_21": {MONTH: False},
             "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {MONTH: False},
@@ -142,6 +147,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir", type=Path, required=True)
     args = parser.parse_args()
+    output = args.dir / "hand_checks.json"
+    output.unlink(missing_ok=True)  # never leave an earlier attempt's result in place
     pins.check_versions()
     from policyengine_us import Simulation
 
@@ -224,6 +231,13 @@ def main() -> int:
             )
 
     summary = {
+        "passes_checked": {
+            str(n): {
+                "npz_sha256": hashlib.sha256((args.dir / f"pass{n}.npz").read_bytes()).hexdigest(),
+                "finished_utc": json.loads((args.dir / f"pass{n}.json").read_text())["finished_utc"],
+            }
+            for n in (1, 2)
+        },
         "cases": len(cases),
         "checks": len(results),
         "all_match": all(r["all_match"] for r in results),
@@ -242,9 +256,9 @@ def main() -> int:
         },
         "max_countable_income_abs_gap": max(r["countable_income_abs_gap"] for r in results),
     }
-    (args.dir / "hand_checks.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
+    output.write_text(json.dumps(summary, indent=2, sort_keys=True))
     print(json.dumps(summary, indent=2, sort_keys=True))
-    return 0 if summary["all_match"] else 1
+    return 0 if summary["all_match"] else MISMATCH
 
 
 if __name__ == "__main__":

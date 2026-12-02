@@ -5,7 +5,9 @@ Pieces A and C of the Brookings LTSS workshop exercise (11 February 2027), built
 - **A, financing.** Who would pay the WISH Act's payroll levy in 2026 under two financing designs, by baseline income decile, age and state: the surcharge itself, the net burden after the employer half passes through to wages, and the federal income tax and benefit offsets.
 - **C, household examples.** Households in Texas, Delaware and Washington run through PolicyEngine US's monthly Medicaid long-term services and supports (LTSS) financial screen, with every input stated: whether each passes, how far each is from each threshold, what each pays under A, and what a hypothetical WISH benefit would change with and without the §235(h) disregard.
 
-Results are in [results/TABLES.md](results/TABLES.md), built from the CSV and JSON files beside it.
+- **B, the population screen.** Everyone 65 or older in the three states' households of the population file, each run through the same screen as if they had entered a nursing facility, under two assumptions about who in the household owns the assets. It is checked against a validation rule written before any of its code.
+
+Results for A and C are in [results/TABLES.md](results/TABLES.md), built from the CSV and JSON files beside it. Piece B's go in `results/population/` once it has run.
 
 ## Pins
 
@@ -82,11 +84,32 @@ For each case the tables give the pathway, countable income against its threshol
 
 **The §235(h) disregard.** Benefit cases are hypothetical: no one can be paid before vesting, and H.R. 2082 sets no dollar amount. For applicants of benefit age, the tables use ARC's modeled full benefit ($3,600 a month) and its six-quarter proration ($540). Under the disregard, the benefit enters none of the screen's inputs, so the result equals the no-benefit case; a test checks that. The tables then show what counting the benefit would change: as monthly income, or as one month's benefit saved and counted as a resource. Effects of taxing the benefit are left out until the reading of §86 is confirmed.
 
+## Methods: the population screen (piece B)
+
+Every choice is fixed in [docs/piece-b-validation-rule.md](docs/piece-b-validation-rule.md), written before any piece B code: the rule of 29 November and the addendum of 2 December. In short:
+
+- **Who and when.** July 2026; everyone of frame age 65 or older in a Texas, Delaware or Washington household. The run first checks the unweighted counts by state, and the pooled count with a self-care difficulty, against the rule's figures, and stops if they differ.
+- **The counterfactual.** Each target applies once, as a nursing-facility resident whose stay began in May 2026, with no waiver, at an initial determination, and with any spouse at home. Where both spouses are targets, a second pass in its own process makes the other spouse the applicant. A sensitivity puts both spouses in the same facility.
+- **Resources.** Bank, stock and bond assets for 2026, as the model gives them; retirement accounts and home equity count as zero, because the file has neither. Under *carrier* each person keeps their own; under *pooled* each household's total is split equally across its marital units that contain a target, then equally within each unit.
+- **Income.** The screen's defaults: one twelfth of each person's annual SSI-counted income, which the rule's check 4 tests for plausibility before any pass rate.
+- **Washington.** The medically needy route needs a monthly cost of care and medical expenses that no source gives here. The headline assumes $9,000 and $0; runs at $6,000, $12,000, and $1,000 of expenses show how much the answer depends on them.
+
+`scripts/run_population_screen.py` runs one pass, with each ownership scenario and Washington variant as a branch of one simulation. `scripts/hand_check.py` rebuilds 30 sampled cases (10 per state) as one-case household runs, with code that works out the targets, the sample, the applicant, the spouse, the pooled shares and the snapshots for itself, and compares every answer. `scripts/summarize_population.py` turns the two passes into aggregates, applies the rule, and writes `summary.json`, `validation.json` and `TABLES.md`. Record-level arrays stay out of git.
+
+```bash
+mkdir -p results/population
+uv run pytest tests/test_population.py tests/test_population_branches.py tests/test_screen.py tests/test_summarize_population.py --junitxml=results/population/property_tests.xml
+uv run python scripts/run_population_screen.py --pass 1 --out results/population
+uv run python scripts/run_population_screen.py --pass 2 --out results/population
+uv run python scripts/hand_check.py --dir results/population
+uv run python scripts/summarize_population.py --dir results/population
+```
+
 ## Limits
 
 - **Static except for wages.** Beyond the employer half passing through to wages, nobody changes behavior: hours, earnings, the split between wages and other compensation, and self-employment all stay put.
 - **Frame ages aren't advanced.** The population file's base year is 2024, and the model's `age` has no formula, so 2026 runs use the frame's ages. The tables treat them as 2026 ages; if the frame's ages were survey-year ages, the true cohort would sit about two frame years lower, and the 60 and 61 rows of the cutoff table show what that would mean. `results/financing/*/meta.json` records the share of people whose age differs between 2024 and 2026: it is 0 in every run, so every person has the same age in both years.
-- **The frame's universe.** The population file represents the household population. It has no one in nursing facilities, no home values and no retirement-account balances, which is why the Medicaid screen runs on stated household examples here and not on the population.
+- **The frame's universe.** The population file represents the household population. It has no one in nursing facilities, no home values and no retirement-account balances. So piece C runs the Medicaid screen on stated household examples, and piece B runs the population only as a counterfactual, with home equity and retirement accounts at zero.
 - **Coverage.** The levy reaches every wage and every dollar of taxable self-employment income in the frame. The bill reaches the same base as Medicare's hospital insurance tax, but the frame doesn't identify railroad or public-sector employment, so any difference between the frame's wages and the Medicare base carries straight into the levy.
 - **The screen is financial only.** PolicyEngine US's monthly screen (policyengine-us#9184) covers Texas and Delaware institutional pathways and Washington's institutional and three HCBS waiver pathways. It doesn't model functional eligibility, take-up, spend-down over time, the 60-month transfer look-back, patient liability, enrollment or benefit values. Each month stands alone.
 - **The benefit is hypothetical**, and its amount is ARC's modeled figure, not the bill's. Benefit taxation is left out.

@@ -1,0 +1,266 @@
+"""Piece B: run the monthly Medicaid LTSS screen on the population, one pass.
+
+Choices are fixed in ``docs/piece-b-validation-rule.md`` (addendum of 2
+December 2026). Pass 1 first runs the input checks: target counts against
+the claim rule's, and the income default (rule check 4). If either fails it
+stops before any screen result exists. Each pass then runs every ownership
+scenario and Washington variant as a branch of one simulation, and pass 1
+also runs the same-facility sensitivity.
+
+Writes ``<out>/pass<N>.npz`` (applicants' results and the person arrays the
+hand checks read; not committed) and ``<out>/pass<N>.json``. Prints only
+counts and aggregates.
+
+Usage:
+  uv run python scripts/run_population_screen.py --pass 1 --out results/population
+  uv run python scripts/run_population_screen.py --pass 2 --out results/population
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import resource
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
+import numpy as np
+
+from wish_ltss import arr, pins
+from wish_ltss import population as pop
+
+# The claim rule's unweighted counts (docs/piece-b-validation-rule.md).
+EXPECTED_TARGETS = (543, 636)  # each state's 65+ records lie in this range
+EXPECTED_SELF_CARE = 93  # pooled, 65+, PEDISDRS == 1
+INCOME_MEDIAN_BAND = (1_000.0, 4_000.0)
+INCOME_ZERO_SHARE_MAX = 0.15
+
+STARTED = time.time()
+
+
+def peak_gb() -> float:
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9, 2)
+
+
+def progress(message: str) -> None:
+    stamp = datetime.now(timezone.utc).strftime("%H:%M:%SZ")
+    print(f"{stamp} +{time.time() - STARTED:,.0f}s peak {peak_gb()} GB: {message}", flush=True)
+
+
+def weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
+    order = np.argsort(values, kind="stable")
+    cumulative = np.cumsum(weights[order])
+    return float(values[order][np.searchsorted(cumulative, cumulative[-1] / 2)])
+
+
+def structure(sim) -> tuple[pop.Structure, np.ndarray]:
+    def person(variable):
+        return arr(sim.calculate(variable, pop.YEAR))
+
+    household_ids = arr(sim.calculate("household_id", pop.YEAR))
+    household_states = arr(sim.calculate("state_code", pop.YEAR, decode_enums=True)).astype(str)
+    person_household = person("person_household_id")
+    import pandas as pd
+
+    position = pd.Index(household_ids).get_indexer(person_household)
+    if np.any(position < 0) or pd.Index(household_ids).has_duplicates:
+        raise RuntimeError("households don't line up")
+    # Marital-unit inputs are set in the simulation's own unit order, so each
+    # person's unit index is its position in that order, not among sorted IDs.
+    unit_ids = arr(sim.calculate("marital_unit_id", pop.YEAR))
+    unit = pd.Index(unit_ids).get_indexer(person("person_marital_unit_id"))
+    if (
+        np.any(unit < 0)
+        or pd.Index(unit_ids).has_duplicates
+        or np.bincount(unit, minlength=unit_ids.size).min(initial=1) < 1
+    ):
+        raise RuntimeError("marital units don't line up")
+    assets = sum(person(v).astype(np.float64) for v in pop.ASSET_VARIABLES)
+    s = pop.Structure(
+        person_id=person("person_id").astype(np.int64),
+        household=position.astype(np.int64),
+        marital_unit=unit.astype(np.int64),
+        age=person("age").astype(np.float64),
+        state=household_states[position],
+        assets=assets,
+    )
+    s.check()
+    return s, person("person_weight").astype(np.float64)
+
+
+def self_care(person_ids: np.ndarray) -> np.ndarray:
+    """The file's PEDISDRS (difficulty dressing or bathing) as a flag, by person."""
+    import h5py
+
+    with h5py.File(pins.check_dataset(), "r") as f:
+        table = f["person/table"]
+        ids = table["person_id"][:]
+        flag = table["PEDISDRS"][:]
+    if not np.array_equal(ids.astype(np.int64), person_ids):
+        raise RuntimeError("the file's person order differs from the simulation's")
+    return flag == 1
+
+
+def input_checks(s, weight, care, sim) -> dict:
+    target = s.target
+    counts = {state: int(np.sum(target & (s.state == state))) for state in pop.STATES}
+    care_count = int(np.sum(target & care))
+    monthly = arr(sim.calculate("ssi_unearned_income", pop.YEAR))[target] / 12
+    w = weight[target]
+    median = weighted_median(monthly, w)
+    zero_share = float(np.sum(w[monthly <= 0]) / np.sum(w))
+    result = {
+        "target_records_by_state": counts,
+        "self_care_records_pooled": care_count,
+        "counts_match_rule": all(EXPECTED_TARGETS[0] <= c <= EXPECTED_TARGETS[1] for c in counts.values())
+        and care_count == EXPECTED_SELF_CARE,
+        "income_default_weighted_median_monthly": round(median, 2),
+        "income_default_weighted_share_zero": round(zero_share, 4),
+        "income_check_passes": INCOME_MEDIAN_BAND[0] <= median <= INCOME_MEDIAN_BAND[1]
+        and zero_share < INCOME_ZERO_SHARE_MAX,
+    }
+    return result
+
+
+def set_inputs(branch, person_inputs: dict, unit_inputs: dict) -> None:
+    for variable, values in {**person_inputs, **unit_inputs}.items():
+        branch.set_input(variable, pop.MONTH, values)
+
+
+def read_outputs(branch, applicant: np.ndarray) -> dict[str, np.ndarray]:
+    out = {}
+    for variable in pop.OUTPUT_VARIABLES:
+        if variable == "medicaid_ltss_financial_pathway":
+            values = arr(branch.calculate(variable, pop.MONTH, decode_enums=True)).astype(str)
+        else:
+            values = arr(branch.calculate(variable, pop.MONTH))
+        out[variable] = values[applicant]
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pass", dest="pass_number", type=int, choices=[1, 2], required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    versions = pins.check_versions()
+    pins.check_dataset()
+    from policyengine_us import Microsimulation
+    from policyengine_us.system import DEFAULT_DATASET_SHA256
+
+    if DEFAULT_DATASET_SHA256 != pins.DATASET_SHA256:
+        raise RuntimeError("the package's default dataset isn't the pinned one")
+    sim = Microsimulation()
+    progress(f"pass {args.pass_number}: structure")
+    s, weight = structure(sim)
+    care = self_care(s.person_id)
+    meta = {
+        "pass": args.pass_number,
+        "month": pop.MONTH,
+        "versions": versions,
+        "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
+        "dataset_sha256_checked": pins.DATASET_SHA256,
+    }
+
+    checks = input_checks(s, weight, care, sim)
+    meta["input_checks"] = checks
+    print(json.dumps(checks), flush=True)
+    if not (checks["counts_match_rule"] and checks["income_check_passes"]):
+        meta["stopped"] = "input checks failed; no screen result computed"
+        (args.out / f"pass{args.pass_number}.json").write_text(json.dumps(meta, indent=2))
+        print(meta["stopped"], flush=True)
+        return 3
+
+    # Values every branch reads, computed once here so branches share them.
+    model = {v: arr(sim.calculate(v, pop.YEAR)).astype(np.float64) for v in pop.INCOME_VARIABLES}
+    status = {v: arr(sim.calculate(v, pop.YEAR)).astype(bool) for v in pop.STATUS_VARIABLES}
+
+    p = sim.tax_benefit_system.parameters(pop.MONTH)
+    ltc = p.gov.hhs.medicaid.eligibility.long_term_care
+    ssi = p.gov.ssa.ssi.eligibility.resources.limit
+    limits = {
+        "ssi_individual": float(ssi.individual),
+        "ssi_couple": float(ssi.couple),
+        "wa_individual": float(ltc.financial.wa.resources.individual),
+    }
+    meta["resource_limits"] = limits
+
+    runs = [("alone", own, wa) for own in pop.OWNERSHIP for wa in pop.WA_VARIANTS]
+    if args.pass_number == 1:
+        runs += [("same_facility", own, "headline") for own in pop.OWNERSHIP]
+    resources = {own: pop.assign_resources(s, own) for own in pop.OWNERSHIP}
+    conservation = {}
+    for own, values in resources.items():
+        target_households = np.unique(s.household[s.target])
+        totals = np.bincount(s.household, weights=s.assets)
+        assigned = np.bincount(s.household, weights=values)
+        conservation[own] = {
+            "max_household_gap": float(np.max(np.abs(assigned - totals)[target_households], initial=0.0)),
+            "negative_amounts": int(np.sum(values < 0)),
+        }
+        if conservation[own]["max_household_gap"] > 0.01 or conservation[own]["negative_amounts"]:
+            raise RuntimeError(f"{own} assignment fails conservation: {conservation[own]}")
+    meta["conservation"] = conservation
+
+    saved = {
+        "person_id": s.person_id,
+        "age": s.age,
+        "state": s.state,
+        "assets": s.assets,
+        "weight": weight,
+        "self_care": care,
+        **{f"model:{k}": v for k, v in model.items()},
+        **{f"status:{k}": v for k, v in status.items()},
+    }
+    partner = pop.spouse(s)
+    for mode, own, wa_name in runs:
+        name = f"{mode}:{own}:{wa_name}"
+        applicant = pop.applicants(s, mode, args.pass_number if mode == "alone" else 1)
+        wa = pop.WA_VARIANTS[wa_name]
+        person_inputs, unit_inputs = pop.screen_inputs(s, resources[own], applicant, mode, wa)
+        branch_name = name.replace(":", "_")
+        branch = sim.get_branch(branch_name)
+        set_inputs(branch, person_inputs, unit_inputs)
+        out = read_outputs(branch, applicant)
+        community = person_inputs["medicaid_ltss_has_community_spouse"][applicant]
+        gap = pop.gaps(
+            s.state[applicant],
+            out["medicaid_ltss_assistance_unit_size"],
+            out["medicaid_ltss_financial_pathway"],
+            out["medicaid_ltss_countable_income"],
+            out["medicaid_ltss_special_income_limit"],
+            out["medicaid_ltss_countable_resources"],
+            out["medicaid_ltss_community_spouse_countable_resources"],
+            out["medicaid_ltss_csra"],
+            community,
+            wa,
+            limits,
+        )
+        saved[f"{name}:index"] = np.flatnonzero(applicant)
+        saved[f"{name}:community_spouse"] = community
+        saved[f"{name}:has_partner"] = (partner >= 0)[applicant]
+        for key, values in {**out, **gap}.items():
+            saved[f"{name}:{key}"] = np.asarray(values)
+        progress(f"{name}: {int(applicant.sum())} applicants")
+        sim.branches.pop(branch_name, None)  # the parent keeps every branch until told otherwise
+        del branch
+
+    np.savez_compressed(args.out / f"pass{args.pass_number}.npz", **saved)
+    meta["runs"] = [":".join(r) for r in runs]
+    meta["memory_peak_gb"] = peak_gb()
+    meta["seconds"] = round(time.time() - STARTED)
+    meta["finished_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    (args.out / f"pass{args.pass_number}.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
+    print(json.dumps({k: meta[k] for k in ("pass", "seconds", "memory_peak_gb", "conservation")}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

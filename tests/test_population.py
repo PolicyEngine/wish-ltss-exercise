@@ -1,0 +1,214 @@
+"""Piece B's adapter and the screen's own rules, as properties.
+
+The adapter tests run on generated households, with no simulation. The
+screen tests run the household API: a couple's resource limit is at least an
+individual's, and passing never gets harder as resources fall.
+"""
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from wish_ltss import arr
+from wish_ltss import population as pop
+
+
+@st.composite
+def structures(draw):
+    """Households of one to four marital units of one or two people."""
+    ids, households, units, ages, states, assets = [], [], [], [], [], []
+    unit = 0
+    for household in range(draw(st.integers(1, 6))):
+        state = draw(st.sampled_from(["TX", "DE", "WA", "CA"]))
+        for _ in range(draw(st.integers(1, 4))):
+            for _ in range(draw(st.integers(1, 2))):
+                ids.append(len(ids) * 7 + draw(st.integers(0, 6)))
+                households.append(household)
+                units.append(unit)
+                ages.append(draw(st.integers(0, 95)))
+                states.append(state)
+                assets.append(draw(st.sampled_from([0.0, 0.0, 500.0, 2_500.0, 40_000.0, 1e6])))
+            unit += 1
+    s = pop.Structure(
+        person_id=np.array(ids, dtype=np.int64),
+        household=np.array(households, dtype=np.int64),
+        marital_unit=np.array(units, dtype=np.int64),
+        age=np.array(ages, dtype=float),
+        state=np.array(states),
+        assets=np.array(assets),
+    )
+    s.check()
+    return s
+
+
+@given(structures())
+def test_carrier_keeps_each_persons_own_assets(s):
+    np.testing.assert_array_equal(pop.assign_resources(s, "carrier"), s.assets)
+
+
+@given(structures())
+def test_pooled_conserves_household_assets_and_reaches_only_older_units(s):
+    pooled = pop.assign_resources(s, "pooled")
+    assert np.all(pooled >= 0)
+    totals = np.bincount(s.household, weights=s.assets)
+    assigned = np.bincount(s.household, weights=pooled, minlength=totals.size)
+    with_target = np.unique(s.household[s.target])
+    np.testing.assert_allclose(assigned[with_target], totals[with_target], rtol=1e-12, atol=1e-6)
+    unit_has_target = np.bincount(s.marital_unit, weights=s.target.astype(float)) > 0
+    assert np.all(pooled[~unit_has_target[s.marital_unit]] == 0)
+    # Spouses in an older unit get equal shares.
+    partner = pop.spouse(s)
+    paired = partner >= 0
+    np.testing.assert_allclose(pooled[paired], pooled[partner[paired]])
+
+
+@given(structures())
+def test_each_target_applies_exactly_once_across_the_two_passes(s):
+    first = pop.applicants(s, "alone", 1)
+    second = pop.applicants(s, "alone", 2)
+    assert not np.any(first & second)
+    np.testing.assert_array_equal(first | second, s.target)
+    # Pass 1 has at most one applicant per marital unit, and so does pass 2.
+    for chosen in (first, second):
+        assert np.bincount(s.marital_unit[chosen]).max(initial=0) <= 1
+
+
+@given(structures())
+def test_same_facility_takes_both_spouses_only_when_both_are_targets(s):
+    together = pop.applicants(s, "same_facility")
+    partner = pop.spouse(s)
+    assert np.all(partner[together] >= 0)
+    assert np.all(s.target[partner[together]])
+    np.testing.assert_array_equal(together[partner[together]], True)
+
+
+@given(structures())
+def test_spouse_is_symmetric_and_within_the_marital_unit(s):
+    partner = pop.spouse(s)
+    paired = np.flatnonzero(partner >= 0)
+    np.testing.assert_array_equal(partner[partner[paired]], paired)
+    np.testing.assert_array_equal(s.marital_unit[partner[paired]], s.marital_unit[paired])
+    sizes = np.bincount(s.marital_unit)
+    np.testing.assert_array_equal(partner >= 0, sizes[s.marital_unit] == 2)
+
+
+# The screen itself, through the household API.
+
+MONTH = pop.MONTH
+
+
+def _person(age, resources, applicant, community_spouse, unit_size, snapshot, state):
+    m = MONTH
+    return {
+        "age": {"2026": age},
+        "social_security_retirement": {"2026": 18_000},
+        "medicaid_ltss_setting": {m: "INSTITUTIONAL" if applicant else "UNKNOWN"},
+        "medicaid_ltss_waiver": {m: "NONE"},
+        "medicaid_ltss_is_initial_eligibility_determination": {m: True},
+        "medicaid_ltss_individual_countable_resources": {m: resources},
+        "medicaid_ltss_has_community_spouse": {m: community_spouse},
+        "medicaid_ltss_home_occupied_by_spouse": {m: community_spouse},
+        "medicaid_ltss_non_delaware_assistance_unit_size": {m: unit_size},
+        "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {m: snapshot},
+        "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {m: snapshot},
+        "wa_medicaid_ltss_most_recent_institutionalization_start_year": {m: pop.ONSET[0]},
+        "wa_medicaid_ltss_most_recent_institutionalization_start_month": {m: pop.ONSET[1]},
+        "medicaid_ltss_cost_of_care": {m: 9_000 if (applicant and state == "WA") else 0},
+    }
+
+
+def _run(state, people, married, same_facility=False):
+    from policyengine_us import Simulation
+
+    names = list(people)
+    units = {"couple": {"members": names}} if married else {f"mu_{n}": {"members": [n]} for n in names}
+    if married:
+        units["couple"].update(
+            {
+                "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+                    MONTH: same_facility
+                },
+                "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+                    MONTH: pop.SAME_FACILITY_MONTHS if same_facility else 0
+                },
+            }
+        )
+    situation = {
+        "people": people,
+        "marital_units": units,
+        "tax_units": {"tu": {"members": names}},
+        "spm_units": {"spm": {"members": names}},
+        "families": {"family": {"members": names}},
+        "households": {"household": {"members": names, "state_code": {"2026": state}}},
+    }
+    sim = Simulation(situation=situation)
+    return {
+        "resource": arr(sim.calculate("medicaid_ltss_csra_resource_eligible", MONTH)),
+        "passes": arr(sim.calculate("is_medicaid_ltss_financial_threshold_eligible", MONTH)),
+    }
+
+
+def single(state, resources):
+    return _run(state, {"a": _person(80, resources, True, False, 1, 0, state)}, married=False)
+
+
+def community_couple(state, own, spouse_resources):
+    total = own + spouse_resources
+    return _run(
+        state,
+        {
+            "a": _person(80, own, True, True, 1, total, state),
+            "b": _person(78, spouse_resources, False, False, 1, total, state),
+        },
+        married=True,
+    )
+
+
+def same_facility_couple(state, own, spouse_resources):
+    total = own + spouse_resources
+    return _run(
+        state,
+        {
+            "a": _person(85, own, True, False, 2, total, state),
+            "b": _person(85, spouse_resources, True, False, 2, total, state),
+        },
+        married=True,
+        same_facility=True,
+    )
+
+
+amounts = st.integers(0, 150).map(lambda k: 500.0 * k)  # $0 to $75,000 in $500 steps
+states = st.sampled_from(pop.STATES)
+
+
+@settings(max_examples=12)
+@given(states, amounts, st.integers(0, 100))
+def test_a_couples_resource_test_is_no_harder_than_an_individuals(state, total, share):
+    """If one person passes the resource test holding the total alone, a couple
+    holding the same total, split any way, passes it too: with a spouse at home,
+    and (Texas and Delaware) in the same facility."""
+    own = total * share / 100
+    if not single(state, total)["resource"][0]:
+        return
+    assert community_couple(state, own, total - own)["resource"][0]
+    if state != "WA":
+        assert same_facility_couple(state, total / 2, total / 2)["resource"].all()
+
+
+@settings(max_examples=12)
+@given(states, amounts, amounts, st.integers(0, 100))
+def test_passing_never_gets_harder_as_resources_fall(state, high, cut, share):
+    """Lower resources (snapshots falling with them) never turn a pass into a fail."""
+    low = max(high - cut, 0.0)
+    if single(state, high)["passes"][0]:
+        assert single(state, low)["passes"][0]
+    if community_couple(state, high * share / 100, high * (100 - share) / 100)["passes"][0]:
+        assert community_couple(state, low * share / 100, low * (100 - share) / 100)["passes"][0]
+
+
+@pytest.mark.parametrize("state", pop.STATES)
+def test_the_screens_limits_order_as_expected(state):
+    """A plain check of the anchors the properties rest on."""
+    assert single(state, 0)["resource"][0]
+    assert not single(state, 1e6)["resource"][0]

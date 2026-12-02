@@ -1,0 +1,155 @@
+{
+  "checks": {
+    "0_target_counts_match_rule": {
+      "passes": true,
+      "self_care_records_pooled": 93,
+      "target_records_by_state": {
+        "DE": 558,
+        "TX": 636,
+        "WA": 543
+      }
+    },
+    "1_hand_checks_match": {
+      "checks": 60,
+      "mismatches_by_field": {
+        "is_medicaid_ltss_financial_threshold_eligible": 0,
+        "is_medicaid_ltss_income_eligible": 0,
+        "medicaid_ltss_csra_resource_eligible": 0,
+        "medicaid_ltss_financial_pathway": 0,
+        "medicaid_ltss_home_equity_eligible": 0
+      },
+      "passes": true
+    },
+    "2_property_tests_pass": {
+      "errors": 0,
+      "failures": 0,
+      "passes": true,
+      "skipped": 0,
+      "tests": 62
+    },
+    "3_unmodeled_under_1pct": {
+      "by_ownership_and_state": {
+        "carrier:DE": {
+          "records": 558,
+          "share": 0.0,
+          "under_50": false
+        },
+        "carrier:TX": {
+          "records": 636,
+          "share": 0.0,
+          "under_50": false
+        },
+        "carrier:WA": {
+          "records": 543,
+          "share": 0.0,
+          "under_50": false
+        },
+        "pooled:DE": {
+          "records": 558,
+          "share": 0.0,
+          "under_50": false
+        },
+        "pooled:TX": {
+          "records": 636,
+          "share": 0.0,
+          "under_50": false
+        },
+        "pooled:WA": {
+          "records": 543,
+          "share": 0.0,
+          "under_50": false
+        }
+      },
+      "passes": true
+    },
+    "4_income_default_plausible": {
+      "income_default_weighted_median_monthly": 2554.86,
+      "income_default_weighted_share_zero": 0.1131,
+      "passes": true
+    },
+    "5_done_by_16_december": {
+      "finished_utc": "2026-12-02T04:40:27Z",
+      "passes": true
+    }
+  },
+  "close_enough": {
+    "cells_under_50_records": [],
+    "ownership": {
+      "gaps": {
+        "DE": {
+          "both": -0.021718262519564602,
+          "resource": -0.038399284488463636,
+          "within": true
+        },
+        "TX": {
+          "both": -0.02221075361765168,
+          "resource": -0.045721827740743404,
+          "within": true
+        },
+        "WA": {
+          "both": -0.013789152442538088,
+          "resource": -0.013789196904613554,
+          "within": true
+        },
+        "self_care_pooled": {
+          "both": -0.13539842674524583,
+          "resource": -0.13539847565360497,
+          "within": false
+        }
+      },
+      "passes": false
+    }
+  },
+  "gap_figures": {
+    "reported": true,
+    "runs_where_a_gap_contradicts_the_screen": {}
+  },
+  "population_figures_may_be_cited": false,
+  "rule": "docs/piece-b-validation-rule.md",
+  "validated": true,
+  "washington_cost_of_care": {
+    "carrier:both": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.0494709616202571,
+        "cost_6000": -0.052564733879762016
+      }
+    },
+    "carrier:income": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.06197914454243891,
+        "cost_6000": -0.09636007834175309
+      }
+    },
+    "carrier:resource": {
+      "conditional_on_cost_of_care": false,
+      "moves_across_cost_range": {
+        "cost_12000": 0.0,
+        "cost_6000": 0.0
+      }
+    },
+    "pooled:both": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.04947094673560837,
+        "cost_6000": -0.052564732343386766
+      }
+    },
+    "pooled:income": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.06197914454243891,
+        "cost_6000": -0.09636007834175309
+      }
+    },
+    "pooled:resource": {
+      "conditional_on_cost_of_care": false,
+      "moves_across_cost_range": {
+        "cost_12000": 0.0,
+        "cost_6000": 0.0
+      }
+    }
+  },
+  "written_utc": "2026-12-02T04:40:58Z"
+}

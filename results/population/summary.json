@@ -1,0 +1,1076 @@
+{
+  "headline": {
+    "carrier": {
+      "all_three_states": {
+        "both": {
+          "records": 1737,
+          "share": 0.4324032997326513,
+          "under_50": false
+        },
+        "income": {
+          "records": 1737,
+          "share": 0.5865632677404735,
+          "under_50": false
+        },
+        "resource": {
+          "records": 1737,
+          "share": 0.6491765906448898,
+          "under_50": false
+        }
+      },
+      "by_state": {
+        "DE": {
+          "both": {
+            "records": 558,
+            "share": 0.22669319969409502,
+            "under_50": false
+          },
+          "income": {
+            "records": 558,
+            "share": 0.3180939911391847,
+            "under_50": false
+          },
+          "resource": {
+            "records": 558,
+            "share": 0.5139102152687398,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 558,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "TX": {
+          "both": {
+            "records": 636,
+            "share": 0.3897137158526148,
+            "under_50": false
+          },
+          "income": {
+            "records": 636,
+            "share": 0.5161905304931657,
+            "under_50": false
+          },
+          "resource": {
+            "records": 636,
+            "share": 0.6447611244112011,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 636,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "WA": {
+          "both": {
+            "records": 543,
+            "share": 0.6017394733713477,
+            "under_50": false
+          },
+          "income": {
+            "records": 543,
+            "share": 0.8539705201747787,
+            "under_50": false
+          },
+          "resource": {
+            "records": 543,
+            "share": 0.6856349872280633,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 543,
+            "share": 0.0,
+            "under_50": false
+          }
+        }
+      },
+      "by_state_and_pathway": {
+        "DE:SPECIAL_INCOME": {
+          "both": {
+            "records": 558,
+            "share": 0.22669319969409502,
+            "under_50": false
+          },
+          "income": {
+            "records": 558,
+            "share": 0.3180939911391847,
+            "under_50": false
+          },
+          "resource": {
+            "records": 558,
+            "share": 0.5139102152687398,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 558,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "TX:SPECIAL_INCOME": {
+          "both": {
+            "records": 636,
+            "share": 0.3897137158526148,
+            "under_50": false
+          },
+          "income": {
+            "records": 636,
+            "share": 0.5161905304931657,
+            "under_50": false
+          },
+          "resource": {
+            "records": 636,
+            "share": 0.6447611244112011,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 636,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "WA:INSTITUTIONAL_MEDICALLY_NEEDY": {
+          "both": {
+            "records": 330,
+            "share": 0.4467995693207757,
+            "under_50": false
+          },
+          "income": {
+            "records": 330,
+            "share": 0.7044810358394461,
+            "under_50": false
+          },
+          "resource": {
+            "records": 330,
+            "share": 0.616578407007027,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 543,
+            "share": 0.49414588413989,
+            "under_50": false
+          }
+        },
+        "WA:SPECIAL_INCOME": {
+          "both": {
+            "records": 213,
+            "share": 0.753093220380876,
+            "under_50": false
+          },
+          "income": {
+            "records": 213,
+            "share": 1.0,
+            "under_50": false
+          },
+          "resource": {
+            "records": 213,
+            "share": 0.753093220380876,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 543,
+            "share": 0.5058541158601099,
+            "under_50": false
+          }
+        }
+      },
+      "gap_quartiles": {
+        "DE": {
+          "income_gap": [
+            -2756.849609375,
+            -1282.256103515625,
+            285.334716796875
+          ],
+          "resource_gap": [
+            -67825.140625,
+            1472.7073974609375,
+            33191.15771484375
+          ]
+        },
+        "TX": {
+          "income_gap": [
+            -3138.1728515625,
+            45.392578125,
+            1641.3719482421875
+          ],
+          "resource_gap": [
+            -36597.81640625,
+            2000.0,
+            31368.244384765625
+          ]
+        },
+        "WA": {
+          "income_gap": [
+            711.607421875,
+            1736.1932373046875,
+            3000.52001953125
+          ],
+          "resource_gap": [
+            -28586.03125,
+            50800.833984375,
+            70002.19921875
+          ]
+        }
+      },
+      "self_care_pooled": {
+        "both": {
+          "records": 93,
+          "share": 0.6173588322482769,
+          "under_50": false
+        },
+        "income": {
+          "records": 93,
+          "share": 0.7432185497712417,
+          "under_50": false
+        },
+        "resource": {
+          "records": 93,
+          "share": 0.75849362711439,
+          "under_50": false
+        }
+      }
+    },
+    "pooled": {
+      "all_three_states": {
+        "both": {
+          "records": 1737,
+          "share": 0.4121554577007717,
+          "under_50": false
+        },
+        "income": {
+          "records": 1737,
+          "share": 0.5865632677404735,
+          "under_50": false
+        },
+        "resource": {
+          "records": 1737,
+          "share": 0.6111069102373997,
+          "under_50": false
+        }
+      },
+      "by_state": {
+        "DE": {
+          "both": {
+            "records": 558,
+            "share": 0.2049749371745304,
+            "under_50": false
+          },
+          "income": {
+            "records": 558,
+            "share": 0.3180939911391847,
+            "under_50": false
+          },
+          "resource": {
+            "records": 558,
+            "share": 0.4755109307802762,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 558,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "TX": {
+          "both": {
+            "records": 636,
+            "share": 0.3675029622349631,
+            "under_50": false
+          },
+          "income": {
+            "records": 636,
+            "share": 0.5161905304931657,
+            "under_50": false
+          },
+          "resource": {
+            "records": 636,
+            "share": 0.5990392966704577,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 636,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "WA": {
+          "both": {
+            "records": 543,
+            "share": 0.5879503209288096,
+            "under_50": false
+          },
+          "income": {
+            "records": 543,
+            "share": 0.8539705201747787,
+            "under_50": false
+          },
+          "resource": {
+            "records": 543,
+            "share": 0.6718457903234497,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 543,
+            "share": 0.0,
+            "under_50": false
+          }
+        }
+      },
+      "by_state_and_pathway": {
+        "DE:SPECIAL_INCOME": {
+          "both": {
+            "records": 558,
+            "share": 0.2049749371745304,
+            "under_50": false
+          },
+          "income": {
+            "records": 558,
+            "share": 0.3180939911391847,
+            "under_50": false
+          },
+          "resource": {
+            "records": 558,
+            "share": 0.4755109307802762,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 558,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "TX:SPECIAL_INCOME": {
+          "both": {
+            "records": 636,
+            "share": 0.3675029622349631,
+            "under_50": false
+          },
+          "income": {
+            "records": 636,
+            "share": 0.5161905304931657,
+            "under_50": false
+          },
+          "resource": {
+            "records": 636,
+            "share": 0.5990392966704577,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 636,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "WA:INSTITUTIONAL_MEDICALLY_NEEDY": {
+          "both": {
+            "records": 330,
+            "share": 0.44679892561988555,
+            "under_50": false
+          },
+          "income": {
+            "records": 330,
+            "share": 0.7044810358394461,
+            "under_50": false
+          },
+          "resource": {
+            "records": 330,
+            "share": 0.616577673328507,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 543,
+            "share": 0.49414588413989,
+            "under_50": false
+          }
+        },
+        "WA:SPECIAL_INCOME": {
+          "both": {
+            "records": 213,
+            "share": 0.7258347007245769,
+            "under_50": false
+          },
+          "income": {
+            "records": 213,
+            "share": 1.0,
+            "under_50": false
+          },
+          "resource": {
+            "records": 213,
+            "share": 0.7258347007245769,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 543,
+            "share": 0.5058541158601099,
+            "under_50": false
+          }
+        }
+      },
+      "gap_quartiles": {
+        "DE": {
+          "income_gap": [
+            -2756.849609375,
+            -1282.256103515625,
+            285.334716796875
+          ],
+          "resource_gap": [
+            -67825.140625,
+            -269.3125,
+            33191.15771484375
+          ]
+        },
+        "TX": {
+          "income_gap": [
+            -3138.1728515625,
+            45.392578125,
+            1641.3719482421875
+          ],
+          "resource_gap": [
+            -51256.55078125,
+            2000.0,
+            31368.244384765625
+          ]
+        },
+        "WA": {
+          "income_gap": [
+            711.607421875,
+            1736.1932373046875,
+            3000.52001953125
+          ],
+          "resource_gap": [
+            -37573.40625,
+            50800.833984375,
+            70002.19921875
+          ]
+        }
+      },
+      "self_care_pooled": {
+        "both": {
+          "records": 93,
+          "share": 0.4819604055030311,
+          "under_50": false
+        },
+        "income": {
+          "records": 93,
+          "share": 0.7432185497712417,
+          "under_50": false
+        },
+        "resource": {
+          "records": 93,
+          "share": 0.623095151460785,
+          "under_50": false
+        }
+      }
+    }
+  },
+  "same_facility": {
+    "carrier": {
+      "all_three_states": {
+        "both": {
+          "records": 1072,
+          "share": 0.5086029500138218,
+          "under_50": false
+        },
+        "income": {
+          "records": 1072,
+          "share": 0.6812201429297722,
+          "under_50": false
+        },
+        "resource": {
+          "records": 1072,
+          "share": 0.6276494587689889,
+          "under_50": false
+        }
+      },
+      "by_state": {
+        "DE": {
+          "both": {
+            "records": 330,
+            "share": 0.05710160419353676,
+            "under_50": false
+          },
+          "income": {
+            "records": 330,
+            "share": 0.06025316199849141,
+            "under_50": false
+          },
+          "resource": {
+            "records": 330,
+            "share": 0.3296574975359497,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 330,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "TX": {
+          "both": {
+            "records": 394,
+            "share": 0.5149234876615709,
+            "under_50": false
+          },
+          "income": {
+            "records": 394,
+            "share": 0.634529519361213,
+            "under_50": false
+          },
+          "resource": {
+            "records": 394,
+            "share": 0.6566023609013222,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 394,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "WA": {
+          "both": {
+            "records": 348,
+            "share": 0.5603903748441482,
+            "under_50": false
+          },
+          "income": {
+            "records": 348,
+            "share": 0.8964687178347723,
+            "under_50": false
+          },
+          "resource": {
+            "records": 348,
+            "share": 0.5973860681854474,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 348,
+            "share": 0.0,
+            "under_50": false
+          }
+        }
+      },
+      "by_state_and_pathway": {
+        "DE:SPECIAL_INCOME": {
+          "both": {
+            "records": 330,
+            "share": 0.05710160419353676,
+            "under_50": false
+          },
+          "income": {
+            "records": 330,
+            "share": 0.06025316199849141,
+            "under_50": false
+          },
+          "resource": {
+            "records": 330,
+            "share": 0.3296574975359497,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 330,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "TX:SPECIAL_INCOME": {
+          "both": {
+            "records": 394,
+            "share": 0.5149234876615709,
+            "under_50": false
+          },
+          "income": {
+            "records": 394,
+            "share": 0.634529519361213,
+            "under_50": false
+          },
+          "resource": {
+            "records": 394,
+            "share": 0.6566023609013222,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 394,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "WA:INSTITUTIONAL_MEDICALLY_NEEDY": {
+          "both": {
+            "records": 201,
+            "share": 0.33212263856071444,
+            "under_50": false
+          },
+          "income": {
+            "records": 201,
+            "share": 0.7810041074932074,
+            "under_50": false
+          },
+          "resource": {
+            "records": 201,
+            "share": 0.4103782605596328,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 348,
+            "share": 0.47275444749273715,
+            "under_50": false
+          }
+        },
+        "WA:SPECIAL_INCOME": {
+          "both": {
+            "records": 147,
+            "share": 0.7650665205867072,
+            "under_50": false
+          },
+          "income": {
+            "records": 147,
+            "share": 1.0,
+            "under_50": false
+          },
+          "resource": {
+            "records": 147,
+            "share": 0.7650665205867072,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 348,
+            "share": 0.5272455525072628,
+            "under_50": false
+          }
+        }
+      },
+      "gap_quartiles": {
+        "DE": {
+          "income_gap": [
+            -7795.28515625,
+            -3769.63037109375,
+            -1587.1455078125
+          ],
+          "resource_gap": [
+            -139558.828125,
+            -31801.3125,
+            1979.9991455078125
+          ]
+        },
+        "TX": {
+          "income_gap": [
+            -2172.64208984375,
+            671.27001953125,
+            2209.590087890625
+          ],
+          "resource_gap": [
+            -8545.8515625,
+            2000.0,
+            2000.0
+          ]
+        },
+        "WA": {
+          "income_gap": [
+            714.328125,
+            1815.859375,
+            3257.45556640625
+          ],
+          "resource_gap": [
+            -18037.119140625,
+            2000.0,
+            2000.0
+          ]
+        }
+      },
+      "self_care_pooled": {
+        "both": {
+          "records": 44,
+          "share": 0.5652696557029353,
+          "under_50": true
+        },
+        "income": {
+          "records": 44,
+          "share": 0.7582124812188706,
+          "under_50": true
+        },
+        "resource": {
+          "records": 44,
+          "share": 0.638914929976607,
+          "under_50": true
+        }
+      }
+    },
+    "pooled": {
+      "all_three_states": {
+        "both": {
+          "records": 1072,
+          "share": 0.2638470816385411,
+          "under_50": false
+        },
+        "income": {
+          "records": 1072,
+          "share": 0.6812201424649488,
+          "under_50": false
+        },
+        "resource": {
+          "records": 1072,
+          "share": 0.3205647917893182,
+          "under_50": false
+        }
+      },
+      "by_state": {
+        "DE": {
+          "both": {
+            "records": 330,
+            "share": 0.05710160419353676,
+            "under_50": false
+          },
+          "income": {
+            "records": 330,
+            "share": 0.06025316199849141,
+            "under_50": false
+          },
+          "resource": {
+            "records": 330,
+            "share": 0.3296574975359497,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 330,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "TX": {
+          "both": {
+            "records": 394,
+            "share": 0.28407787845074695,
+            "under_50": false
+          },
+          "income": {
+            "records": 394,
+            "share": 0.6345295186906346,
+            "under_50": false
+          },
+          "resource": {
+            "records": 394,
+            "share": 0.346243037390438,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 394,
+            "share": 0.0,
+            "under_50": false
+          }
+        },
+        "WA": {
+          "both": {
+            "records": 348,
+            "share": 0.24247755943044785,
+            "under_50": false
+          },
+          "income": {
+            "records": 348,
+            "share": 0.8964687178347723,
+            "under_50": false
+          },
+          "resource": {
+            "records": 348,
+            "share": 0.25241523035749985,
+            "under_50": false
+          },
+          "unmodeled": {
+            "records": 348,
+            "share": 0.0,
+            "under_50": false
+          }
+        }
+      },
+      "by_state_and_pathway": {
+        "DE:SPECIAL_INCOME": {
+          "both": {
+            "records": 330,
+            "share": 0.05710160419353676,
+            "under_50": false
+          },
+          "income": {
+            "records": 330,
+            "share": 0.06025316199849141,
+            "under_50": false
+          },
+          "resource": {
+            "records": 330,
+            "share": 0.3296574975359497,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 330,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "TX:SPECIAL_INCOME": {
+          "both": {
+            "records": 394,
+            "share": 0.28407787845074695,
+            "under_50": false
+          },
+          "income": {
+            "records": 394,
+            "share": 0.6345295186906346,
+            "under_50": false
+          },
+          "resource": {
+            "records": 394,
+            "share": 0.346243037390438,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 394,
+            "share": 1.0,
+            "under_50": false
+          }
+        },
+        "WA:INSTITUTIONAL_MEDICALLY_NEEDY": {
+          "both": {
+            "records": 201,
+            "share": 0.16708380916191382,
+            "under_50": false
+          },
+          "income": {
+            "records": 201,
+            "share": 0.7810041074932074,
+            "under_50": false
+          },
+          "resource": {
+            "records": 201,
+            "share": 0.18810459697206908,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 348,
+            "share": 0.47275444749273715,
+            "under_50": false
+          }
+        },
+        "WA:SPECIAL_INCOME": {
+          "both": {
+            "records": 147,
+            "share": 0.3100793259756768,
+            "under_50": false
+          },
+          "income": {
+            "records": 147,
+            "share": 1.0,
+            "under_50": false
+          },
+          "resource": {
+            "records": 147,
+            "share": 0.3100793259756768,
+            "under_50": false
+          },
+          "share_of_state": {
+            "records": 348,
+            "share": 0.5272455525072628,
+            "under_50": false
+          }
+        }
+      },
+      "gap_quartiles": {
+        "DE": {
+          "income_gap": [
+            -7795.28515625,
+            -3769.63037109375,
+            -1587.1455078125
+          ],
+          "resource_gap": [
+            -139558.828125,
+            -31801.3125,
+            1979.9991455078125
+          ]
+        },
+        "TX": {
+          "income_gap": [
+            -2172.64208984375,
+            671.27001953125,
+            2209.590087890625
+          ],
+          "resource_gap": [
+            -51256.55078125,
+            -3272.92578125,
+            1630.8951721191406
+          ]
+        },
+        "WA": {
+          "income_gap": [
+            714.328125,
+            1815.859375,
+            3257.45556640625
+          ],
+          "resource_gap": [
+            -41501.640625,
+            -8018.5595703125,
+            154.4759521484375
+          ]
+        }
+      },
+      "self_care_pooled": {
+        "both": {
+          "records": 44,
+          "share": 0.30076419837189783,
+          "under_50": true
+        },
+        "income": {
+          "records": 44,
+          "share": 0.7582124812188706,
+          "under_50": true
+        },
+        "resource": {
+          "records": 44,
+          "share": 0.41826761385747074,
+          "under_50": true
+        }
+      }
+    }
+  },
+  "washington": {
+    "carrier": {
+      "cost_12000": {
+        "both": {
+          "records": 543,
+          "share": 0.6512104349916048,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.9159496647172176,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6856349872280633,
+          "under_50": false
+        }
+      },
+      "cost_6000": {
+        "both": {
+          "records": 543,
+          "share": 0.5491747394915857,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.7576104418330256,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6856349872280633,
+          "under_50": false
+        }
+      },
+      "expenses_1000": {
+        "both": {
+          "records": 543,
+          "share": 0.620397176295441,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.885136329818727,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6856349872280633,
+          "under_50": false
+        }
+      },
+      "headline": {
+        "both": {
+          "records": 543,
+          "share": 0.6017394733713477,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.8539705201747787,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6856349872280633,
+          "under_50": false
+        }
+      }
+    },
+    "pooled": {
+      "cost_12000": {
+        "both": {
+          "records": 543,
+          "share": 0.637421267664418,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.9159496647172176,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6718457903234497,
+          "under_50": false
+        }
+      },
+      "cost_6000": {
+        "both": {
+          "records": 543,
+          "share": 0.5353855885854228,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.7576104418330256,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6718457903234497,
+          "under_50": false
+        }
+      },
+      "expenses_1000": {
+        "both": {
+          "records": 543,
+          "share": 0.6066080238529029,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.885136329818727,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6718457903234497,
+          "under_50": false
+        }
+      },
+      "headline": {
+        "both": {
+          "records": 543,
+          "share": 0.5879503209288096,
+          "under_50": false
+        },
+        "income": {
+          "records": 543,
+          "share": 0.8539705201747787,
+          "under_50": false
+        },
+        "resource": {
+          "records": 543,
+          "share": 0.6718457903234497,
+          "under_50": false
+        }
+      }
+    }
+  }
+}

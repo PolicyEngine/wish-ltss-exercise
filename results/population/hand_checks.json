@@ -1,0 +1,61 @@
+{
+  "all_match": true,
+  "by_state_and_ownership": {
+    "DE:carrier": {
+      "all_match": 10,
+      "checks": 10,
+      "in_pass_2": 1,
+      "with_spouse": 5
+    },
+    "DE:pooled": {
+      "all_match": 10,
+      "checks": 10,
+      "in_pass_2": 1,
+      "with_spouse": 5
+    },
+    "TX:carrier": {
+      "all_match": 10,
+      "checks": 10,
+      "in_pass_2": 1,
+      "with_spouse": 6
+    },
+    "TX:pooled": {
+      "all_match": 10,
+      "checks": 10,
+      "in_pass_2": 1,
+      "with_spouse": 6
+    },
+    "WA:carrier": {
+      "all_match": 10,
+      "checks": 10,
+      "in_pass_2": 1,
+      "with_spouse": 5
+    },
+    "WA:pooled": {
+      "all_match": 10,
+      "checks": 10,
+      "in_pass_2": 1,
+      "with_spouse": 5
+    }
+  },
+  "cases": 30,
+  "checks": 60,
+  "max_countable_income_abs_gap": 0.0,
+  "mismatches_by_field": {
+    "is_medicaid_ltss_financial_threshold_eligible": 0,
+    "is_medicaid_ltss_income_eligible": 0,
+    "medicaid_ltss_csra_resource_eligible": 0,
+    "medicaid_ltss_financial_pathway": 0,
+    "medicaid_ltss_home_equity_eligible": 0
+  },
+  "passes_checked": {
+    "1": {
+      "finished_utc": "2026-12-02T04:25:32Z",
+      "npz_sha256": "dbaa536e203de921da2f579df7fe2f687f1092fb7fe6f9a7fedc521e72f53303"
+    },
+    "2": {
+      "finished_utc": "2026-12-02T04:40:27Z",
+      "npz_sha256": "b940c2d76e4139a07f8682062d515e361159aadbadb351736b325a71ce0d808b"
+    }
+  }
+}

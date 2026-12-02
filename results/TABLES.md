@@ -352,7 +352,7 @@ The residual less the sum of these leaves is 0.00 billion dollars. A nonzero val
 
 ## Reconciling ARC's base
 
-ARC's contribution line is the new levy alone, so the comparison is with the surcharge. Its rows are program years starting 31 July, so calendar 2026 takes half of each of two rows. ARC exempts people older than 60 at the start (30 July 2025); in 2026 that cohort is about 62 and older, which is the headline cutoff here. The frame's ages are not advanced from the survey year (see the README).
+ARC's contribution line is the new levy alone, so the comparison is with the surcharge. ARC labels a row's year as running from 31 July to the next 30 June ("2025 represents July 31, 2025 through June 30, 2026"), which leaves open how a row splits across calendar years, so calendar 2026 is shown both ways. ARC exempts people older than 60 at the start (30 July 2025); in 2026 that cohort is about 62 and older, which is the headline cutoff here. The model doesn't advance the frame's ages from 2024 (no one's age differs between the two years), so the frame's ages stand in for 2026 ages (see the README).
 
 | Step | $B |
 |---|---:|
@@ -361,9 +361,11 @@ ARC's contribution line is the new levy alone, so the comparison is with the sur
 | = 1.70% on the liable workers' static base | 183.48 |
 | less the smaller base after the employer half passes through to wages | -1.48 |
 | **= modeled ARC surcharge, calendar 2026** | **182.00** |
-| ARC B.1, calendar 2026 (half each of the 2025 and 2026 program years) | 189.5 |
-| ARC B.1, program year 2026 (31 July 2026 to 30 June 2027) | 195.0 |
-| **Model less ARC's calendar 2026** | **-7.50** |
+| ARC B.1, calendar 2026: half of each row (rows as July-to-June years) | 189.5 |
+| ARC B.1, calendar 2026: 7/12 of the 2025 row and 5/12 of the 2026 row (rows as years from 31 July) | 188.6 |
+| ARC B.1, 2026 row (31 July 2026 to 30 June 2027, as ARC labels it) | 195.0 |
+| **Model less ARC's calendar 2026: half of each row** | **-7.50** |
+| **Model less ARC's calendar 2026: 7/12 of the 2025 row and 5/12 of the 2026 row** | **-6.58** |
 | Model less ARC's 2026 row | -13.00 |
 | Check: the all-worker run's surcharge (illustrative) | 213.70 |
 

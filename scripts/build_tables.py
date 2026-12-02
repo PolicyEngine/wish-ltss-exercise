@@ -23,7 +23,16 @@ B = 1e9
 # ARC/Oliver Wyman/GCG, Appendix B.1, tax contributions in $ billions.
 # Rows are program years starting 31 July: "2025" runs to 30 June 2026.
 ARC_B1 = {2025: 184.0, 2026: 195.0}
-ARC_CALENDAR_2026 = 0.5 * ARC_B1[2025] + 0.5 * ARC_B1[2026]
+# ARC's appendix says a row's year "represents July 31, 2025 through June 30,
+# 2026" (for 2025), which doesn't fix how a row splits across calendar years.
+# Read as July-to-June years, calendar 2026 is half of each row; read as years
+# starting 31 July, it is seven twelfths of the 2025 row and five of the 2026 row.
+ARC_CALENDAR_2026 = {
+    "half of each row (rows as July-to-June years)": 0.5 * ARC_B1[2025] + 0.5 * ARC_B1[2026],
+    "7/12 of the 2025 row and 5/12 of the 2026 row (rows as years from 31 July)": (
+        7 / 12 * ARC_B1[2025] + 5 / 12 * ARC_B1[2026]
+    ),
+}
 ARC_RATE = 0.017
 
 GROUP_LABELS = {
@@ -295,11 +304,13 @@ def bridge_section(runs) -> str:
         ["= 1.70% on the liable workers' static base", billions(static_liable)],
         ["less the smaller base after the employer half passes through to wages", billions(pass_through)],
         ["**= modeled ARC surcharge, calendar 2026**", f"**{billions(modeled)}**"],
-        ["ARC B.1, calendar 2026 (half each of the 2025 and 2026 program years)", f"{ARC_CALENDAR_2026:,.1f}"],
-        ["ARC B.1, program year 2026 (31 July 2026 to 30 June 2027)", f"{ARC_B1[2026]:,.1f}"],
-        ["**Model less ARC's calendar 2026**", f"**{modeled / B - ARC_CALENDAR_2026:,.2f}**"],
-        ["Model less ARC's 2026 row", f"{modeled / B - ARC_B1[2026]:,.2f}"],
     ]
+    for how, value in ARC_CALENDAR_2026.items():
+        rows.append([f"ARC B.1, calendar 2026: {how}", f"{value:,.1f}"])
+    rows.append(["ARC B.1, 2026 row (31 July 2026 to 30 June 2027, as ARC labels it)", f"{ARC_B1[2026]:,.1f}"])
+    for how, value in ARC_CALENDAR_2026.items():
+        rows.append([f"**Model less ARC's calendar 2026: {how.split(' (')[0]}**", f"**{modeled / B - value:,.2f}**"])
+    rows.append(["Model less ARC's 2026 row", f"{modeled / B - ARC_B1[2026]:,.2f}"])
     if "arc_all_workers" in runs:
         rows.append(
             [
@@ -317,11 +328,14 @@ def bridge_section(runs) -> str:
     return (
         "## Reconciling ARC's base\n\n"
         "ARC's contribution line is the new levy alone, so the comparison is with the "
-        "surcharge. Its rows are program years starting 31 July, so calendar 2026 takes "
-        "half of each of two rows. ARC exempts people older than 60 at the start "
+        "surcharge. ARC labels a row's year as running from 31 July to the next 30 June "
+        "(\"2025 represents July 31, 2025 through June 30, 2026\"), which leaves open how a "
+        "row splits across calendar years, so calendar 2026 is shown both ways. ARC exempts "
+        "people older than 60 at the start "
         "(30 July 2025); in 2026 that cohort is about 62 and older, which is the headline "
-        "cutoff here. The frame's ages are not advanced from the survey year (see the "
-        "README).\n\n"
+        "cutoff here. The model doesn't advance the frame's ages from 2024 (no one's age "
+        "differs between the two years), so the frame's ages stand in for 2026 ages (see "
+        "the README).\n\n"
         + table(["Step", "$B"], rows)
         + "\n\nStatic surcharge (1.70% before wages move) by exemption cutoff, from the "
         "baseline bases by single year of frame age:\n\n"

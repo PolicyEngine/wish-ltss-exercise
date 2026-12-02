@@ -1,0 +1,24 @@
+{
+  "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
+  "finished_utc": "2026-12-02T04:17:55Z",
+  "input_checks": {
+    "counts_match_rule": true,
+    "income_check_passes": true,
+    "income_default_weighted_median_monthly": 2554.86,
+    "income_default_weighted_share_zero": 0.1131,
+    "self_care_records_pooled": 93,
+    "target_records_by_state": {
+      "DE": 558,
+      "TX": 636,
+      "WA": 543
+    }
+  },
+  "memory_peak_gb": 4.45,
+  "month": "2026-07",
+  "pass": 1,
+  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
+  "versions": {
+    "policyengine-core": "3.38.0",
+    "policyengine-us": "2.154.3"
+  }
+}

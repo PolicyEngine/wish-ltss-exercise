@@ -1,0 +1,63 @@
+case,state,applicant,benefit,monthly_benefit,passes_with_235h_disregard,passes_if_counted_as_income,pathway_if_counted_as_income,passes_if_one_month_saved_counted_as_resource
+single_modest,TX,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,False
+single_modest,TX,applicant,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+single_modest,DE,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,False
+single_modest,DE,applicant,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+single_modest,WA,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,False
+single_modest,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_250_300,TX,applicant,6/40 prorated,540.0,True,False,SPECIAL_INCOME,False
+single_250_300,TX,applicant,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+single_250_300,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_250_300,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_250_300,WA,applicant,6/40 prorated,540.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_250_300,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_above_300,TX,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_above_300,TX,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_above_300,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_above_300,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_above_300,WA,applicant,6/40 prorated,540.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_above_300,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_resources_12k,TX,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_resources_12k,TX,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_resources_12k,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_resources_12k,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_resources_12k,WA,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_resources_12k,WA,applicant,"full (ARC's $3,600)",3600.0,False,False,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_home_900k,TX,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_home_900k,TX,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_home_900k,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_home_900k,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_home_900k,WA,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,False
+single_home_900k,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_home_1250k,TX,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_home_1250k,TX,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_home_1250k,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_home_1250k,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+single_home_1250k,WA,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+single_home_1250k,WA,applicant,"full (ARC's $3,600)",3600.0,False,False,INSTITUTIONAL_MEDICALLY_NEEDY,False
+couple_spouse_63,TX,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+couple_spouse_63,TX,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+couple_spouse_63,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+couple_spouse_63,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+couple_spouse_63,WA,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,True
+couple_spouse_63,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,True
+couple_spouse_58,TX,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+couple_spouse_58,TX,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+couple_spouse_58,DE,applicant,6/40 prorated,540.0,False,False,SPECIAL_INCOME,False
+couple_spouse_58,DE,applicant,"full (ARC's $3,600)",3600.0,False,False,SPECIAL_INCOME,False
+couple_spouse_58,WA,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,True
+couple_spouse_58,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,True
+couple_same_facility,TX,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,True
+couple_same_facility,TX,spouse,6/40 prorated,540.0,True,True,SPECIAL_INCOME,True
+couple_same_facility,TX,applicant,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+couple_same_facility,TX,spouse,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+couple_same_facility,DE,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,False
+couple_same_facility,DE,spouse,6/40 prorated,540.0,True,True,SPECIAL_INCOME,False
+couple_same_facility,DE,applicant,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+couple_same_facility,DE,spouse,"full (ARC's $3,600)",3600.0,True,False,SPECIAL_INCOME,False
+couple_same_facility,WA,applicant,6/40 prorated,540.0,True,True,SPECIAL_INCOME,True
+couple_same_facility,WA,spouse,6/40 prorated,540.0,True,True,SPECIAL_INCOME,True
+couple_same_facility,WA,applicant,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+couple_same_facility,WA,spouse,"full (ARC's $3,600)",3600.0,True,True,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_above_300_low_cost,WA,applicant,6/40 prorated,540.0,False,False,INSTITUTIONAL_MEDICALLY_NEEDY,False
+single_above_300_low_cost,WA,applicant,"full (ARC's $3,600)",3600.0,False,False,INSTITUTIONAL_MEDICALLY_NEEDY,False

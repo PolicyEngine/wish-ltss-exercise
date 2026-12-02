@@ -1,0 +1,17 @@
+{
+  "checked_utc": "2026-11-29T16:49:35Z",
+  "versions": {
+    "policyengine-us": "2.154.3",
+    "policyengine-core": "3.38.0"
+  },
+  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
+  "files_compared": 22516,
+  "only_in_installed_wheel": [],
+  "only_in_commit": [],
+  "differ": [],
+  "package_matches_commit": true,
+  "dataset_uri": "hf://datasets/policyengine/populace-us/populace_us_2024.h5@populace-us-2024-spm-20260909",
+  "dataset_sha256": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
+  "dataset_bytes": 826917837,
+  "dataset_matches": true
+}

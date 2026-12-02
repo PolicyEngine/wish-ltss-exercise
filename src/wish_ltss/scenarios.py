@@ -86,7 +86,7 @@ ARC = Levy(
     0.0085,
     0.017,
     exempt_age=ARC_EXEMPT_AGE_COHORT,
-    label="ARC 1.70% (0.85% + 0.85%), people 61+ at the 30 July 2025 start exempt",
+    label="ARC 1.70% (0.85% + 0.85%), exempt if older than 60 on 30 July 2025 (frame age 62+ in 2026)",
 )
 ARC_LITERAL_61 = Levy(
     "arc_exempt_61",
@@ -94,7 +94,7 @@ ARC_LITERAL_61 = Levy(
     0.0085,
     0.017,
     exempt_age=ARC_EXEMPT_AGE_LITERAL,
-    label="ARC 1.70%, people 61+ in 2026 exempt (sensitivity)",
+    label="ARC 1.70%, exempt from frame age 61 in 2026 (sensitivity)",
 )
 ARC_ALL_WORKERS = Levy(
     "arc_all_workers",

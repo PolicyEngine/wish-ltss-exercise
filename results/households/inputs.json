@@ -1,0 +1,4042 @@
+{
+ "couple_same_facility:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 3
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": true
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 85
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1200.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 2
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1400.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 16800
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 85
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1200.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 2
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 900.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 10800
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_same_facility:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 3
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": true
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 85
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1200.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 2
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1400.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 16800
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 85
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1200.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 2
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 900.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 10800
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_same_facility:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 3
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": true
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 85
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1200.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1400.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 16800
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 85
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1200.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 900.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 10800
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_spouse_58:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": false
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 70
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 10000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 18000
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 58
+    },
+    "employment_income": {
+     "2026": 48000
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 50000
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 4000.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "UNKNOWN"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 0
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_spouse_58:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": false
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 70
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 10000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 18000
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 58
+    },
+    "employment_income": {
+     "2026": 48000
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 50000
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 4000.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "UNKNOWN"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 0
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_spouse_58:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": false
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 70
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 10000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 18000
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 58
+    },
+    "employment_income": {
+     "2026": 48000
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 50000
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 4000.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "UNKNOWN"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 0
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_spouse_63:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": false
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 70
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 10000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 18000
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 63
+    },
+    "employment_income": {
+     "2026": 48000
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 50000
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 4000.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "UNKNOWN"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 0
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_spouse_63:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": false
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 70
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 10000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 18000
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 63
+    },
+    "employment_income": {
+     "2026": 48000
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 50000
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 4000.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "UNKNOWN"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 0
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "couple_spouse_63:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant",
+     "spouse"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "couple": {
+    "medicaid_ltss_spouses_months_in_same_institutional_facility": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_hcbs_at_same_address": {
+     "2026-07": false
+    },
+    "medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility": {
+     "2026-07": false
+    },
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 70
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": true
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 10000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 18000
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   },
+   "spouse": {
+    "age": {
+     "2026": 63
+    },
+    "employment_income": {
+     "2026": 48000
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 60000
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 350000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.5
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 50000
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 4000.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "UNKNOWN"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 0
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 60000
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  },
+  "tax_units": {
+   "tax_unit": {
+    "members": [
+     "applicant",
+     "spouse"
+    ]
+   }
+  }
+ },
+ "single_250_300:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 2700.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 32400
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_250_300:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 2700.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 32400
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_250_300:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 2700.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 32400
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_above_300:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 3300.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 39600
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_above_300:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 3300.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 39600
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_above_300:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 3300.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 39600
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_above_300_low_cost:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 3000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 3300.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 39600
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_home_1250k:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 1250000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 1.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_home_1250k:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 1250000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 1.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_home_1250k:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 1250000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 1.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_home_900k:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 900000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 1.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_home_900k:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 900000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 1.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_home_900k:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 900000
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 1.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_modest:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_modest:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_modest:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 1500.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_resources_12k:DE": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "DE"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 12000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_resources_12k:TX": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "TX"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 12000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ },
+ "single_resources_12k:WA": {
+  "families": {
+   "family": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "households": {
+   "household": {
+    "members": [
+     "applicant"
+    ],
+    "state_code": {
+     "2026": "WA"
+    }
+   }
+  },
+  "marital_units": {
+   "mu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "people": {
+   "applicant": {
+    "age": {
+     "2026": 80
+    },
+    "employment_income": {
+     "2026": 0
+    },
+    "medicaid_ltss_cost_of_care": {
+     "2026-07": 9000.0
+    },
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_has_community_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_encumbrances": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_equity_hardship_waiver": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_market_value": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_home_occupied_by_blind_or_disabled_child": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_child_under_21": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_occupied_by_spouse": {
+     "2026-07": false
+    },
+    "medicaid_ltss_home_ownership_share": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_individual_countable_resources": {
+     "2026-07": 12000.0
+    },
+    "medicaid_ltss_is_initial_eligibility_determination": {
+     "2026-07": true
+    },
+    "medicaid_ltss_medically_needy_expenses": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_non_delaware_assistance_unit_size": {
+     "2026-07": 1
+    },
+    "medicaid_ltss_reported_gross_earned_income": {
+     "2026-07": 0.0
+    },
+    "medicaid_ltss_reported_gross_unearned_income": {
+     "2026-07": 1600.0
+    },
+    "medicaid_ltss_setting": {
+     "2026-07": "INSTITUTIONAL"
+    },
+    "medicaid_ltss_waiver": {
+     "2026-07": "NONE"
+    },
+    "social_security_retirement": {
+     "2026": 19200
+    },
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+     "2026-07": 0.0
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_month": {
+     "2026-07": 5
+    },
+    "wa_medicaid_ltss_most_recent_institutionalization_start_year": {
+     "2026-07": 2026
+    }
+   }
+  },
+  "spm_units": {
+   "spm_unit": {
+    "members": [
+     "applicant"
+    ]
+   }
+  },
+  "tax_units": {
+   "tu_applicant": {
+    "members": [
+     "applicant"
+    ]
+   }
+  }
+ }
+}

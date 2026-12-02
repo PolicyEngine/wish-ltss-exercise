@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from wish_ltss.scenarios import LEVIES
+
 RESULTS = Path("results")
 SCENARIOS = ["hr4289", "arc", "arc_exempt_61", "arc_all_workers"]
 DETAILED = ["hr4289", "arc"]
@@ -120,7 +122,7 @@ def national_section(runs) -> str:
         "number lowers it. Net burden is the fall in household net income. The employer "
         "surcharge reaches households through wages, so it appears in the wages line, "
         "not as its own term.\n\n"
-        + table(["", *[runs[k]["meta"]["label"] for k in names]], rows)
+        + table(["", *[LEVIES[k].label for k in names]], rows)
     )
 
 
@@ -239,9 +241,13 @@ def residual_section(run) -> str:
     rows = [[name, billions(value)] for name, value in big.items()]
     rows.append([f"{len(rest) - len(big)} other leaves, each under $0.01B", billions(small)])
     rows.append(["**Sum of these leaves**", f"**{billions(rest.sum())}**"])
-    federal_leaves = -(
-        leaves.get("tax:income_tax_before_refundable_credits", 0) + leaves.get("tax:flat_tax", 0)
-    ) + leaves.get("refundable:income_tax_refundable_credits_in_force", 0)
+    # Leaves are already signed as they move household net income (a tax cut
+    # is positive), so the federal leaves add as they are.
+    federal_leaves = (
+        leaves.get("tax:income_tax_before_refundable_credits", 0)
+        + leaves.get("tax:flat_tax", 0)
+        + leaves.get("refundable:income_tax_refundable_credits_in_force", 0)
+    )
     lead = table(
         ["Term", "$B"],
         [
@@ -265,9 +271,10 @@ def residual_section(run) -> str:
         "to households):\n\n"
         + table(["Leaf", "$B"], rows)
         + f"\n\nThe residual less the sum of these leaves is {billions(check)} billion "
-        "dollars. A nonzero value would come from federal income tax: `income_tax` and the "
-        "leaves that household net income uses for it differ by "
-        f"{billions(-n['change_income_tax'] - federal_leaves)} billion.\n"
+        "dollars. A nonzero value would come from federal income tax, where `income_tax` "
+        "and the leaves household net income uses for it (income tax before refundable "
+        "credits, flat tax and refundable credits) could differ; here they differ by "
+        f"{billions(-n['change_income_tax'] - federal_leaves)} billion dollars.\n"
     )
 
 
@@ -425,10 +432,12 @@ def households_section() -> str:
             [
                 r["case"],
                 r["state"],
+                r["applicant"],
                 r["benefit"],
                 dollars(r["monthly_benefit"]),
                 "yes" if r["passes_with_235h_disregard"] else "no",
                 "yes" if r["passes_if_counted_as_income"] else "no",
+                r["pathway_if_counted_as_income"],
                 "yes" if r["passes_if_one_month_saved_counted_as_resource"] else "no",
             ]
         )
@@ -442,10 +451,12 @@ def households_section() -> str:
             [
                 "Case",
                 "State",
+                "Applicant",
                 "Benefit",
                 "$/mo",
                 "Passes with disregard",
                 "Passes if counted as income",
+                "Pathway if counted as income",
                 "Passes if a month saved counts as a resource",
             ],
             rows,
@@ -488,7 +499,7 @@ def main() -> int:
             parts.append(breakdown_side_by_side(runs, key, order, title) + "\n")
             for name in DETAILED:
                 if name in runs:
-                    parts.append(f"\n### {runs[name]['meta']['label']}: offsets\n")
+                    parts.append(f"\n### {LEVIES[name].label}: offsets\n")
                     parts.append(breakdown_detail(runs[name], key, order, title) + "\n")
         parts.append("\n" + worker_age_section(runs) + "\n")
         if "hr4289" in runs:

@@ -1,10 +1,15 @@
 """Run one financing scenario on the pinned population file for 2026.
 
-Writes group aggregates only (national totals, leaf changes, and tables by
-baseline income decile, state, household head's age band and worker's age
-band). No record-level output leaves the process.
+Current law runs once, in its own process, and saves its arrays by person
+and household (``baseline.npz``, kept out of git). Each scenario then runs
+in a second process and writes group aggregates only (national totals, leaf
+changes, and tables by baseline income decile, state, household head's age
+band and worker's age band).
 
-Usage: uv run python scripts/run_financing.py --scenario hr4289 --out results/financing/hr4289
+Usage:
+  uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
+  uv run python scripts/run_financing.py --scenario hr4289 \
+      --baseline-from results/financing/baseline --out results/financing/hr4289
 """
 
 from __future__ import annotations
@@ -102,15 +107,27 @@ def weighted_groups(frame: pd.DataFrame, by: str, weight: str, columns: list[str
     return weighted.groupby(by, sort=True).sum()
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--scenario", required=True, choices=sorted(LEVIES))
-    parser.add_argument("--out", required=True, type=Path)
-    args = parser.parse_args()
-    levy = LEVIES[args.scenario]
-    args.out.mkdir(parents=True, exist_ok=True)
-    started = time.time()
+BASELINE_ARRAYS = "baseline.npz"
+BASELINE_META = "baseline.json"
+LEAF_PREFIX = "leaf::"
 
+
+def sha256(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def sum_to_household(sim, person_values) -> np.ndarray:
+    return np.asarray(sim.map_result(person_values, "person", "household"), dtype=np.float64)
+
+
+def setup():
+    """Check the pins and return (versions, dataset path, Microsimulation)."""
     found_versions = pins.check_versions()
     dataset_path = pins.check_dataset()
 
@@ -119,48 +136,195 @@ def main() -> int:
 
     if DEFAULT_DATASET != pins.DATASET_URI or DEFAULT_DATASET_SHA256 != pins.DATASET_SHA256:
         raise RuntimeError("the package's default dataset isn't the pinned one")
+    return found_versions, dataset_path, Microsimulation
 
-    reform = Microsimulation(reform=reform_for(levy))
-    baseline = reform.baseline
-    if baseline is None:
-        raise RuntimeError("reform simulation has no baseline branch")
-    decompose.check_tree(reform.tax_benefit_system, YEAR)
-    memory = {}
 
-    def to_household(person_values):
-        return np.asarray(
-            baseline.map_result(person_values, "person", "household"), dtype=np.float64
-        )
+def run_baseline(out: Path) -> int:
+    """Current law, once for every scenario, in its own process.
 
-    # 1. The baseline side, on the reform's baseline branch. Everything the
-    # outputs need from current law is copied into arrays here, then the
-    # branch's computed arrays are dropped, so the process holds one full
-    # calculation tree at a time.
+    Computing current law's and a reform's household-net-income trees in one
+    process passed 20 GB, even after dropping the first tree's arrays, so
+    current law runs alone and saves what the scenario runs need:
+    ``baseline.npz`` (arrays by person and household; not committed) and
+    ``baseline.json`` (national totals, pins, the arrays file's hash).
+    """
+    started = time.time()
+    found_versions, dataset_path, Microsimulation = setup()
+    sim = Microsimulation()
+    decompose.check_tree(sim.tax_benefit_system, YEAR)
     progress("baseline side")
-    person_weight = values(baseline, "person_weight")
-    household_weight = values(baseline, "household_weight")
-    age = values(baseline, "age")
-    age_2024 = decompose.annual(baseline, "age", 2024)
-    is_head = values(baseline, "is_household_head")
-    wages_base = values(baseline, "payroll_tax_gross_wages")
-    se_base = values(baseline, "taxable_self_employment_income")
-    employment_base = values(baseline, "employment_income")
-    state = arr(baseline.calculate("state_code", YEAR, decode_enums=True)).astype(str)
-    decile = arr(baseline.calculate("household_income_decile", YEAR)).astype(int)
-    head_age = to_household(age * is_head)
-    heads = to_household(is_head)
+    age = values(sim, "age")
+    is_head = values(sim, "is_household_head")
+    arrays = {
+        "person_id": arr(sim.calculate("person_id", YEAR)),
+        "household_id": arr(sim.calculate("household_id", YEAR)),
+        "person_weight": values(sim, "person_weight"),
+        "household_weight": values(sim, "household_weight"),
+        "age": age,
+        "age_2024": decompose.annual(sim, "age", 2024),
+        "is_head": is_head,
+        "wages_base": values(sim, "payroll_tax_gross_wages"),
+        "se_base": values(sim, "taxable_self_employment_income"),
+        "employment_base": values(sim, "employment_income"),
+        "state": arr(sim.calculate("state_code", YEAR, decode_enums=True)).astype(str),
+        "decile": arr(sim.calculate("household_income_decile", YEAR)).astype(int),
+        "head_age": sum_to_household(sim, age * is_head),
+    }
+    heads = sum_to_household(sim, is_head)
     if not np.all(heads == 1):
         raise RuntimeError(f"{int(np.sum(heads != 1))} households lack exactly one head")
-    base_leaves = decompose.leaf_values(baseline, YEAR)
-    base_national = {v: weighted_total(baseline, v) for v in NATIONAL_VARIABLES}
-    memory["after_baseline_gb"] = peak_gb()
-    memory["baseline_arrays_dropped"] = baseline.drop_computed_arrays()
-    progress(f"baseline side done; dropped {memory['baseline_arrays_dropped']} arrays")
+    for key, value in decompose.leaf_values(sim, YEAR).items():
+        arrays[LEAF_PREFIX + key] = np.asarray(value)
+    national = {v: weighted_total(sim, v) for v in NATIONAL_VARIABLES}
+    progress("baseline side done")
 
-    # 2. The reform side.
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / BASELINE_ARRAYS
+    np.savez_compressed(path, **arrays)
+    meta = {
+        "versions": found_versions,
+        "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
+        "dataset": pins.DATASET_URI,
+        "dataset_sha256_checked": pins.DATASET_SHA256,
+        "dataset_cache_path_checked": str(dataset_path.name),
+        "python": sys.version.split()[0],
+        "year": YEAR,
+        "people": int(arrays["person_id"].size),
+        "households": int(arrays["household_id"].size),
+        "arrays_file": BASELINE_ARRAYS,
+        "arrays_sha256": sha256(path),
+        "arrays_bytes": path.stat().st_size,
+        "memory_peak_gb": peak_gb(),
+        "seconds": round(time.time() - started),
+        "finished_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "national": national,
+    }
+    (out / BASELINE_META).write_text(json.dumps(meta, indent=2, sort_keys=True))
+    print(json.dumps({k: meta[k] for k in ("people", "households", "arrays_bytes", "memory_peak_gb", "seconds")}))
+    return 0
+
+
+def load_baseline(directory: Path, found_versions: dict) -> tuple[dict, dict, dict]:
+    """The saved current-law arrays, leaves and metadata, after checking them."""
+    meta = json.loads((directory / BASELINE_META).read_text())
+    if meta["versions"] != found_versions:
+        raise RuntimeError(f"baseline ran on {meta['versions']}, this run on {found_versions}")
+    if meta["dataset_sha256_checked"] != pins.DATASET_SHA256 or meta["year"] != YEAR:
+        raise RuntimeError("baseline ran on another dataset or year")
+    path = directory / meta["arrays_file"]
+    if sha256(path) != meta["arrays_sha256"]:
+        raise RuntimeError(f"{path} doesn't match the hash its run recorded")
+    with np.load(path, allow_pickle=False) as data:
+        saved = {key: data[key] for key in data.files}
+    leaves = {
+        key[len(LEAF_PREFIX):]: saved.pop(key)
+        for key in list(saved)
+        if key.startswith(LEAF_PREFIX)
+    }
+    return saved, leaves, meta
+
+
+def same(name: str, ours: np.ndarray, saved: np.ndarray, checks: dict) -> None:
+    """Fail unless a value this run computes matches the saved baseline."""
+    ours = np.asarray(ours)
+    if ours.shape != saved.shape:
+        raise RuntimeError(f"{name}: shape {ours.shape} here, {saved.shape} saved")
+    if ours.dtype.kind in "US" or saved.dtype.kind in "US":
+        if not np.array_equal(ours, saved):
+            raise RuntimeError(f"{name} differs from the saved baseline")
+        checks[name] = 0.0
+        return
+    gap = float(np.max(np.abs(ours.astype(np.float64) - saved.astype(np.float64)), initial=0.0))
+    checks[name] = gap
+    if not np.allclose(ours, saved, rtol=1e-6, atol=0.01):
+        raise RuntimeError(f"{name} differs from the saved baseline by up to {gap}")
+
+
+def untouched_households(reform_leaves, base_leaves, untouched, household_weight) -> dict:
+    """Leaf gaps in households the reform shouldn't touch.
+
+    Where no member pays any part of the levy and no member's wages move,
+    every leaf of household net income must be unchanged, up to float32
+    noise. A gap means this run's current law and the saved baseline
+    differ, or the levy reaches someone it shouldn't.
+    """
+    worst_gap, worst_leaf, failing = 0.0, None, []
+    for key, base in base_leaves.items():
+        base = np.asarray(base, dtype=np.float64)[untouched]
+        ours = np.asarray(reform_leaves[key], dtype=np.float64)[untouched]
+        gap = np.abs(ours - base)
+        if gap.size and float(gap.max()) > worst_gap:
+            worst_gap, worst_leaf = float(gap.max()), key
+        if np.any(gap > 1e-5 * np.abs(base) + 0.01):
+            failing.append(key)
+    return {
+        "households": int(np.sum(untouched)),
+        "weighted_households": float(np.sum(household_weight[untouched])),
+        "max_abs_leaf_gap": worst_gap,
+        "worst_leaf": worst_leaf,
+        "leaves_failing": failing,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--side", choices=["baseline", "reform"], default="reform")
+    parser.add_argument("--scenario", choices=sorted(LEVIES))
+    parser.add_argument("--baseline-from", type=Path, help="directory a --side baseline run wrote")
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    if args.side == "baseline":
+        return run_baseline(args.out)
+    if not args.scenario or not args.baseline_from:
+        parser.error("a reform run needs --scenario and --baseline-from")
+    levy = LEVIES[args.scenario]
+    args.out.mkdir(parents=True, exist_ok=True)
+    started = time.time()
+
+    found_versions, dataset_path, Microsimulation = setup()
+    saved, base_leaves, base_meta = load_baseline(args.baseline_from, found_versions)
+    base_national = base_meta["national"]
+
+    reform = Microsimulation(reform=reform_for(levy))
+    if reform.baseline is None:
+        raise RuntimeError("reform simulation has no baseline branch")
+    decompose.check_tree(reform.tax_benefit_system, YEAR)
+    memory = {"baseline_process_gb": base_meta["memory_peak_gb"]}
+
+    # The saved arrays must be this simulation's current law, record for
+    # record: same people and households in the same order, same weights
+    # and ages, and the reform's own baseline branch gives the same wages.
     progress("reform side")
-    if not np.array_equal(values(reform, "age"), age):
-        raise RuntimeError("reform and baseline ages differ")
+    alignment = {}
+    same("person_id", arr(reform.calculate("person_id", YEAR)), saved["person_id"], alignment)
+    same("household_id", arr(reform.calculate("household_id", YEAR)), saved["household_id"], alignment)
+    same("person_weight", values(reform, "person_weight"), saved["person_weight"], alignment)
+    same("household_weight", values(reform, "household_weight"), saved["household_weight"], alignment)
+    same("age", values(reform, "age"), saved["age"], alignment)
+    same(
+        "baseline_branch_employment_income",
+        values(reform.baseline, "employment_income"),
+        saved["employment_base"],
+        alignment,
+    )
+    same(
+        "baseline_branch_payroll_tax_gross_wages",
+        values(reform.baseline, "payroll_tax_gross_wages"),
+        saved["wages_base"],
+        alignment,
+    )
+
+    person_weight = saved["person_weight"]
+    household_weight = saved["household_weight"]
+    age = saved["age"]
+    age_2024 = saved["age_2024"]
+    wages_base = saved["wages_base"]
+    se_base = saved["se_base"]
+    employment_base = saved["employment_base"]
+    state = saved["state"]
+    decile = saved["decile"]
+    head_age = saved["head_age"]
+
     wages_reform = values(reform, "payroll_tax_gross_wages")
     se_reform = values(reform, "taxable_self_employment_income")
     pass_through = values(reform, "employer_payroll_tax_fixed_employer_cost_change")
@@ -171,8 +335,13 @@ def main() -> int:
     wish_employer_levy = (
         values(reform, "wish_employer_levy") if levy.has_exemption else None
     )
-    memory["after_reform_gb"] = peak_gb()
+    memory["reform_process_gb"] = peak_gb()
     progress("reform side done")
+
+    def to_household(person_values):
+        return np.asarray(
+            reform.map_result(person_values, "person", "household"), dtype=np.float64
+        )
 
     worker = (wages_base > 0) | (se_base > 0)
     levy_person = levy_parts["employee"] + levy_parts["employer"] + levy_parts["self_employment"]
@@ -180,6 +349,13 @@ def main() -> int:
 
     levy_household = {key: to_household(value) for key, value in levy_parts.items()}
     leaf, groups = decompose.household_changes(reform_leaves, base_leaves, levy_household)
+    untouched = (
+        (np.abs(levy_household["employee"]) + np.abs(levy_household["employer"])
+         + np.abs(levy_household["self_employment"]) == 0)
+        & (to_household(np.abs(pass_through)) == 0)
+        & (to_household(np.abs(wage_change)) == 0)
+    )
+    untouched_check = untouched_households(reform_leaves, base_leaves, untouched, household_weight)
 
     households = pd.DataFrame(
         {
@@ -330,6 +506,11 @@ def main() -> int:
 
     meta = {
         "scenario": levy.name,
+        "baseline_from": {
+            "arrays_sha256": base_meta["arrays_sha256"],
+            "finished_utc": base_meta["finished_utc"],
+            "alignment_max_abs_gap": alignment,
+        },
         "label": levy.label,
         "rates": {
             "employee": levy.employee,
@@ -350,12 +531,15 @@ def main() -> int:
         "national": national,
         "bases": bases,
         "smoke_check": smoke_check,
+        "untouched_households": untouched_check,
     }
     (args.out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
     print(json.dumps({k: meta[k] for k in ("scenario", "seconds", "finished_utc")}))
     print(json.dumps(national, indent=1))
     if smoke_check:
         print(json.dumps(smoke_check, indent=1))
+    if untouched_check["leaves_failing"]:
+        raise RuntimeError(f"untouched households changed: {untouched_check}")
     unexplained = abs(national["group_unexplained"])
     if unexplained > 1e6:
         raise RuntimeError(f"decomposition leaves ${unexplained:,.0f} unexplained")

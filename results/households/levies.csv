@@ -1,0 +1,57 @@
+case,state,scenario,earners,surcharge_employee,surcharge_employer,surcharge_self_employment,wage_change,federal_income_tax_change,household_net_income_change,screen_unchanged
+single_modest,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_modest,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_modest,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_modest,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_modest,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_modest,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_250_300,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_250_300,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_250_300,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_250_300,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_250_300,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_250_300,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_resources_12k,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_resources_12k,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_resources_12k,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_resources_12k,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_resources_12k,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_resources_12k,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_900k,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_900k,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_900k,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_900k,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_900k,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_900k,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_1250k,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_1250k,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_1250k,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_1250k,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_1250k,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_home_1250k,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_spouse_63,TX,hr4289,spouse 63,143.59981640625,143.59981640625,0.0,-133.39453125,-13.33935546875,-240.1640625,True
+couple_spouse_63,TX,arc,spouse 63,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_spouse_63,DE,hr4289,spouse 63,143.59981640625,143.59981640625,0.0,-133.39453125,-13.33935546875,-232.2265625,True
+couple_spouse_63,DE,arc,spouse 63,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_spouse_63,WA,hr4289,spouse 63,143.59981640625,143.59981640625,0.0,-133.39453125,-13.33935546875,-238.3046875,True
+couple_spouse_63,WA,arc,spouse 63,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_spouse_58,TX,hr4289,spouse 58,143.59981640625,143.59981640625,0.0,-133.39453125,-13.33935546875,-240.1640625,True
+couple_spouse_58,TX,arc,spouse 58,404.80370117187505,404.80370117187505,0.0,-376.03515625,-37.603515625,-677.015625,True
+couple_spouse_58,DE,hr4289,spouse 58,143.59981640625,143.59981640625,0.0,-133.39453125,-13.33935546875,-232.21875,True
+couple_spouse_58,DE,arc,spouse 58,404.80370117187505,404.80370117187505,0.0,-376.03515625,-37.603515625,-654.640625,True
+couple_spouse_58,WA,hr4289,spouse 58,143.59981640625,143.59981640625,0.0,-133.39453125,-13.33935546875,-238.3125,True
+couple_spouse_58,WA,arc,spouse 58,404.80370117187505,404.80370117187505,0.0,-376.03515625,-37.603515625,-671.796875,True
+couple_same_facility,TX,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_same_facility,TX,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_same_facility,DE,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_same_facility,DE,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_same_facility,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+couple_same_facility,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300_low_cost,WA,hr4289,none,0.0,0.0,0.0,0.0,0.0,0.0,True
+single_above_300_low_cost,WA,arc,none,0.0,0.0,0.0,0.0,0.0,0.0,True

@@ -22,15 +22,15 @@ Results are in [results/TABLES.md](results/TABLES.md), built from the CSV and JS
 uv sync
 uv run python scripts/verify_pins.py
 uv run pytest
-uv run python scripts/run_financing.py --scenario hr4289 --out results/financing/hr4289
-uv run python scripts/run_financing.py --scenario arc --out results/financing/arc
-uv run python scripts/run_financing.py --scenario arc_exempt_61 --out results/financing/arc_exempt_61
-uv run python scripts/run_financing.py --scenario arc_all_workers --out results/financing/arc_all_workers
+uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
+for s in hr4289 arc arc_exempt_61 arc_all_workers; do
+  uv run python scripts/run_financing.py --scenario $s --baseline-from results/financing/baseline --out results/financing/$s
+done
 uv run python scripts/run_households.py --out results/households
 uv run python scripts/build_tables.py
 ```
 
-Each financing run loads the full population file and reads it from the local Hugging Face cache with `HF_HUB_OFFLINE=1`. Computing the whole household-net-income tree for the reform and for current law in one process passed 20 GB of memory, so each run computes current law first on the reform's baseline branch, copies what it needs into arrays, drops the branch's computed values, and then computes the reform. `meta.json` records the peak memory after each side.
+Each financing run loads the full population file and reads it from the local Hugging Face cache with `HF_HUB_OFFLINE=1`. One process holding both current law's and a reform's household-net-income trees passed 20 GB of memory, even after dropping current law's computed arrays, so current law runs once in its own process. It saves the arrays the scenario runs need, by person and household, to `results/financing/baseline/baseline.npz` (not committed; its SHA-256 is in `baseline.json`). Each scenario then runs in a second process. That process checks the saved file's hash and versions, and checks that its people, households, weights and ages, and its own baseline branch's wages, match the saved arrays, before it computes the reform. After the reform, every household where nobody pays any part of the levy and nobody's wages move must show no change in any leaf of household net income, up to float32 noise; a gap would mean the two processes' current law differ, or the levy reaches someone it shouldn't. `meta.json` records each process's peak memory and the largest gap in each of these checks. The tables take scenario labels from `src/wish_ltss/scenarios.py`; each `meta.json` keeps the label its run had.
 
 ## Methods: financing (piece A)
 

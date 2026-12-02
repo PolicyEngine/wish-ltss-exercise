@@ -1,0 +1,32 @@
+{
+  "arrays_bytes": 4287967,
+  "arrays_file": "baseline.npz",
+  "arrays_sha256": "cc7f7c29ccf07271deae4554e5490aaef24147f5f9b2080f2c0a7d978dcba393",
+  "dataset": "hf://datasets/policyengine/populace-us/populace_us_2024.h5@populace-us-2024-spm-20260909",
+  "dataset_cache_path_checked": "populace_us_2024.h5",
+  "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
+  "finished_utc": "2026-12-01T13:28:10Z",
+  "households": 57240,
+  "memory_peak_gb": 15.24,
+  "national": {
+    "employee_medicare_tax": 170202265323.45438,
+    "employee_social_security_tax": 615564137901.9783,
+    "employer_federal_unemployment_tax": 8409384914.173956,
+    "employer_medicare_tax": 170202265323.45438,
+    "employer_social_security_tax": 615564137901.9783,
+    "employment_income": 11738087585876.318,
+    "household_net_income": 17245916983357.723,
+    "income_tax": 2595034179507.363,
+    "self_employment_medicare_tax": 27110500352.82045,
+    "self_employment_social_security_tax": 96857191857.0193
+  },
+  "people": 166321,
+  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
+  "python": "3.13.13",
+  "seconds": 436,
+  "versions": {
+    "policyengine-core": "3.38.0",
+    "policyengine-us": "2.154.3"
+  },
+  "year": 2026
+}

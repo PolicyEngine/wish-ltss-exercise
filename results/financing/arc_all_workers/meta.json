@@ -3,7 +3,11 @@
     "alignment_max_abs_gap": {
       "age": 0.0,
       "baseline_branch_employment_income": 0.0,
+      "baseline_branch_head_age": 0.0,
+      "baseline_branch_is_head": 0.0,
       "baseline_branch_payroll_tax_gross_wages": 0.0,
+      "baseline_branch_state": 0.0,
+      "baseline_branch_taxable_self_employment_income": 0.0,
       "household_id": 0.0,
       "household_weight": 0.0,
       "person_id": 0.0,
@@ -27,12 +31,12 @@
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
   "exempt_age": null,
-  "finished_utc": "2026-12-01T14:12:54Z",
+  "finished_utc": "2026-12-03T16:27:57Z",
   "label": "ARC 1.70% on every worker (illustrative only)",
   "memory_peak_gb": {
     "baseline_process_gb": 15.24,
-    "final": 9.97,
-    "reform_process_gb": 9.97
+    "final": 15.59,
+    "reform_process_gb": 15.55
   },
   "national": {
     "baseline_employee_medicare_tax": 170202265323.45438,
@@ -56,6 +60,7 @@
     "change_self_employment_medicare_tax": 15496284142.239487,
     "change_self_employment_social_security_tax": -726380954.4385834,
     "employment_income_change": -93605743457.68376,
+    "group_abs_unexplained": 742459.0806348692,
     "group_benefits": 1053905991.4248827,
     "group_employee_surcharge": -98978095660.55841,
     "group_existing_payroll_taxes": 6916169234.564695,
@@ -88,19 +93,22 @@
     "workers": 189748683.24880195
   },
   "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "python": "3.13.13",
+  "python": "3.13.9",
   "rates": {
     "employee": 0.0085,
     "employer": 0.0085,
     "self_employment": 0.017
   },
   "scenario": "arc_all_workers",
-  "seconds": 429,
+  "seconds": 236,
   "smoke_check": {},
   "untouched_households": {
     "households": 9289,
     "leaves_failing": [],
     "max_abs_leaf_gap": 0.0,
+    "max_abs_levy_leak": 0.0,
+    "max_abs_pass_through_leak": 0.0,
+    "max_abs_wage_leak": 0.0,
     "weighted_households": 17870992.90408101,
     "worst_leaf": null
   },

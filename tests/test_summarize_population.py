@@ -19,33 +19,89 @@ spec.loader.exec_module(summ)
 PATHWAYS = np.array(["SPECIAL_INCOME", "INSTITUTIONAL_MEDICALLY_NEEDY"])
 
 
+def make_xml(tests=None, skipped=0, timestamp="2026-12-03T00:00:00Z") -> str:
+    tests = list(tests if tests is not None else summ.REQUIRED_PROPERTY_TESTS)
+    cases = "".join(
+        f'<testcase classname="tests.test_population" name="{name}" time="0.01">'
+        + ("<skipped/>" if i < skipped else "")
+        + "</testcase>"
+        for i, name in enumerate(tests)
+    )
+    return (
+        f'<testsuites><testsuite tests="{len(tests)}" failures="0" errors="0" '
+        f'skipped="{skipped}" timestamp="{timestamp}">{cases}</testsuite></testsuites>'
+    )
+
+
 def made_up(
-    tmp_path: Path, seed: int = 0, unmodeled: bool = False, pooled_shift: float = 0.0, gap_errors: int = 0
+    tmp_path: Path,
+    seed: int = 0,
+    unmodeled: bool = False,
+    pooled_shift: float = 0.0,
+    gap_errors: int = 0,
+    wa_shift_6000: float = 0.0,
 ):
     rng = np.random.default_rng(seed)
-    n_units = 600
-    sizes = rng.integers(1, 3, n_units)
-    unit = np.repeat(np.arange(n_units), sizes)
-    n = unit.size
-    household = unit // 2
-    state = np.array(["TX", "DE", "WA", "CA"])[household % 4]
+    # Build exact rule target counts per state and 93 self-care pooled.
+    per_state = dict(summ.EXPECTED_STATE_COUNTS)
+    ids, hh, mu, ages, states, assets, self_care = [], [], [], [], [], [], []
+    pid = 1
+    hid = 0
+    uid = 0
+    for st, count in per_state.items():
+        created = 0
+        while created < count:
+            # Make households of 1 or 2 units, each unit 1 or 2 people aged 65+.
+            n_units = 2 if (count - created >= 2) else 1
+            for _ in range(n_units):
+                if created >= count:
+                    break
+                size = 2 if (count - created >= 2 and rng.random() < 0.4) else 1
+                for _ in range(size):
+                    ids.append(pid)
+                    pid += 3
+                    hh.append(hid)
+                    mu.append(uid)
+                    ages.append(float(rng.integers(65, 92)))
+                    states.append(st)
+                    assets.append(float(rng.choice([0.0, 1_000.0, 50_000.0])))
+                    self_care.append(False)
+                    created += 1
+                uid += 1
+            hid += 1
+    # Mark exactly 93 targets as self_care.
+    sc_idx = rng.choice(len(ids), size=93, replace=False)
+    for i in sc_idx:
+        self_care[i] = True
+    # Add one non-target CA household.
+    ids.append(pid)
+    hh.append(hid)
+    mu.append(uid)
+    ages.append(70.0)
+    states.append("CA")
+    assets.append(1_000.0)
+    self_care.append(False)
+
     s = pop.Structure(
-        person_id=np.arange(n, dtype=np.int64) * 3 + 1,
-        household=household,
-        marital_unit=unit,
-        age=rng.integers(55, 95, n).astype(float),
-        state=state,
-        assets=rng.choice([0.0, 1_000.0, 50_000.0], n),
+        person_id=np.array(ids, dtype=np.int64),
+        household=np.array(hh, dtype=np.int64),
+        marital_unit=np.array(mu, dtype=np.int64),
+        age=np.array(ages, dtype=float),
+        state=np.array(states),
+        assets=np.array(assets, dtype=float),
     )
     s.check()
+    n = s.person_id.size
     weight = rng.uniform(50, 500, n)
+    unearned = np.where(rng.random(n) < 0.05, 0.0, 24_000.0)
     common = {
         "person_id": s.person_id,
         "age": s.age,
         "state": s.state,
         "assets": s.assets,
         "weight": weight,
-        "self_care": rng.random(n) < 0.2,
+        "self_care": np.array(self_care, dtype=bool),
+        "model:ssi_unearned_income": unearned,
     }
     truth = {}
     for number in (1, 2):
@@ -58,6 +114,8 @@ def made_up(
             index = np.flatnonzero(applicant)
             k = index.size
             p_both = 0.5 + (pooled_shift if own == "pooled" else 0.0)
+            if wa == "cost_6000":
+                p_both = max(0.05, min(0.95, p_both + wa_shift_6000))
             name = f"{mode}:{own}:{wa}"
             both = rng.random(k) < p_both
             saved[f"{name}:index"] = index
@@ -69,6 +127,10 @@ def made_up(
             saved[f"{name}:{summ.BOTH}"] = both
             saved[f"{name}:income_gap"] = rng.normal(0, 500, k)
             saved[f"{name}:resource_gap"] = rng.normal(0, 5_000, k)
+            if mode == "same_facility":
+                saved[f"{name}:medicaid_ltss_assistance_unit_size"] = np.where(
+                    (s.state[index] == "TX") & (rng.random(k) < 0.5), 1, 2
+                )
             truth.setdefault(name, {}).setdefault("index", []).append(index)
             truth[name].setdefault("both", []).append(both)
         np.savez_compressed(tmp_path / f"pass{number}.npz", **saved)
@@ -80,22 +142,20 @@ def made_up(
                     "input_checks": {
                         "counts_match_rule": True,
                         "income_check_passes": True,
-                        "income_default_weighted_median_monthly": 1800.0,
+                        "income_default_weighted_median_monthly": 2000.0,
                         "income_default_weighted_share_zero": 0.05,
-                        "target_records_by_state": {},
+                        "target_records_by_state": per_state,
                         "self_care_records_pooled": 93,
                     },
                 }
             )
         )
     write_hand(tmp_path, all_match=True)
-    (tmp_path / "property_tests.xml").write_text(
-        '<testsuites><testsuite tests="12" failures="0" errors="0" skipped="0"/></testsuites>'
-    )
+    (tmp_path / "property_tests.xml").write_text(make_xml())
     return s, weight, truth
 
 
-def write_hand(tmp_path, all_match, mismatches=None):
+def write_hand(tmp_path, all_match, mismatches=None, checks=60, cells=None):
     checked = {
         str(n): {
             "npz_sha256": hashlib.sha256((tmp_path / f"pass{n}.npz").read_bytes()).hexdigest(),
@@ -103,9 +163,30 @@ def write_hand(tmp_path, all_match, mismatches=None):
         }
         for n in (1, 2)
     }
+    default_cells = {
+        f"{st}:{own}": {"checks": 10, "all_match": 10 if all_match else 9}
+        for st in summ.STATES
+        for own in summ.OWNERSHIP
+    }
+    default_mismatches = {f: 0 for f in summ.REQUIRED_HAND_FIELDS}
+    if mismatches:
+        default_mismatches.update(mismatches)
     (tmp_path / "hand_checks.json").write_text(
         json.dumps(
-            {"all_match": all_match, "checks": 60, "mismatches_by_field": mismatches or {}, "passes_checked": checked}
+            {
+                "all_match": all_match,
+                "cases": 30,
+                "checks": checks,
+                "unit_size_mismatches": 0,
+                "max_countable_income_abs_gap": 0.0,
+                "max_resource_abs_gap": 0.0,
+                "max_snapshot_abs_gap": 0.0,
+                "independent_age_matches_h5": True,
+                "finished_utc": "2026-12-03T00:00:05Z",
+                "mismatches_by_field": default_mismatches,
+                "by_state_and_ownership": cells if cells is not None else default_cells,
+                "passes_checked": checked,
+            }
         )
     )
 
@@ -135,7 +216,7 @@ def test_shares_match_a_direct_weighted_mean(tmp_path, monkeypatch):
     assert (tmp_path / "TABLES.md").read_text().startswith("# Piece B")
 
 
-def test_unmodeled_over_one_percent_fails_check_3(tmp_path, monkeypatch):
+def test_unmodeled_over_one_percent_or_unexplained_fails_check_3(tmp_path, monkeypatch):
     made_up(tmp_path, unmodeled=True)
     _, validation = run_main(tmp_path, monkeypatch)
     assert not validation["checks"]["3_unmodeled_under_1pct"]["passes"]
@@ -158,6 +239,47 @@ def test_a_failed_hand_check_fails_validation(tmp_path, monkeypatch):
     assert not validation["validated"]
 
 
+def test_incomplete_hand_checks_or_empty_state_counts_fail_validation(tmp_path, monkeypatch):
+    made_up(tmp_path)
+    write_hand(tmp_path, all_match=True, checks=20, cells={"TX:carrier": {"checks": 10, "all_match": 10}})
+    meta = json.loads((tmp_path / "pass1.json").read_text())
+    meta["input_checks"]["target_records_by_state"] = {}
+    (tmp_path / "pass1.json").write_text(json.dumps(meta))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["0_target_counts_match_rule"]["passes"]
+    assert not validation["checks"]["1_hand_checks_match"]["passes"]
+    assert not validation["validated"]
+
+
+def test_skipped_or_missing_property_tests_fail_check_2(tmp_path, monkeypatch):
+    made_up(tmp_path)
+    (tmp_path / "property_tests.xml").write_text(make_xml(skipped=1))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["2_property_tests_pass"]["passes"]
+    assert not validation["validated"]
+
+    (tmp_path / "property_tests.xml").write_text(make_xml(tests=["only_one_test"]))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["2_property_tests_pass"]["passes"]
+    assert not validation["validated"]
+
+
+def test_post_deadline_timestamp_fails_check_5(tmp_path, monkeypatch):
+    made_up(tmp_path)
+    (tmp_path / "property_tests.xml").write_text(make_xml(timestamp="2026-12-17T00:00:00Z"))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["5_done_by_16_december"]["passes"]
+    assert not validation["validated"]
+
+
+def test_washington_span_over_five_points_flags_conditional(tmp_path, monkeypatch):
+    made_up(tmp_path, wa_shift_6000=-0.25)
+    _, validation = run_main(tmp_path, monkeypatch)
+    wa = validation["washington_cost_of_care"]["carrier:both"]
+    assert wa["span_across_cost_range"] > 0.05
+    assert wa["conditional_on_cost_of_care"]
+
+
 def test_weighted_quantiles_on_equal_weights():
     values = np.arange(1, 101, dtype=float)
     assert summ.weighted_quantiles(values, np.ones(100)) == [25.0, 50.0, 75.0]
@@ -174,8 +296,11 @@ def test_hand_checks_of_other_passes_are_refused(tmp_path, monkeypatch):
     assert not (tmp_path / "validation.json").exists()
 
 
-def test_gaps_that_contradict_the_screen_are_withheld(tmp_path, monkeypatch):
+def test_gaps_that_contradict_the_screen_are_withheld_everywhere(tmp_path, monkeypatch):
     made_up(tmp_path, gap_errors=3)
-    _, validation = run_main(tmp_path, monkeypatch)
+    summary, validation = run_main(tmp_path, monkeypatch)
     assert not validation["gap_figures"]["reported"]
     assert "Withheld" in (tmp_path / "TABLES.md").read_text()
+    for state in summ.STATES:
+        assert summary["headline"]["carrier"]["gap_quartiles"][state]["income_gap"] == [None, None, None]
+        assert summary["headline"]["carrier"]["gap_quartiles"][state]["resource_gap"] == [None, None, None]

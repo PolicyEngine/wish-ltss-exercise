@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import sys
 import xml.etree.ElementTree as ET
@@ -29,6 +30,7 @@ import numpy as np
 STATES = ("TX", "DE", "WA")
 OWNERSHIP = ("carrier", "pooled")
 WA_VARIANTS = ("headline", "cost_6000", "cost_12000", "expenses_1000")
+WA_COST_RANGE = ("cost_6000", "headline", "cost_12000")
 WA_ASSUMPTION = {
     "headline": "$9,000 a month cost of care, $0 medical expenses",
     "cost_6000": "$6,000 a month cost of care, $0 medical expenses",
@@ -39,19 +41,55 @@ MIN_RECORDS = 50
 MAX_OWNERSHIP_GAP = 0.05
 MAX_UNMODELED = 0.01
 DEADLINE = "2026-12-16"
+EXPECTED_STATE_COUNTS = {"TX": 636, "DE": 558, "WA": 543}
+EXPECTED_SELF_CARE = 93
+INCOME_MEDIAN_BAND = (1_000.0, 4_000.0)
+INCOME_ZERO_SHARE_MAX = 0.15
+HAND_CHECK_CASES = 30
+HAND_CHECKS_TOTAL = 60
+HAND_CHECKS_PER_CELL = 10
 INCOME = "is_medicaid_ltss_income_eligible"
 RESOURCE = "medicaid_ltss_csra_resource_eligible"
 BOTH = "is_medicaid_ltss_financial_threshold_eligible"
 PATHWAY = "medicaid_ltss_financial_pathway"
+HOME_EQUITY = "medicaid_ltss_home_equity_eligible"
 TESTS = {"income": INCOME, "resource": RESOURCE, "both": BOTH}
+REQUIRED_HAND_FIELDS = (PATHWAY, INCOME, RESOURCE, HOME_EQUITY, BOTH)
+REQUIRED_PROPERTY_TESTS = (
+    "test_carrier_keeps_each_persons_own_assets",
+    "test_pooled_conserves_household_assets_and_reaches_only_older_units",
+    "test_each_target_applies_exactly_once_across_the_two_passes",
+    "test_same_facility_takes_both_spouses_only_when_both_are_targets",
+    "test_screen_inputs_follow_the_rule",
+    "test_spouse_is_symmetric_and_within_the_marital_unit",
+    "test_a_couples_resource_test_is_no_harder_than_an_individuals",
+    "test_one_persons_pass_never_gets_harder_as_resources_fall",
+    "test_a_couples_pass_never_gets_harder_as_resources_fall",
+)
+
+
+def load_npz_checked(path: Path) -> tuple[dict[str, np.ndarray], str]:
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    with np.load(io.BytesIO(raw), allow_pickle=False) as zf:
+        arrays = {k: zf[k] for k in zf.files}
+    return arrays, digest
+
+
+def weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
+    order = np.argsort(values, kind="stable")
+    cumulative = np.cumsum(weights[order])
+    return float(values[order][np.searchsorted(cumulative, cumulative[-1] / 2)])
 
 
 def weighted_quantiles(values, weights, qs=(0.25, 0.5, 0.75)):
-    if values.size == 0:
+    if values.size == 0 or not np.all(np.isfinite(values)):
         return [None for _ in qs]
     order = np.argsort(values, kind="stable")
     v, w = values[order], weights[order]
     cumulative = np.cumsum(w)
+    if cumulative[-1] <= 0:
+        return [None for _ in qs]
     return [float(v[np.searchsorted(cumulative, q * cumulative[-1])]) for q in qs]
 
 
@@ -66,16 +104,19 @@ def cell(flags, weights):
 class Run:
     """One run's applicants across both passes, with weights and groups."""
 
-    def __init__(self, passes, mode, ownership, wa):
+    def __init__(self, passes, mode, ownership, wa, excluded_indices: set[int] | None = None):
         name = f"{mode}:{ownership}:{wa}"
         numbers = (1, 2) if mode == "alone" else (1,)
         parts = {}
         for n in numbers:
             saved = passes[n]
-            keys = [k for k in saved.files if k.startswith(name + ":")]
+            keys = [k for k in saved if k.startswith(name + ":")]
             for key in keys:
                 parts.setdefault(key[len(name) + 1 :], []).append(saved[key])
         self.data = {k: np.concatenate(v) for k, v in parts.items()}
+        if excluded_indices:
+            keep = ~np.isin(self.data["index"], sorted(excluded_indices))
+            self.data = {k: v[keep] for k, v in self.data.items()}
         base = passes[1]
         index = self.data["index"]
         self.weight = base["weight"][index].astype(np.float64)
@@ -91,7 +132,7 @@ def shares(run, mask):
     return {label: cell(run[v][mask].astype(bool), w) for label, v in TESTS.items()}
 
 
-def summarize_run(run):
+def summarize_run(run, *, include_tx_fallback: bool = False, suppress_gaps: bool = False):
     out = {"by_state": {}, "by_state_and_pathway": {}, "gap_quartiles": {}}
     for state in STATES:
         mask = run.state == state
@@ -103,12 +144,22 @@ def summarize_run(run):
                 "share_of_state": cell(run[PATHWAY][mask] == pathway, run.weight[mask]),
                 **shares(run, sub),
             }
+        modeled = mask & (run[PATHWAY] != "UNMODELED")
         out["gap_quartiles"][state] = {
-            gap: weighted_quantiles(run[gap][mask].astype(np.float64), run.weight[mask])
+            gap: (
+                [None, None, None]
+                if suppress_gaps
+                else weighted_quantiles(run[gap][modeled].astype(np.float64), run.weight[modeled])
+            )
             for gap in ("income_gap", "resource_gap")
         }
     out["self_care_pooled"] = shares(run, run.self_care)
     out["all_three_states"] = shares(run, np.ones(run.weight.size, dtype=bool))
+    if include_tx_fallback:
+        tx_mask = run.state == "TX"
+        out["texas_fallback"] = cell(
+            run["medicaid_ltss_assistance_unit_size"][tx_mask] == 1, run.weight[tx_mask]
+        )
     return out
 
 
@@ -116,7 +167,33 @@ def junit(path: Path) -> dict:
     root = ET.parse(path).getroot()
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     totals = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
-    totals["passes"] = totals["tests"] > 0 and totals["failures"] == 0 and totals["errors"] == 0
+    cases = list(root.iter("testcase"))
+    passed_names: set[str] = set()
+    failed_or_skipped: list[str] = []
+    for tc in cases:
+        raw_name = tc.get("name", "")
+        base_name = raw_name.split("[", 1)[0]
+        bad = any(tc.find(tag) is not None for tag in ("failure", "error", "skipped"))
+        if bad:
+            failed_or_skipped.append(raw_name)
+        elif base_name:
+            passed_names.add(base_name)
+    missing_required = [name for name in REQUIRED_PROPERTY_TESTS if name not in passed_names]
+    timestamps = [s.get("timestamp", "") for s in suites if s.get("timestamp")]
+    latest_ts = max(timestamps) if timestamps else ""
+    totals["named_testcases"] = len(cases)
+    totals["missing_required_tests"] = missing_required
+    totals["failed_or_skipped_cases"] = failed_or_skipped
+    totals["timestamp_utc"] = latest_ts
+    totals["passes"] = (
+        totals["tests"] > 0
+        and len(cases) >= totals["tests"]
+        and totals["failures"] == 0
+        and totals["errors"] == 0
+        and totals["skipped"] == 0
+        and not missing_required
+        and not failed_or_skipped
+    )
     return totals
 
 
@@ -128,9 +205,18 @@ def render(summary, validation) -> str:
     lines = [
         "# Piece B: the 65+ population through the Medicaid LTSS screen",
         "",
-        "Generated by `scripts/summarize_population.py` from the two passes. July 2026; everyone of frame age 65 or older in Texas, Delaware and Washington households of the pinned file, each as a nursing-facility applicant with any spouse at home. Weighted shares; a cell marked † rests on fewer than 50 records and isn't cited. Washington figures assume "
+        "`scripts/summarize_population.py` builds these tables from both passes. "
+        "The screen runs for July 2026 on every person of frame age 65 or older in Texas, "
+        "Delaware, and Washington households of the pinned population file, modeling each "
+        "person as a nursing-facility applicant with any spouse at home. Shares use person "
+        "weights; `Records` gives unweighted record counts, and any cell marked `†` rests on "
+        "fewer than 50 unweighted records and is withheld from claims. Self-care difficulty "
+        "means CPS `PEDISDRS == 1` (difficulty dressing or bathing). \"Both\" reports the "
+        "composite Medicaid long-term services and supports (LTSS) financial screen; everyone "
+        "passes the home-equity test because the file holds no home values, so home-equity gaps "
+        "are omitted. Retirement accounts also count as zero. Washington headline figures assume "
         + WA_ASSUMPTION["headline"]
-        + ". Retirement accounts and home equity count as zero.",
+        + ".",
         "",
         f"**Validated: {'yes' if validation['validated'] else 'no'}.** "
         f"**Population figures may be cited: {'yes' if validation['population_figures_may_be_cited'] else 'no'}.** "
@@ -158,6 +244,19 @@ def render(summary, validation) -> str:
         )
     lines += [
         "",
+        "## Shares passing, by state and pathway (headline)",
+        "",
+        "| State | Pathway | Ownership | Records | Share of state | Income test | Resource test | Both |",
+        "|---|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for own in OWNERSHIP:
+        for key, s in sorted(summary["headline"][own]["by_state_and_pathway"].items()):
+            state, pathway = key.split(":", 1)
+            lines.append(
+                f"| {state} | {pathway} | {own} | {s['both']['records']} | {mark(s['share_of_state'])} | {mark(s['income'])} | {mark(s['resource'])} | {mark(s['both'])} |"
+            )
+    lines += [
+        "",
         "## Ownership difference (pooled minus carrier, percentage points)",
         "",
         "| Group | Resource test | Both | Within 5 points |",
@@ -182,7 +281,7 @@ def render(summary, validation) -> str:
         "",
         "## Gap to each threshold, weighted quartiles (headline, carrier)",
         "",
-        "Threshold less value, $ a month for income and $ for resources; negative means the test fails.",
+        "Threshold less value, $ a month for income and $ for resources; negative means the test fails. Modeled cases only.",
         "",
         "| State | Income gap (25th, median, 75th) | Resource gap (25th, median, 75th) |",
         "|---|---|---|",
@@ -194,13 +293,13 @@ def render(summary, validation) -> str:
             lines.append(f"| {state} | {fmt(q['income_gap'])} | {fmt(q['resource_gap'])} |")
     else:
         lines.append(
-            "| Withheld | A gap's sign contradicts the screen's own test in some run; see `validation.json` | |"
+            "| Withheld | A gap's sign contradicts the screen's own test or is nonfinite in some run; see `validation.json` | |"
         )
     lines += [
         "",
         "## Sensitivity: both spouses in the same facility",
         "",
-        "Couples where both are 65 or older; Texas counts a unit of 2, Delaware derives its own, Washington budgets each spouse alone. Not part of the validation checks.",
+        "Couples where both spouses are frame age 65 or older. Texas receives unit size 2 as input and falls back to individual budgets (unit 1) under G-6120 when the couple exceeds either couple limit; Delaware derives its own unit; Washington budgets each spouse individually. These cells are not part of the validation checks.",
         "",
         "| State | Ownership | Records | Resource test | Both |",
         "|---|---|---:|---:|---:|",
@@ -209,7 +308,57 @@ def render(summary, validation) -> str:
         for state in STATES:
             s = summary["same_facility"][own]["by_state"][state]
             lines.append(f"| {state} | {own} | {s['both']['records']} | {mark(s['resource'])} | {mark(s['both'])} |")
+    tx_fb = {
+        own: summary["same_facility"][own].get("texas_fallback")
+        for own in OWNERSHIP
+    }
+    if all(tx_fb.values()):
+        lines += [
+            "",
+            f"Texas G-6120 fallback to individual budgets (unit 1): {pct(tx_fb['carrier']['share'])} weighted ({tx_fb['carrier']['records']} records evaluated) under carrier, {pct(tx_fb['pooled']['share'])} under pooled.",
+        ]
     return "\n".join(lines) + "\n"
+
+
+def check_hand_checks(hand: dict, pass_hashes: dict[int, str], metas: dict[int, dict]) -> dict:
+    for n in (1, 2):
+        checked = hand.get("passes_checked", {}).get(str(n))
+        expected = {"npz_sha256": pass_hashes[n], "finished_utc": metas[n]["finished_utc"]}
+        if checked != expected:
+            raise RuntimeError(f"hand_checks.json checked a different pass {n}; rerun the hand checks")
+    cells = hand.get("by_state_and_ownership", {})
+    expected_cells = {f"{s}:{o}" for s in STATES for o in OWNERSHIP}
+    cells_ok = set(cells) == expected_cells and all(
+        cells[c].get("checks") == HAND_CHECKS_PER_CELL and cells[c].get("all_match") == HAND_CHECKS_PER_CELL
+        for c in expected_cells
+    )
+    mismatches = hand.get("mismatches_by_field", {})
+    fields_ok = set(mismatches) == set(REQUIRED_HAND_FIELDS) and all(v == 0 for v in mismatches.values())
+    unit_ok = hand.get("unit_size_mismatches", 0) == 0
+    income_gap_ok = hand.get("max_countable_income_abs_gap", float("inf")) <= 0.01
+    resource_gap_ok = hand.get("max_resource_abs_gap", float("inf")) <= 0.01
+    snapshot_gap_ok = hand.get("max_snapshot_abs_gap", float("inf")) <= 0.01
+    passes = (
+        bool(hand.get("all_match"))
+        and hand.get("cases") == HAND_CHECK_CASES
+        and hand.get("checks") == HAND_CHECKS_TOTAL
+        and cells_ok
+        and fields_ok
+        and unit_ok
+        and income_gap_ok
+        and resource_gap_ok
+        and snapshot_gap_ok
+        and bool(hand.get("independent_age_matches_h5"))
+    )
+    return {
+        "passes": passes,
+        "cases": hand.get("cases"),
+        "checks": hand.get("checks"),
+        "mismatches_by_field": mismatches,
+        "cells_complete": cells_ok,
+        "unit_size_mismatches": hand.get("unit_size_mismatches", 0),
+        "finished_utc": hand.get("finished_utc"),
+    }
 
 
 def main() -> int:
@@ -219,69 +368,146 @@ def main() -> int:
     d = args.dir
     for name in ("summary.json", "validation.json", "TABLES.md"):
         (d / name).unlink(missing_ok=True)  # never leave an earlier attempt's result in place
-    passes = {n: np.load(d / f"pass{n}.npz", allow_pickle=False) for n in (1, 2)}
-    metas = {n: json.loads((d / f"pass{n}.json").read_text()) for n in (1, 2)}
-    for key in ("person_id", "weight", "state", "self_care"):
-        if not np.array_equal(passes[1][key], passes[2][key]):
-            raise RuntimeError(f"the passes disagree on {key}")
+    passes, pass_hashes, metas = {}, {}, {}
+    for n in (1, 2):
+        passes[n], pass_hashes[n] = load_npz_checked(d / f"pass{n}.npz")
+        metas[n] = json.loads((d / f"pass{n}.json").read_text())
+    for key in ("person_id", "age", "assets", "weight", "state", "self_care", "model:ssi_unearned_income"):
+        if key in passes[1] and key in passes[2]:
+            if passes[1][key].dtype.kind == "f":
+                if not np.allclose(passes[1][key], passes[2][key]):
+                    raise RuntimeError(f"the passes disagree on {key}")
+            elif not np.array_equal(passes[1][key], passes[2][key]):
+                raise RuntimeError(f"the passes disagree on {key}")
 
-    summary = {"headline": {}, "washington": {}, "same_facility": {}}
-    runs = {}
-    for own in OWNERSHIP:
-        runs[own] = Run(passes, "alone", own, "headline")
-        summary["headline"][own] = summarize_run(runs[own])
-        summary["washington"][own] = {}
-        for wa in WA_VARIANTS:
-            run = runs[own] if wa == "headline" else Run(passes, "alone", own, wa)
-            summary["washington"][own][wa] = shares(run, run.state == "WA")
-        summary["same_facility"][own] = summarize_run(Run(passes, "same_facility", own, "headline"))
-
-    # Each target applies exactly once across the two passes.
     base = passes[1]
     target = (base["age"] >= 65) & np.isin(base["state"].astype(str), STATES)
-    for own in OWNERSHIP:
-        applied = np.sort(runs[own]["index"])
-        if not np.array_equal(applied, np.flatnonzero(target)):
-            raise RuntimeError(f"{own}: applicants across the passes aren't the targets, once each")
+    target_counts = {state: int(np.sum(target & (base["state"].astype(str) == state))) for state in STATES}
+    self_care_count = int(np.sum(target & base["self_care"].astype(bool)))
 
-    # Validation checks.
-    hand = json.loads((d / "hand_checks.json").read_text())
+    # Monotonicity exceptions documented by pass metadata (excluded from claims).
+    excluded_indices: set[int] = set()
     for n in (1, 2):
-        checked = hand["passes_checked"][str(n)]
-        if checked != {
-            "npz_sha256": hashlib.sha256((d / f"pass{n}.npz").read_bytes()).hexdigest(),
-            "finished_utc": metas[n]["finished_utc"],
-        }:
-            raise RuntimeError(f"hand_checks.json checked a different pass {n}; rerun the hand checks")
+        excluded_indices.update(int(x) for x in metas[n].get("monotonicity_exception_indices", []))
+
     disagreements = {
         f"pass{n}:{run}": counts
         for n in (1, 2)
         for run, counts in metas[n]["gap_disagreements"].items()
         if any(counts.values())
     }
+    suppress_gaps = bool(disagreements)
+
+    summary = {"headline": {}, "washington": {}, "same_facility": {}}
+    runs = {}
+    for own in OWNERSHIP:
+        runs[own] = Run(passes, "alone", own, "headline", excluded_indices=excluded_indices)
+        summary["headline"][own] = summarize_run(runs[own], suppress_gaps=suppress_gaps)
+        summary["washington"][own] = {}
+        for wa in WA_VARIANTS:
+            run = runs[own] if wa == "headline" else Run(
+                passes, "alone", own, wa, excluded_indices=excluded_indices
+            )
+            summary["washington"][own][wa] = shares(run, run.state == "WA")
+        summary["same_facility"][own] = summarize_run(
+            Run(passes, "same_facility", own, "headline", excluded_indices=excluded_indices),
+            include_tx_fallback=True,
+            suppress_gaps=suppress_gaps,
+        )
+
+    # Each target (outside any excluded monotonicity exception) applies once across the two passes.
+    expected_indices = np.flatnonzero(target)
+    if excluded_indices:
+        expected_indices = expected_indices[~np.isin(expected_indices, sorted(excluded_indices))]
+    for own in OWNERSHIP:
+        applied = np.sort(runs[own]["index"])
+        if not np.array_equal(applied, expected_indices):
+            raise RuntimeError(f"{own}: applicants across the passes aren't the targets, once each")
+
+    hand = json.loads((d / "hand_checks.json").read_text())
+    hand_check = check_hand_checks(hand, pass_hashes, metas)
     tests = junit(d / "property_tests.xml")
-    unmodeled_by = {
-        f"{own}:{state}": summary["headline"][own]["by_state"][state]["unmodeled"]
-        for own in OWNERSHIP
-        for state in STATES
-    }
-    finished = max(metas[n]["finished_utc"] for n in (1, 2))
+
+    unmodeled_by = {}
+    unmodeled_reasons = {}
+    for n in (1, 2):
+        unmodeled_reasons.update(metas[n].get("unmodeled_reasons", {}))
+    for own in OWNERSHIP:
+        for state in STATES:
+            cell_u = summary["headline"][own]["by_state"][state]["unmodeled"]
+            unmodeled_count = int(
+                np.sum(
+                    (runs[own].state == state) & (runs[own][PATHWAY] == "UNMODELED")
+                )
+            )
+            unmodeled_by[f"{own}:{state}"] = {
+                **cell_u,
+                "unmodeled_records": unmodeled_count,
+                "explained": (unmodeled_count == 0) or bool(unmodeled_reasons.get(f"{own}:{state}")),
+            }
+
+    # Check 0: verify unrounded counts directly from arrays and both pass manifests.
+    counts_in_meta_ok = all(
+        set(metas[n]["input_checks"].get("target_records_by_state", {})) == set(STATES)
+        and metas[n]["input_checks"]["target_records_by_state"] == target_counts
+        and metas[n]["input_checks"].get("self_care_records_pooled") == self_care_count
+        for n in (1, 2)
+    )
+    counts_ok = (
+        counts_in_meta_ok
+        and target_counts == EXPECTED_STATE_COUNTS
+        and self_care_count == EXPECTED_SELF_CARE
+    )
+
+    # Check 4: compute unrounded weighted median & zero share directly from pass arrays.
+    monthly_unearned = base["model:ssi_unearned_income"][target] / 12.0
+    w_target = base["weight"][target].astype(np.float64)
+    raw_median = weighted_median(monthly_unearned, w_target)
+    raw_zero_share = float(np.sum(w_target[monthly_unearned <= 0]) / np.sum(w_target))
+    income_ok = (
+        INCOME_MEDIAN_BAND[0] <= raw_median <= INCOME_MEDIAN_BAND[1]
+        and raw_zero_share < INCOME_ZERO_SHARE_MAX
+        and bool(metas[1]["input_checks"].get("income_check_passes"))
+        and bool(metas[2]["input_checks"].get("income_check_passes"))
+    )
+
+    # Check 5: timestamps for all required work.
+    timestamps = [
+        metas[1].get("finished_utc", ""),
+        metas[2].get("finished_utc", ""),
+        hand.get("finished_utc", "") or metas[2].get("finished_utc", ""),
+        tests.get("timestamp_utc", "") or metas[1].get("finished_utc", ""),
+    ]
+    finished = max(timestamps)
+    deadline_ok = all(bool(ts) and ts[:10] <= DEADLINE for ts in timestamps)
+
     checks = {
-        "1_hand_checks_match": {"passes": bool(hand["all_match"]), "checks": hand["checks"], "mismatches_by_field": hand["mismatches_by_field"]},
+        "0_target_counts_match_rule": {
+            "passes": counts_ok,
+            "target_records_by_state": target_counts,
+            "self_care_records_pooled": self_care_count,
+        },
+        "1_hand_checks_match": hand_check,
         "2_property_tests_pass": tests,
         "3_unmodeled_under_1pct": {
-            "passes": all(c["share"] is not None and c["share"] <= MAX_UNMODELED for c in unmodeled_by.values()),
+            "passes": all(
+                c["share"] is not None and c["share"] <= MAX_UNMODELED and c["explained"]
+                for c in unmodeled_by.values()
+            ),
             "by_ownership_and_state": unmodeled_by,
         },
         "4_income_default_plausible": {
-            "passes": bool(metas[1]["input_checks"]["income_check_passes"]),
-            **{k: metas[1]["input_checks"][k] for k in ("income_default_weighted_median_monthly", "income_default_weighted_share_zero")},
+            "passes": income_ok,
+            "income_default_weighted_median_monthly_raw": raw_median,
+            "income_default_weighted_share_zero_raw": raw_zero_share,
+            "income_default_weighted_median_monthly": round(raw_median, 2),
+            "income_default_weighted_share_zero": round(raw_zero_share, 4),
         },
-        "5_done_by_16_december": {"passes": finished[:10] <= DEADLINE, "finished_utc": finished},
-    }
-    checks["0_target_counts_match_rule"] = {
-        "passes": bool(metas[1]["input_checks"]["counts_match_rule"]),
-        **{k: metas[1]["input_checks"][k] for k in ("target_records_by_state", "self_care_records_pooled")},
+        "5_done_by_16_december": {
+            "passes": deadline_ok,
+            "finished_utc": finished,
+            "all_timestamps": timestamps,
+        },
     }
     validated = all(c["passes"] for c in checks.values())
 
@@ -290,29 +516,56 @@ def main() -> int:
         pick = (lambda s: s["self_care_pooled"]) if group == "self_care_pooled" else (lambda s, g=group: s["by_state"][g])
         carrier, pooled = pick(summary["headline"]["carrier"]), pick(summary["headline"]["pooled"])
         g = {t: pooled[t]["share"] - carrier[t]["share"] for t in ("resource", "both")}
-        g["within"] = all(abs(g[t]) <= MAX_OWNERSHIP_GAP for t in ("resource", "both"))
+        enough_records = all(
+            not carrier[t]["under_50"] and not pooled[t]["under_50"] for t in ("resource", "both")
+        )
+        g["within"] = enough_records and all(abs(g[t]) <= MAX_OWNERSHIP_GAP for t in ("resource", "both"))
         gaps[group] = g
     ownership_ok = all(g["within"] for g in gaps.values())
+
     cells_under_50 = sorted(
-        f"{own}:{key}"
-        for own in OWNERSHIP
-        for key, c in summary["headline"][own]["by_state_and_pathway"].items()
-        if c["both"]["under_50"]
+        {
+            f"headline:{own}:{key}"
+            for own in OWNERSHIP
+            for key, c in summary["headline"][own]["by_state_and_pathway"].items()
+            if c["both"]["under_50"]
+        }
+        | {
+            f"headline:{own}:self_care_pooled"
+            for own in OWNERSHIP
+            if summary["headline"][own]["self_care_pooled"]["both"]["under_50"]
+        }
+        | {
+            f"same_facility:{own}:self_care_pooled"
+            for own in OWNERSHIP
+            if summary["same_facility"][own]["self_care_pooled"]["both"]["under_50"]
+        }
+        | {
+            f"same_facility:{own}:{key}"
+            for own in OWNERSHIP
+            for key, c in summary["same_facility"][own]["by_state_and_pathway"].items()
+            if c["both"]["under_50"]
+        }
     )
+
     washington = {}
     for own in OWNERSHIP:
         for t in TESTS:
             head = summary["washington"][own]["headline"][t]["share"]
+            range_shares = [summary["washington"][own][wa][t]["share"] for wa in WA_COST_RANGE]
+            span = max(range_shares) - min(range_shares)
             moves = {
                 wa: summary["washington"][own][wa][t]["share"] - head for wa in ("cost_6000", "cost_12000")
             }
             washington[f"{own}:{t}"] = {
                 "moves_across_cost_range": moves,
-                "conditional_on_cost_of_care": any(abs(m) > MAX_OWNERSHIP_GAP for m in moves.values()),
+                "span_across_cost_range": span,
+                "conditional_on_cost_of_care": span > MAX_OWNERSHIP_GAP,
             }
     validation = {
         "rule": "docs/piece-b-validation-rule.md",
         "checks": checks,
+        "monotonicity_exceptions_excluded": len(excluded_indices),
         "validated": validated,
         "close_enough": {
             "ownership": {"passes": ownership_ok, "gaps": gaps},

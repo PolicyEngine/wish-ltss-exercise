@@ -150,7 +150,7 @@ def run_baseline(out: Path) -> int:
     """
     started = time.time()
     found_versions, dataset_path, Microsimulation = setup()
-    sim = Microsimulation()
+    sim = Microsimulation(dataset=str(dataset_path))
     decompose.check_tree(sim.tax_benefit_system, YEAR)
     progress("baseline side")
     age = values(sim, "age")
@@ -243,10 +243,10 @@ def same(name: str, ours: np.ndarray, saved: np.ndarray, checks: dict) -> None:
 def untouched_households(reform_leaves, base_leaves, untouched, household_weight) -> dict:
     """Leaf gaps in households the reform shouldn't touch.
 
-    Where no member pays any part of the levy and no member's wages move,
-    every leaf of household net income must be unchanged, up to float32
-    noise. A gap means this run's current law and the saved baseline
-    differ, or the levy reaches someone it shouldn't.
+    Where no member is a liable baseline worker, every leaf of household net
+    income must be unchanged, up to float32 spacing on the baseline leaf value.
+    A gap means this run's current law and the saved baseline differ, or the
+    levy reaches someone it shouldn't.
     """
     worst_gap, worst_leaf, failing = 0.0, None, []
     for key, base in base_leaves.items():
@@ -255,7 +255,8 @@ def untouched_households(reform_leaves, base_leaves, untouched, household_weight
         gap = np.abs(ours - base)
         if gap.size and float(gap.max()) > worst_gap:
             worst_gap, worst_leaf = float(gap.max()), key
-        if np.any(gap > 1e-5 * np.abs(base) + 0.01):
+        bound = 2.0 * np.spacing(np.float32(np.abs(base))).astype(np.float64) + 0.01
+        if np.any(gap > bound):
             failing.append(key)
     return {
         "households": int(np.sum(untouched)),
@@ -285,15 +286,17 @@ def main() -> int:
     saved, base_leaves, base_meta = load_baseline(args.baseline_from, found_versions)
     base_national = base_meta["national"]
 
-    reform = Microsimulation(reform=reform_for(levy))
+    reform = Microsimulation(
+        dataset=str(dataset_path), reform=reform_for(levy)
+    )
     if reform.baseline is None:
         raise RuntimeError("reform simulation has no baseline branch")
     decompose.check_tree(reform.tax_benefit_system, YEAR)
     memory = {"baseline_process_gb": base_meta["memory_peak_gb"]}
 
     # The saved arrays must be this simulation's current law, record for
-    # record: same people and households in the same order, same weights
-    # and ages, and the reform's own baseline branch gives the same wages.
+    # record: same people, households, weights, ages, groups and baseline
+    # income/tax bases.
     progress("reform side")
     alignment = {}
     same("person_id", arr(reform.calculate("person_id", YEAR)), saved["person_id"], alignment)
@@ -301,6 +304,21 @@ def main() -> int:
     same("person_weight", values(reform, "person_weight"), saved["person_weight"], alignment)
     same("household_weight", values(reform, "household_weight"), saved["household_weight"], alignment)
     same("age", values(reform, "age"), saved["age"], alignment)
+    age_b = values(reform.baseline, "age")
+    is_head_b = values(reform.baseline, "is_household_head")
+    same("baseline_branch_is_head", is_head_b, saved["is_head"], alignment)
+    same(
+        "baseline_branch_head_age",
+        np.asarray(reform.baseline.map_result(age_b * is_head_b, "person", "household"), dtype=np.float64),
+        saved["head_age"],
+        alignment,
+    )
+    same(
+        "baseline_branch_state",
+        arr(reform.baseline.calculate("state_code", YEAR, decode_enums=True)).astype(str),
+        saved["state"],
+        alignment,
+    )
     same(
         "baseline_branch_employment_income",
         values(reform.baseline, "employment_income"),
@@ -313,6 +331,13 @@ def main() -> int:
         saved["wages_base"],
         alignment,
     )
+    same(
+        "baseline_branch_taxable_self_employment_income",
+        values(reform.baseline, "taxable_self_employment_income"),
+        saved["se_base"],
+        alignment,
+    )
+    progress("baseline alignment checked")
 
     person_weight = saved["person_weight"]
     household_weight = saved["household_weight"]
@@ -346,16 +371,96 @@ def main() -> int:
     worker = (wages_base > 0) | (se_base > 0)
     levy_person = levy_parts["employee"] + levy_parts["employer"] + levy_parts["self_employment"]
     liable = age < levy.exempt_age
+    liable_base_worker = liable & ((wages_base > 0) | (se_base > 0) | (employment_base > 0))
 
     levy_household = {key: to_household(value) for key, value in levy_parts.items()}
     leaf, groups = decompose.household_changes(reform_leaves, base_leaves, levy_household)
-    untouched = (
-        (np.abs(levy_household["employee"]) + np.abs(levy_household["employer"])
-         + np.abs(levy_household["self_employment"]) == 0)
-        & (to_household(np.abs(pass_through)) == 0)
-        & (to_household(np.abs(wage_change)) == 0)
+    # Define untouched households solely from baseline inputs, then verify no
+    # levy or wage movement leaked into them and every net-income leaf holds.
+    untouched = to_household(liable_base_worker.astype(float)) == 0
+    leaked_levy = float(
+        np.max(
+            np.abs(levy_household["employee"][untouched])
+            + np.abs(levy_household["employer"][untouched])
+            + np.abs(levy_household["self_employment"][untouched]),
+            initial=0.0,
+        )
     )
+    leaked_pass_through = float(
+        np.max(to_household(np.abs(pass_through))[untouched], initial=0.0)
+    )
+    leaked_wage = float(
+        np.max(to_household(np.abs(wage_change))[untouched], initial=0.0)
+    )
+    untouched_wage_bound = (
+        2.0 * np.spacing(np.float32(np.abs(to_household(employment_base)[untouched]))).astype(np.float64)
+        + 1e-4
+    )
+    if (
+        leaked_levy > 0
+        or np.any(to_household(np.abs(pass_through))[untouched] > untouched_wage_bound)
+        or np.any(to_household(np.abs(wage_change))[untouched] > untouched_wage_bound)
+    ):
+        raise RuntimeError(
+            f"untouched baseline households received levy/wage spillovers: "
+            f"levy={leaked_levy}, pass_through={leaked_pass_through}, wage={leaked_wage}"
+        )
     untouched_check = untouched_households(reform_leaves, base_leaves, untouched, household_weight)
+    untouched_check["max_abs_pass_through_leak"] = leaked_pass_through
+    untouched_check["max_abs_wage_leak"] = leaked_wage
+    untouched_check["max_abs_levy_leak"] = leaked_levy
+    if untouched_check["leaves_failing"]:
+        raise RuntimeError(f"untouched households changed: {untouched_check}")
+
+    def total(person_or_household_values, weight):
+        return float(np.sum(person_or_household_values * weight))
+
+    national = {
+        "surcharge_employee": total(levy_parts["employee"], person_weight),
+        "surcharge_employer": total(levy_parts["employer"], person_weight),
+        "surcharge_self_employment": total(levy_parts["self_employment"], person_weight),
+        "surcharge_total": total(levy_person, person_weight),
+        "pass_through_variable": total(pass_through, person_weight),
+        "employment_income_change": total(wage_change, person_weight),
+        "workers": total(worker.astype(float), person_weight),
+        "liable_workers": total((worker & liable).astype(float), person_weight),
+        "households": float(np.sum(household_weight)),
+        **{f"group_{k}": total(v, household_weight) for k, v in groups.items()},
+        "group_abs_unexplained": total(np.abs(groups["unexplained"]), household_weight),
+    }
+    for variable in NATIONAL_VARIABLES:
+        national[f"baseline_{variable}"] = base_national[variable]
+        national[f"reform_{variable}"] = reform_national[variable]
+        national[f"change_{variable}"] = reform_national[variable] - base_national[variable]
+    if wish_employer_levy is not None:
+        national["reform_wish_employer_levy"] = total(wish_employer_levy, person_weight)
+
+    unexplained = abs(national["group_unexplained"])
+    abs_unexplained = national["group_abs_unexplained"]
+    if unexplained > 1e6 or abs_unexplained > 1e6:
+        raise RuntimeError(
+            f"decomposition leaves signed ${unexplained:,.0f} / abs ${abs_unexplained:,.0f} unexplained"
+        )
+
+    smoke_check = {}
+    if levy.name == "hr4289":
+        for variable, (smoke_base, smoke_reform) in SMOKE.items():
+            if variable == "employer_payroll_tax_fixed_employer_cost_change":
+                ours_base, ours_reform = 0.0, national["pass_through_variable"]
+            else:
+                ours_base = national[f"baseline_{variable}"]
+                ours_reform = national[f"reform_{variable}"]
+            smoke_check[variable] = {
+                "smoke_baseline_b": smoke_base / 1e9,
+                "ours_baseline_b": round(ours_base / 1e9, 2),
+                "smoke_reform_b": smoke_reform / 1e9,
+                "ours_reform_b": round(ours_reform / 1e9, 2),
+                "matches_to_0.01b": abs(round(ours_base / 1e9, 2) - smoke_base / 1e9) < 0.006
+                and abs(round(ours_reform / 1e9, 2) - smoke_reform / 1e9) < 0.006,
+            }
+        failed_smoke = [k for k, v in smoke_check.items() if not v["matches_to_0.01b"]]
+        if failed_smoke:
+            raise RuntimeError(f"smoke check failed on {failed_smoke}: {smoke_check}")
 
     households = pd.DataFrame(
         {
@@ -446,28 +551,6 @@ def main() -> int:
         args.out / "bases_by_single_age.csv"
     )
 
-    def total(person_or_household_values, weight):
-        return float(np.sum(person_or_household_values * weight))
-
-    national = {
-        "surcharge_employee": total(levy_parts["employee"], person_weight),
-        "surcharge_employer": total(levy_parts["employer"], person_weight),
-        "surcharge_self_employment": total(levy_parts["self_employment"], person_weight),
-        "surcharge_total": total(levy_person, person_weight),
-        "pass_through_variable": total(pass_through, person_weight),
-        "employment_income_change": total(wage_change, person_weight),
-        "workers": total(worker.astype(float), person_weight),
-        "liable_workers": total((worker & liable).astype(float), person_weight),
-        "households": float(np.sum(household_weight)),
-        **{f"group_{k}": total(v, household_weight) for k, v in groups.items()},
-    }
-    for variable in NATIONAL_VARIABLES:
-        national[f"baseline_{variable}"] = base_national[variable]
-        national[f"reform_{variable}"] = reform_national[variable]
-        national[f"change_{variable}"] = reform_national[variable] - base_national[variable]
-    if wish_employer_levy is not None:
-        national["reform_wish_employer_levy"] = total(wish_employer_levy, person_weight)
-
     # Static bases for the ARC reconciliation: baseline wages and
     # self-employment income, with and without the exempt cohort.
     bases = {
@@ -486,23 +569,6 @@ def main() -> int:
 
     leaves = pd.Series({k: total(v, household_weight) for k, v in leaf.items()})
     leaves.to_csv(args.out / "leaves.csv", header=["change"])
-
-    smoke_check = {}
-    if levy.name == "hr4289":
-        for variable, (smoke_base, smoke_reform) in SMOKE.items():
-            if variable == "employer_payroll_tax_fixed_employer_cost_change":
-                ours_base, ours_reform = 0.0, national["pass_through_variable"]
-            else:
-                ours_base = national[f"baseline_{variable}"]
-                ours_reform = national[f"reform_{variable}"]
-            smoke_check[variable] = {
-                "smoke_baseline_b": smoke_base / 1e9,
-                "ours_baseline_b": round(ours_base / 1e9, 2),
-                "smoke_reform_b": smoke_reform / 1e9,
-                "ours_reform_b": round(ours_reform / 1e9, 2),
-                "matches_to_0.01b": abs(round(ours_base / 1e9, 2) - smoke_base / 1e9) < 0.006
-                and abs(round(ours_reform / 1e9, 2) - smoke_reform / 1e9) < 0.006,
-            }
 
     meta = {
         "scenario": levy.name,
@@ -538,11 +604,6 @@ def main() -> int:
     print(json.dumps(national, indent=1))
     if smoke_check:
         print(json.dumps(smoke_check, indent=1))
-    if untouched_check["leaves_failing"]:
-        raise RuntimeError(f"untouched households changed: {untouched_check}")
-    unexplained = abs(national["group_unexplained"])
-    if unexplained > 1e6:
-        raise RuntimeError(f"decomposition leaves ${unexplained:,.0f} unexplained")
     return 0
 
 

@@ -1,19 +1,20 @@
 """Piece B's 30 hand checks: validation rule check 1, apart from the adapter.
 
 This script doesn't import ``wish_ltss.population``. It reads the file's ID
-columns (person, household, marital unit, household state) and, from the two
-pass files, each person's model values: 2026 age, 2026 bank, stock and bond
-assets, annual SSI-counted income, and SSI status. From those it works out
-for itself who the targets are, which 10 per state to check, who applies in
-which pass, who the spouse is, the pooled shares and the couple snapshots.
-It then rebuilds each case as a household API situation, with monthly income
-reported as one twelfth of the annual amounts, and compares the pathway, the
-income, resource and home-equity tests and the overall result with the
-population run's, in both ownership scenarios.
+columns (person, household, marital unit, household state) and independently
+computes 2026 age, bank, stock and bond assets, annual SSI-counted income and
+SSI status from a fresh ``Microsimulation`` bound to the SHA-verified dataset.
+It verifies those arrays match the pass files and the file's ``age``, works out
+who the targets are, which 10 per state to check, who applies in which pass,
+who the spouse is, the pooled shares and the couple snapshots. It then rebuilds
+each case as a household API situation and compares the five screen fields plus
+resolved assistance unit, resources, community-spouse resources, CSRA,
+snapshots and countable income with the population run's, in both ownership
+scenarios.
 
-Prints match counts and aggregates only, and writes
-``<dir>/hand_checks.json`` with the hash and finish time of each pass file
-it checked. Exits 10 if any field differs (an error exits 1).
+Reads each ``pass<N>.npz`` into memory once so the SHA-256 hash matches the
+exact bytes checked. Prints match counts and aggregates only, and writes
+``<dir>/hand_checks.json``. Exits 10 if any field differs (an error exits 1).
 
 Usage:
   uv run python scripts/hand_check.py --dir results/population
@@ -23,10 +24,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import sys
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -49,28 +52,54 @@ COMPARED = (
     "medicaid_ltss_home_equity_eligible",
     "is_medicaid_ltss_financial_threshold_eligible",
 )
+RESOURCE_FIELDS = (
+    "medicaid_ltss_countable_resources",
+    "medicaid_ltss_community_spouse_countable_resources",
+    "medicaid_ltss_csra",
+)
+ASSET_COMPONENTS = ("bank_account_assets", "stock_assets", "bond_assets")
+INCOME_VARIABLES = (
+    "ssi_unearned_income",
+    "ssi_earned_income",
+    "interest_income",
+    "dividend_income",
+)
 STATUS = ("is_blind", "meets_ssi_disability_criteria", "is_ssi_aged_blind_disabled")
 
 
-def file_ids():
-    with h5py.File(pins.check_dataset(), "r") as f:
+def file_ids(dataset_path: Path):
+    with h5py.File(dataset_path, "r") as f:
         person = f["person/table"]
         household = f["household/table"]
         ids = {
             "person": person["person_id"][:].astype(np.int64),
             "household": person["person_household_id"][:].astype(np.int64),
             "marital_unit": person["person_marital_unit_id"][:].astype(np.int64),
+            "h5_age": person["age"][:].astype(np.float64),
         }
         state_by_household = dict(
-            zip(household["household_id"][:].astype(np.int64).tolist(), household["state_fips"][:].tolist())
+            zip(
+                household["household_id"][:].astype(np.int64).tolist(),
+                household["state_fips"][:].tolist(),
+            )
         )
-    ids["state"] = np.array([FIPS.get(int(state_by_household[h]), "other") for h in ids["household"]])
+    ids["state"] = np.array(
+        [FIPS.get(int(state_by_household[h]), "other") for h in ids["household"]]
+    )
     return ids
 
 
 def sample(person_ids_sorted: list[int]) -> list[int]:
     n = len(person_ids_sorted)
     return [person_ids_sorted[round(i * (n - 1) / (PER_STATE - 1))] for i in range(PER_STATE)]
+
+
+def load_npz_checked(path: Path) -> tuple[dict[str, np.ndarray], str]:
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    with np.load(io.BytesIO(raw), allow_pickle=False) as zf:
+        arrays = {k: zf[k] for k in zf.files}
+    return arrays, digest
 
 
 def case_situation(state, applicant, spouse, values, resources):
@@ -150,19 +179,61 @@ def main() -> int:
     output = args.dir / "hand_checks.json"
     output.unlink(missing_ok=True)  # never leave an earlier attempt's result in place
     pins.check_versions()
-    from policyengine_us import Simulation
+    dataset_path = pins.check_dataset()
 
-    ids = file_ids()
-    passes = {n: np.load(args.dir / f"pass{n}.npz", allow_pickle=False) for n in (1, 2)}
-    for n, saved in passes.items():
-        if not np.array_equal(saved["person_id"], ids["person"]):
+    from policyengine_us import Microsimulation, Simulation
+    from policyengine_us.system import DEFAULT_DATASET, DEFAULT_DATASET_SHA256
+
+    if DEFAULT_DATASET != pins.DATASET_URI or DEFAULT_DATASET_SHA256 != pins.DATASET_SHA256:
+        raise RuntimeError("the package's default dataset isn't the pinned one")
+
+    ids = file_ids(dataset_path)
+    passes = {}
+    pass_hashes = {}
+    pass_meta = {}
+    for n in (1, 2):
+        arrays, digest = load_npz_checked(args.dir / f"pass{n}.npz")
+        meta = json.loads((args.dir / f"pass{n}.json").read_text())
+        if meta.get("dataset_sha256_checked") != pins.DATASET_SHA256:
+            raise RuntimeError(f"pass {n} checked a different dataset SHA-256")
+        if not np.array_equal(arrays["person_id"], ids["person"]):
             raise RuntimeError(f"pass {n}'s person order differs from the file's")
-    values = passes[1]
-    for key in ("age", "assets", *(k for k in values.files if k.startswith(("model:", "status:")))):
-        if not np.array_equal(passes[2][key], values[key]):
-            raise RuntimeError(f"the passes disagree on {key}")
+        passes[n] = arrays
+        pass_hashes[n] = digest
+        pass_meta[n] = meta
 
-    age, assets, state = values["age"], values["assets"].astype(np.float64), ids["state"]
+    # Independently reconstruct age, all three asset components, incomes and
+    # statuses from a fresh Microsimulation bound to the verified dataset.
+    pop_sim = Microsimulation(dataset=str(dataset_path))
+    if not np.array_equal(arr(pop_sim.calculate("person_id", YEAR)).astype(np.int64), ids["person"]):
+        raise RuntimeError("fresh simulation's person IDs differ from H5")
+    indep_age = arr(pop_sim.calculate("age", YEAR)).astype(np.float64)
+    if not np.array_equal(indep_age, ids["h5_age"]):
+        raise RuntimeError("2026 model age differs from H5 age")
+    indep_components = {
+        v: arr(pop_sim.calculate(v, YEAR)).astype(np.float64) for v in ASSET_COMPONENTS
+    }
+    indep_assets = sum(indep_components.values())
+    values = {
+        "age": indep_age,
+        "assets": indep_assets,
+        **{
+            f"model:{v}": arr(pop_sim.calculate(v, YEAR)).astype(np.float64)
+            for v in INCOME_VARIABLES
+        },
+        **{
+            f"status:{v}": arr(pop_sim.calculate(v, YEAR)).astype(bool)
+            for v in STATUS
+        },
+    }
+    del pop_sim
+
+    for n in (1, 2):
+        for key, expected in values.items():
+            if not np.allclose(passes[n][key], expected, rtol=1e-6, atol=1e-6) if expected.dtype.kind == "f" else not np.array_equal(passes[n][key], expected):
+                raise RuntimeError(f"pass {n} disagrees with independently computed {key}")
+
+    age, assets, state = values["age"], values["assets"], ids["state"]
     target = (age >= 65) & np.isin(state, list(FIPS.values()))
     position = {int(p): i for i, p in enumerate(ids["person"])}
     by_household: dict[int, list[int]] = {}
@@ -215,9 +286,40 @@ def main() -> int:
                     theirs = bool(saved[f"{run}:{variable}"][k])
                 match[variable] = ours == theirs
                 counts[(state_code, ownership, variable, match[variable])] += 1
+            unit_match = int(arr(sim.calculate("medicaid_ltss_assistance_unit_size", MONTH))[row]) == int(
+                saved[f"{run}:medicaid_ltss_assistance_unit_size"][k]
+            )
             income_gap = abs(
                 float(arr(sim.calculate("medicaid_ltss_countable_income", MONTH))[row])
                 - float(saved[f"{run}:medicaid_ltss_countable_income"][k])
+            )
+            resource_gaps = {
+                var: abs(
+                    float(arr(sim.calculate(var, MONTH))[row])
+                    - float(saved[f"{run}:{var}"][k])
+                )
+                for var in RESOURCE_FIELDS
+            }
+            max_res_gap = max(resource_gaps.values())
+            snapshot_expected = sum(assigned.values()) if spouse is not None else 0.0
+            snapshot_f32_expected = float(np.float32(snapshot_expected))
+            snapshot_actual = float(
+                arr(
+                    sim.calculate(
+                        "medicaid_ltss_couple_countable_resources_at_first_institutionalization",
+                        MONTH,
+                    )
+                )[row]
+            )
+            snapshot_gap = abs(snapshot_actual - snapshot_f32_expected)
+            snapshot_f64_tol = max(0.01, float(np.spacing(np.float32(abs(snapshot_expected)))))
+            all_ok = (
+                all(match.values())
+                and unit_match
+                and income_gap <= 0.01
+                and max_res_gap <= 0.01
+                and snapshot_gap <= 0.01
+                and abs(snapshot_actual - snapshot_expected) <= snapshot_f64_tol
             )
             results.append(
                 {
@@ -225,22 +327,29 @@ def main() -> int:
                     "ownership": ownership,
                     "pass": pass_number,
                     "has_spouse": spouse is not None,
-                    "all_match": all(match.values()),
+                    "all_match": all_ok,
+                    "unit_match": unit_match,
                     "countable_income_abs_gap": income_gap,
+                    "max_resource_abs_gap": max_res_gap,
+                    "snapshot_abs_gap": snapshot_gap,
                 }
             )
 
     summary = {
         "passes_checked": {
             str(n): {
-                "npz_sha256": hashlib.sha256((args.dir / f"pass{n}.npz").read_bytes()).hexdigest(),
-                "finished_utc": json.loads((args.dir / f"pass{n}.json").read_text())["finished_utc"],
+                "npz_sha256": pass_hashes[n],
+                "finished_utc": pass_meta[n]["finished_utc"],
             }
             for n in (1, 2)
         },
+        "dataset_sha256_checked": pins.DATASET_SHA256,
+        "independent_age_matches_h5": True,
+        "independent_asset_components": list(ASSET_COMPONENTS),
         "cases": len(cases),
         "checks": len(results),
         "all_match": all(r["all_match"] for r in results),
+        "unit_size_mismatches": sum(1 for r in results if not r["unit_match"]),
         "mismatches_by_field": {
             v: sum(n for (_, _, f, ok), n in counts.items() if f == v and not ok) for v in COMPARED
         },
@@ -255,6 +364,9 @@ def main() -> int:
             for o in ("carrier", "pooled")
         },
         "max_countable_income_abs_gap": max(r["countable_income_abs_gap"] for r in results),
+        "max_resource_abs_gap": max(r["max_resource_abs_gap"] for r in results),
+        "max_snapshot_abs_gap": max(r["snapshot_abs_gap"] for r in results),
+        "finished_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     output.write_text(json.dumps(summary, indent=2, sort_keys=True))
     print(json.dumps(summary, indent=2, sort_keys=True))

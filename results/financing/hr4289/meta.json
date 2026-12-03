@@ -3,7 +3,11 @@
     "alignment_max_abs_gap": {
       "age": 0.0,
       "baseline_branch_employment_income": 0.0,
+      "baseline_branch_head_age": 0.0,
+      "baseline_branch_is_head": 0.0,
       "baseline_branch_payroll_tax_gross_wages": 0.0,
+      "baseline_branch_state": 0.0,
+      "baseline_branch_taxable_self_employment_income": 0.0,
       "household_id": 0.0,
       "household_weight": 0.0,
       "person_id": 0.0,
@@ -27,12 +31,12 @@
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
   "exempt_age": null,
-  "finished_utc": "2026-12-01T13:36:28Z",
+  "finished_utc": "2026-12-03T16:32:14Z",
   "label": "H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers",
   "memory_peak_gb": {
     "baseline_process_gb": 15.24,
-    "final": 16.03,
-    "reform_process_gb": 16.0
+    "final": 15.6,
+    "reform_process_gb": 15.55
   },
   "national": {
     "baseline_employee_medicare_tax": 170202265323.45438,
@@ -56,6 +60,7 @@
     "change_self_employment_medicare_tax": 5502779577.334782,
     "change_self_employment_social_security_tax": -255414497.5379181,
     "employment_income_change": -33209041768.70642,
+    "group_abs_unexplained": 742924.9718736793,
     "group_benefits": 321539293.490753,
     "group_employee_surcharge": -35114635632.32284,
     "group_existing_payroll_taxes": 2450564658.860054,
@@ -88,14 +93,14 @@
     "workers": 189748683.24880195
   },
   "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "python": "3.13.13",
+  "python": "3.13.9",
   "rates": {
     "employee": 0.003,
     "employer": 0.003,
     "self_employment": 0.006
   },
   "scenario": "hr4289",
-  "seconds": 410,
+  "seconds": 242,
   "smoke_check": {
     "employee_medicare_tax": {
       "matches_to_0.01b": true,
@@ -151,6 +156,9 @@
     "households": 9289,
     "leaves_failing": [],
     "max_abs_leaf_gap": 0.0,
+    "max_abs_levy_leak": 0.0,
+    "max_abs_pass_through_leak": 0.0,
+    "max_abs_wage_leak": 0.0,
     "weighted_households": 17870992.90408101,
     "worst_leaf": null
   },

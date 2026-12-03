@@ -104,12 +104,56 @@ def test_texas_couple_passes_where_two_individuals_would():
     rows = screen(Simulation(situation=situation(couple)), couple)
     assert all(r["unit_size"] == 2 for r in rows)
     assert all(r["passes"] for r in rows)
+    # Asymmetric couple resources ($2,200 and $200, sum $2,400 <= $3,000): passes
+    # under unit 2, while the $2,200 spouse fails an individual $2,000 budget.
+    asym = Case(
+        key="asym_couple",
+        description="Asymmetric TX couple",
+        state="TX",
+        married=True,
+        same_facility_months=3,
+        unit_size_outside_delaware=2,
+        people=(
+            Person("applicant", 85, 1_400, 0, 2_200, True, True),
+            Person("spouse", 85, 900, 0, 200, True, True),
+        ),
+    )
+    couple_rows = screen(Simulation(situation=situation(asym)), asym)
+    assert all(r["unit_size"] == 2 and r["passes"] for r in couple_rows)
+    indiv = Case(
+        key="asym_indiv",
+        description="Asymmetric TX as individuals",
+        state="TX",
+        married=False,
+        unit_size_outside_delaware=1,
+        people=(
+            Person("applicant", 85, 1_400, 0, 2_200, True, True),
+            Person("spouse", 85, 900, 0, 200, True, True),
+        ),
+    )
+    indiv_rows = screen(Simulation(situation=situation(indiv)), indiv)
+    assert not indiv_rows[0]["passes"] and indiv_rows[1]["passes"]
 
 
 def test_disregarded_benefit_changes_no_input():
-    """Section 235(h) as modeled: the disregarded benefit enters no input."""
-    case = base_cases()[0]
+    """Section 235(h) as modeled: a nonzero disregarded benefit preserves eligibility."""
+    case = next(c for c in base_cases() if c.key == "single_modest" and c.state == "TX")
     assert situation(case) == situation(case, extra_unearned=0.0, extra_resources=0.0)
+    # Under §235(h) a $3,600 monthly WISH benefit is disregarded; without disregard
+    # (counted as unearned income or saved as a resource), this case flips from pass to fail.
+    disregarded = screen(Simulation(situation=situation(case)), case)[0]
+    counted_inc = screen(Simulation(situation=situation(case, extra_unearned=3_600.0)), case)[0]
+    counted_res = screen(Simulation(situation=situation(case, extra_resources=540.0)), case)[0]
+    assert disregarded["passes"] and not counted_inc["passes"] and not counted_res["passes"]
+
+
+def test_delaware_couple_combines_spousal_home_equity_shares():
+    de_couple = next(c for c in base_cases() if c.key == "couple_spouse_63" and c.state == "DE")
+    tx_couple = next(c for c in base_cases() if c.key == "couple_spouse_63" and c.state == "TX")
+    de_row = screen(Simulation(situation=situation(de_couple)), de_couple)[0]
+    tx_row = screen(Simulation(situation=situation(tx_couple)), tx_couple)[0]
+    assert de_row["home_equity"] == 350_000.0
+    assert tx_row["home_equity"] == 175_000.0
 
 
 def test_counting_a_full_benefit_as_income_fails_a_texas_case_that_passes():

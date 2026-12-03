@@ -204,7 +204,9 @@ def screen_inputs(
         "wa_medicaid_ltss_most_recent_institutionalization_start_year": np.full(n, ONSET[0]),
         "wa_medicaid_ltss_most_recent_institutionalization_start_month": np.full(n, ONSET[1]),
         "medicaid_ltss_cost_of_care": np.where(applicant & (s.state == "WA"), cost, 0.0),
-        "medicaid_ltss_medically_needy_expenses": np.where(applicant, expenses, 0.0),
+        "medicaid_ltss_medically_needy_expenses": np.where(
+            applicant & (s.state == "WA"), expenses, 0.0
+        ),
     }
     n_units = int(s.marital_unit.max(initial=-1)) + 1
     both_apply = np.bincount(
@@ -265,16 +267,22 @@ def gap_disagreements(
     resource_eligible: np.ndarray,
     tolerance: float = 0.01,
 ) -> dict[str, int]:
-    """Modeled cases where a gap's sign contradicts the screen's own test.
+    """Modeled cases where a gap is nonfinite or contradicts the screen's own test.
 
     ``gaps`` re-derives each threshold, so a nonzero count means the gap
-    figures misstate the screen and must not be reported.
+    figures misstate the screen and must not be reported. Exact boundary ties
+    (``gap == 0``) must pass; values strictly below zero beyond ``tolerance``
+    must fail, and values strictly above ``tolerance`` must pass.
     """
     modeled = pathway != "UNMODELED"
 
     def count(gap, eligible):
         gap = np.asarray(gap, dtype=np.float64)
-        return int(np.sum(modeled & (np.abs(gap) > tolerance) & ((gap >= 0) != np.asarray(eligible, bool))))
+        elig = np.asarray(eligible, bool)
+        nonfinite = ~np.isfinite(gap)
+        boundary_tie = np.isfinite(gap) & (gap == 0.0) & ~elig
+        sign_mismatch = np.isfinite(gap) & (np.abs(gap) > tolerance) & ((gap > 0) != elig)
+        return int(np.sum(modeled & (nonfinite | boundary_tie | sign_mismatch)))
 
     return {
         "income": count(income_gap, income_eligible),

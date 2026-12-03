@@ -16,20 +16,26 @@ import pandas as pd
 from wish_ltss.scenarios import LEVIES
 
 RESULTS = Path("results")
-SCENARIOS = ["hr4289", "arc", "arc_exempt_61", "arc_all_workers"]
-DETAILED = ["hr4289", "arc"]
+SCENARIOS = [
+    "hr4289",
+    "arc_exempt_60",
+    "arc_exempt_61",
+    "arc_exempt_62",
+    "arc_exempt_63",
+    "arc_all_workers",
+]
+DETAILED = ["hr4289", "arc_exempt_60", "arc_exempt_62"]
 B = 1e9
 
 # ARC/Oliver Wyman/GCG, Appendix B.1, tax contributions in $ billions.
-# Rows are program years starting 31 July: "2025" runs to 30 June 2026.
+# Rows reflect mid-year timing ("2025 represents July 31, 2025 through
+# June 30, 2026", leaving 1-30 July unclear).
 ARC_B1 = {2025: 184.0, 2026: 195.0}
-# ARC's appendix says a row's year "represents July 31, 2025 through June 30,
-# 2026" (for 2025), which doesn't fix how a row splits across calendar years.
-# Read as July-to-June years, calendar 2026 is half of each row; read as years
-# starting 31 July, it is seven twelfths of the 2025 row and five of the 2026 row.
 ARC_CALENDAR_2026 = {
-    "half of each row (rows as July-to-June years)": 0.5 * ARC_B1[2025] + 0.5 * ARC_B1[2026],
-    "7/12 of the 2025 row and 5/12 of the 2026 row (rows as years from 31 July)": (
+    "approximate half-year interpolation (0.5 * 2025 + 0.5 * 2026 rows)": (
+        0.5 * ARC_B1[2025] + 0.5 * ARC_B1[2026]
+    ),
+    "approximate 7/12-5/12 interpolation (7/12 * 2025 + 5/12 * 2026 rows)": (
         7 / 12 * ARC_B1[2025] + 5 / 12 * ARC_B1[2026]
     ),
 }
@@ -41,7 +47,7 @@ GROUP_LABELS = {
     "g_self_employment_surcharge": "Self-employment surcharge",
     "g_existing_payroll_taxes": "Existing payroll taxes",
     "g_federal_income_tax": "Federal income tax",
-    "g_premium_tax_credit": "Premium tax credit",
+    "g_premium_tax_credit": "Premium tax credit (PTC)",
     "g_state_local_income_tax": "State and local income tax",
     "g_other_market_income": "Other market income",
     "g_benefits": "Benefits",
@@ -105,7 +111,7 @@ def national_section(runs) -> str:
             "{employee:.2%} / {employer:.2%} / {self_employment:.2%}".format(**runs[k]["meta"]["rates"])
             for k in names
         ],
-        ["Exempt from age"]
+        ["Exempt from frame age"]
         + [str(runs[k]["meta"]["exempt_age"] or "nobody") for k in names],
         ["**Surcharge, $B**"] + [""] * len(names),
         ["  Employee"] + [billions(n[k]["surcharge_employee"]) for k in names],
@@ -130,7 +136,13 @@ def national_section(runs) -> str:
         "Household net income terms are signed as they move net income: a negative "
         "number lowers it. Net burden is the fall in household net income. The employer "
         "surcharge reaches households through wages, so it appears in the wages line, "
-        "not as its own term.\n\n"
+        "not as its own term. \"Workers\" counts people with positive baseline "
+        "`payroll_tax_gross_wages` or `taxable_self_employment_income`. H.R. 4289 is modeled "
+        "as an approximation over PolicyEngine's frame wages and self-employment income "
+        "(without separating grandfathered public employment under §3121(u)(2)(C) or "
+        "railroad compensation under §§3201–3221), distinct from H.R. 2082's §4(b) Treasury "
+        "appropriations. ARC's 0.85%/0.85% split and self-employment net-earnings treatment "
+        "are modeling assumptions.\n\n"
         + table(["", *[LEVIES[k].label for k in names]], rows)
     )
 
@@ -217,9 +229,12 @@ def worker_age_section(runs) -> str:
         rows.append(row)
     return (
         "### By the worker's own age\n\n"
-        "People with wages or self-employment income, by their own age, so the "
-        "exemption shows where it falls. The wage change is the pass-through of the "
-        "employer half.\n\n" + table(headers, rows)
+        "People with positive baseline `payroll_tax_gross_wages` or "
+        "`taxable_self_employment_income`, grouped by their own frame age so the "
+        "exemption appears cleanly. Unlike the household-head age tables above (which carry "
+        "household-level net burden and tax/benefit offsets), this table reports each "
+        "worker's own surcharge and the wage pass-through of the employer half.\n\n"
+        + table(headers, rows)
     )
 
 
@@ -250,8 +265,6 @@ def residual_section(run) -> str:
     rows = [[name, billions(value)] for name, value in big.items()]
     rows.append([f"{len(rest) - len(big)} other leaves, each under $0.01B", billions(small)])
     rows.append(["**Sum of these leaves**", f"**{billions(rest.sum())}**"])
-    # Leaves are already signed as they move household net income (a tax cut
-    # is positive), so the federal leaves add as they are.
     federal_leaves = (
         leaves.get("tax:income_tax_before_refundable_credits", 0)
         + leaves.get("tax:flat_tax", 0)
@@ -269,82 +282,108 @@ def residual_section(run) -> str:
         ],
     )
     check = residual - rest.sum()
+    fed_gap = -n["change_income_tax"] - federal_leaves
     return (
         "## The residual in household net income (H.R. 4289)\n\n"
         "The 28 November smoke test left about $4.3 billion of the change in household "
         "net income unexplained by wages, the two Medicare taxes and federal income tax. "
         "The run below walks household net income to its leaves and lists every other "
-        "leaf's change.\n\n"
+        "leaf's change; all 62 non-excluded leaves are in `results/financing/hr4289/leaves.csv`.\n\n"
         + lead
         + "\n\nThe residual, leaf by leaf (household net income sign: positive comes back "
         "to households):\n\n"
         + table(["Leaf", "$B"], rows)
-        + f"\n\nThe residual less the sum of these leaves is {billions(check)} billion "
-        "dollars. A nonzero value would come from federal income tax, where `income_tax` "
-        "and the leaves household net income uses for it (income tax before refundable "
-        "credits, flat tax and refundable credits) could differ; here they differ by "
-        f"{billions(-n['change_income_tax'] - federal_leaves)} billion dollars.\n"
+        + f"\n\nThe residual (${residual:,.0f}) less the sum of these leaves (${rest.sum():,.0f}) "
+        f"is ${check:,.0f} ({billions(check)} billion dollars): specifically, "
+        f"`group_unexplained` (${n['group_unexplained']:,.0f}) minus the "
+        f"${fed_gap:,.0f} rounding difference between `income_tax` and the federal income-tax "
+        "leaves (`income_tax_before_refundable_credits`, `flat_tax`, and "
+        "`income_tax_refundable_credits_in_force`).\n"
     )
 
 
-def bridge_section(runs) -> str:
-    arc = runs.get("arc")
-    if arc is None:
-        return ""
-    b = arc["meta"]["bases"]
-    n = arc["meta"]["national"]
+def _bridge_for(run, cohort_label: str) -> list[list[str]]:
+    b = run["meta"]["bases"]
+    n = run["meta"]["national"]
     static_all = ARC_RATE * (b["wages_all"] + b["se_all"])
     exempt = ARC_RATE * ((b["wages_all"] - b["wages_liable"]) + (b["se_all"] - b["se_liable"]))
     static_liable = static_all - exempt
+    wage_adj = ARC_RATE * (b["wages_reform_liable"] - b["wages_liable"])
+    se_adj = ARC_RATE * (b["se_reform_liable"] - b["se_liable"])
     modeled = n["surcharge_total"]
-    pass_through = modeled - static_liable
     rows = [
-        ["1.70% on every worker's wages and taxable self-employment income, before wages move", billions(static_all)],
-        [f"less the exempt cohort (frame age {arc['meta']['exempt_age']} and older)", billions(-exempt)],
-        ["= 1.70% on the liable workers' static base", billions(static_liable)],
-        ["less the smaller base after the employer half passes through to wages", billions(pass_through)],
-        ["**= modeled ARC surcharge, calendar 2026**", f"**{billions(modeled)}**"],
+        ["1.70% on every worker's static base, before wages move", billions(static_all)],
+        [f"less exempt cohort ({cohort_label})", billions(-exempt)],
+        ["= 1.70% on liable workers' static base", billions(static_liable)],
+        ["less wage-base reduction after employer pass-through", billions(wage_adj)],
+        ["less self-employment net-earnings adjustment", billions(se_adj)],
+        [f"**= modeled surcharge ({run['meta']['scenario']})**", f"**{billions(modeled)}**"],
     ]
     for how, value in ARC_CALENDAR_2026.items():
-        rows.append([f"ARC B.1, calendar 2026: {how}", f"{value:,.1f}"])
-    rows.append(["ARC B.1, 2026 row (31 July 2026 to 30 June 2027, as ARC labels it)", f"{ARC_B1[2026]:,.1f}"])
-    for how, value in ARC_CALENDAR_2026.items():
-        rows.append([f"**Model less ARC's calendar 2026: {how.split(' (')[0]}**", f"**{modeled / B - value:,.2f}**"])
-    rows.append(["Model less ARC's 2026 row", f"{modeled / B - ARC_B1[2026]:,.2f}"])
+        rows.append([f"Model less ARC B.1 {how.split(' (')[0]} (${value:,.1f}B)", f"{modeled / B - value:,.2f}"])
+    rows.append([f"Model less ARC B.1 2026 row (${ARC_B1[2026]:,.1f}B)", f"{modeled / B - ARC_B1[2026]:,.2f}"])
+    return rows
+
+
+def bridge_section(runs) -> str:
+    primary = runs.get("arc_exempt_60") or runs.get("arc_exempt_62")
+    if primary is None:
+        return ""
+    lines = [
+        "## Reconciling ARC's base\n\n"
+        "ARC's contribution line is the new levy alone, so the comparison is with the "
+        "surcharge. ARC's projection begins 30 July 2025 and exempts people 61 or older at "
+        "the start (§3). In the pinned dataset (`populace_us_2024.h5`), weights are "
+        "calibrated to CY 2024 Census PEP (1 July 2024) resident population by age, and "
+        "`policyengine-us` carries frame ages forward unchanged into 2026 "
+        "(`share_people_age_differs_2024_2026 = 0`). Under that verified 2024 age reference, "
+        "**frame ages 60+ (`arc_exempt_60`) and 61+ (`arc_exempt_61`)** bracket the start "
+        "cohort (1 July 2024 PEP age 60+ is 61+ by 30 July 2025; year-end 2024 `60` "
+        "straddles 30 July 2025). Under a 2026-age reading (treating frame ages as 2026 ages), "
+        "**frame ages 62+ (`arc_exempt_62`) and 63+ (`arc_exempt_63`)** bracket the split "
+        "cohort.\n\n"
+        "ARC Appendix B.1 reports program-year contributions of $184B (2025 row) and $195B "
+        "(2026 row), noting \"2025 represents July 31, 2025 through June 30, 2026\" (which "
+        "leaves 1–30 July ambiguous). Interpolations for calendar 2026 are approximate "
+        "($189.5B at 0.5/0.5; $188.6B at 7/12 and 5/12).\n"
+    ]
+    if "arc_exempt_60" in runs:
+        lines.append("### 2024-age frame: frame age 60+ exempt (`arc_exempt_60`)\n")
+        lines.append(table(["Step", "$B"], _bridge_for(runs["arc_exempt_60"], "frame age 60+")) + "\n")
+    if "arc_exempt_61" in runs:
+        lines.append("### 2024-age frame: frame age 61+ exempt (`arc_exempt_61`)\n")
+        lines.append(table(["Step", "$B"], _bridge_for(runs["arc_exempt_61"], "frame age 61+")) + "\n")
+    if "arc_exempt_62" in runs:
+        lines.append("### 2026-age illustration: frame age 62+ exempt (`arc_exempt_62`)\n")
+        lines.append(table(["Step", "$B"], _bridge_for(runs["arc_exempt_62"], "frame age 62+")) + "\n")
     if "arc_all_workers" in runs:
-        rows.append(
-            [
-                "Check: the all-worker run's surcharge (illustrative)",
-                billions(runs["arc_all_workers"]["meta"]["national"]["surcharge_total"]),
-            ]
-        )
-    single = arc["single_age"]
+        all_w = runs["arc_all_workers"]["meta"]["national"]["surcharge_total"]
+        lines.append(f"Illustrative all-worker surcharge (nobody exempt): **${billions(all_w)}B**.\n")
+
+    single = primary["single_age"]
     single.index = single.index.astype(int)
     base = single["wages"] + single["taxable_self_employment_income"]
     cut_rows = []
     for cutoff in (60, 61, 62, 63, 64):
         liable = base[base.index < cutoff].sum()
-        cut_rows.append([f"{cutoff} and older", billions(ARC_RATE * liable), billions(ARC_RATE * base[base.index >= cutoff].sum())])
-    return (
-        "## Reconciling ARC's base\n\n"
-        "ARC's contribution line is the new levy alone, so the comparison is with the "
-        "surcharge. ARC labels a row's year as running from 31 July to the next 30 June "
-        "(\"2025 represents July 31, 2025 through June 30, 2026\"), which leaves open how a "
-        "row splits across calendar years, so calendar 2026 is shown both ways. ARC exempts "
-        "people older than 60 at the start "
-        "(30 July 2025); in 2026 that cohort is about 62 and older, which is the headline "
-        "cutoff here. The model doesn't advance the frame's ages from 2024 (no one's age "
-        "differs between the two years), so the frame's ages stand in for 2026 ages (see "
-        "the README).\n\n"
-        + table(["Step", "$B"], rows)
-        + "\n\nStatic surcharge (1.70% before wages move) by exemption cutoff, from the "
-        "baseline bases by single year of frame age:\n\n"
+        cut_rows.append(
+            [
+                f"{cutoff} and older",
+                billions(ARC_RATE * liable),
+                billions(ARC_RATE * base[base.index >= cutoff].sum()),
+            ]
+        )
+    lines.append(
+        "Static surcharge (1.70% before wages move) by exemption cutoff, from baseline "
+        "bases by single year of frame age:\n\n"
         + table(["Exempt", "Static surcharge on the rest $B", "Exempt cohort's base × 1.70% $B"], cut_rows)
-        + "\n\nWhatever gap remains after these steps is not explained here. Candidates: "
-        "ARC's wage projection and covered-earnings definition, coverage the model may "
-        "treat differently (public-sector, railroad and §1402 earnings), and the frame's "
-        "wage totals.\n"
+        + "\n\nThe remaining gaps between modeled surcharges and ARC's Appendix B.1 rows "
+        "are unexplained here. Candidate sources: unadvanced frame ages from 2024 to 2026, "
+        "ARC's OASDI Trustees Report wage projection and covered-earnings definition, "
+        "the modeled 0.85%/0.85% split and self-employment treatment, and public-sector / "
+        "railroad / §1402 coverage differences.\n"
     )
+    return "\n".join(lines)
 
 
 def households_section() -> str:
@@ -357,8 +396,12 @@ def households_section() -> str:
     out = ["## Household examples, July 2026\n"]
     out.append(
         "Every case is a counterfactual: the applicant has been in a nursing facility for "
-        "30 or more consecutive days (`INSTITUTIONAL`). Every input is in "
-        "`results/households/inputs.json`. Gaps are threshold less value: negative fails.\n"
+        "30 or more consecutive days (`INSTITUTIONAL`). Supplied inputs are recorded in "
+        "`results/households/inputs.json`; QIT deposits/opening dates, interest/dividends, "
+        "needs-based income, SSI cash income, and IRWE remain at their zero/default screen "
+        "settings (see `README.md`). Pathways: `SPECIAL_INCOME` (300% of SSI in TX/WA; 250% "
+        "with $20 disregard in DE) and `INSTITUTIONAL_MEDICALLY_NEEDY` (WA only, income less "
+        "medical expenses vs assumed cost of care). Gaps are threshold less value: negative fails.\n"
     )
     for state in ("TX", "DE", "WA"):
         rows = []
@@ -422,8 +465,13 @@ def households_section() -> str:
         )
     out.append("### What each household pays in 2026\n")
     out.append(
-        "Annual 2026 dollars, with the employer half passed through to wages. Households "
-        "with no earner pay nothing.\n\n"
+        "Annual 2026 dollars, with the employer half passed through to wages. Constructed "
+        "July 2026 households carry 2026 ages, so ARC's 61+ at 30 July 2025 exempts 62+ "
+        "(the 63-year-old community spouse pays $0; the 58-year-old spouse pays). Households "
+        "with no earner pay nothing. `Screen unchanged` is a fixed-input check: monthly "
+        "earned income in July 2026 is passed explicitly as `wages_annual / 12` (unaffected by "
+        "annual wage pass-through), and only community spouses earn wages, which fall outside "
+        "the applicant's separate income budget.\n\n"
         + table(
             [
                 "Case",
@@ -457,10 +505,15 @@ def households_section() -> str:
         )
     out.append("### Hypothetical WISH benefit and the §235(h) disregard\n")
     out.append(
-        "Hypothetical: no one can be paid before vesting. Section 235(h) disregards the "
-        "benefit for Medicaid eligibility, so with the disregard the screen reads the same "
-        "inputs as without a benefit. The other columns show what counting it would do. "
-        "Benefit taxation is left out.\n\n"
+        "Hypothetical: H.R. 2082 sets retirement age (§235(a)(1), 67 for cohorts turning 62 "
+        "after 2021) and requires at least six quarters of coverage from 2026 (§235(c)), so "
+        "no one can be paid before vesting. Amounts use ARC's modeled $3,600/month full "
+        "benefit (ARC Exhibit 1.1, 2025 dollars, unadjusted) and its 6/40 prorated minimum "
+        "($540/month). Under §235(h), the benefit is excluded from income and resources, so "
+        "inputs match the no-benefit baseline. The counted-as-income and saved-as-resource "
+        "columns are separate one-month sensitivities; in `couple_same_facility`, both "
+        "applicants receive the payment ($540 each, adding $1,080 combined if saved). Benefit "
+        "taxation is omitted.\n\n"
         + table(
             [
                 "Case",

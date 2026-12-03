@@ -696,6 +696,11 @@
           "share": 0.638914929976607,
           "under_50": true
         }
+      },
+      "texas_fallback": {
+        "records": 394,
+        "share": 0.7780094097760248,
+        "under_50": false
       }
     },
     "pooled": {
@@ -928,6 +933,11 @@
           "share": 0.41826761385747074,
           "under_50": true
         }
+      },
+      "texas_fallback": {
+        "records": 394,
+        "share": 0.7780095842340757,
+        "under_50": false
       }
     }
   },

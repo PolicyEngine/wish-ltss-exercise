@@ -1,23 +1,31 @@
 """Financing scenarios for H.R. 2082, which sets no dedicated financing.
 
-Two scenarios, each as designed, plus an illustrative one:
+Two policy designs, plus age-cutoff brackets and an all-worker illustration:
 
 - ``hr4289``: H.R. 4289 (117th Congress) section 5's levy on every worker:
   0.3% on employees' wages, 0.3% on employers' wages and 0.6% on
   self-employment income, all uncapped. It is a parameter reform: the levy
   adds to the existing Medicare rates, which the model's employer-incidence
   module and self-employment deduction factor already read.
-- ``arc``: ARC/Oliver Wyman/GCG's solved 1.70% level rate on uncapped wages
-  and self-employment income, split 0.85% employee and 0.85% employer, since
-  ARC gives no split. People 61 or older at the program's start pay nothing.
-  A rate parameter can't vary by age, so this is a structural reform.
+- ``arc_exempt_60``..``arc_exempt_63``: ARC/Oliver Wyman/GCG's solved 1.70%
+  level rate on uncapped wages and self-employment income, split 0.85% employee
+  and 0.85% employer (an assumption, since ARC gives no split). People 61 or
+  older at the program's 30 July 2025 start pay nothing. Because the pinned
+  population file's ages are 2024 Census PEP ages (unadvanced in 2026), frame
+  ages 60+ and 61+ bracket the start cohort on the population file, whereas
+  frame ages 62+ and 63+ bracket it under a 2026-age reading (used for
+  constructed July 2026 households).
 - ``arc_all_workers``: ARC's rate on every worker, for illustration only.
 
-The structural reform mirrors every reader of the three rate parameters at
-the pinned commit (employee and self-employment Medicare tax, the
-self-employment deduction factor, and the employer cost the incidence module
-holds fixed), applied to liable people only. With nobody exempt it must
-reproduce the parameter reform person by person; tests check that.
+The structural reform replaces ``employee_medicare_tax``,
+``taxable_self_employment_income``, ``self_employment_medicare_tax``, and
+``employer_payroll_tax_fixed_employer_cost_change`` (adding
+``wish_employer_levy`` as an uncapped employer component for liable workers).
+At the pinned commit, ``employer_total_medicare_tax``,
+``s770_active_business_income``, and ``tools/social_security/owners_draw.py``
+also read Medicare rate parameters and remain unmodified; none are active on
+the current-law paths reported here. With nobody exempt, tests verify the
+structural reform reproduces the parameter reform on the ten tested outputs.
 """
 
 from __future__ import annotations
@@ -48,12 +56,17 @@ MEDICARE_EMPLOYER = 0.0145
 MEDICARE_SELF_EMPLOYMENT = 0.029
 
 # ARC's projection, and so its program, starts on 30 July 2025 (ARC report
-# section 3). "61 or older at the start" is then everyone born before about
-# August 1964: roughly 62 or older during calendar 2026. ``exempt_age`` is
-# the age in the modeled year at which people stop paying.
+# section 3) and exempts people 61 or older at the start. Because the pinned
+# population file calibrates weights to CY 2024 Census PEP (1 July 2024) and
+# policyengine-us carries frame ages forward unchanged into 2026, 60+ (mid-2024
+# alignment) and 61+ (year-end 2024 strict <=1963 birth-year cutoff) bracket the
+# start cohort on the 2024-age frame, while 62+ and 63+ bracket it if frame ages
+# are read as 2026 ages (and 62+ matches constructed July 2026 households).
 ARC_START = "2025-07-30"
-ARC_EXEMPT_AGE_COHORT = 62
-ARC_EXEMPT_AGE_LITERAL = 61
+ARC_EXEMPT_AGE_2024_PEP = 60
+ARC_EXEMPT_AGE_2024_YEAREND = 61
+ARC_EXEMPT_AGE_2026_LOWER = 62
+ARC_EXEMPT_AGE_2026_UPPER = 63
 NOBODY_EXEMPT = 10_000
 
 
@@ -80,21 +93,37 @@ HR4289 = Levy(
     0.006,
     label="H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers",
 )
-ARC = Levy(
-    "arc",
+ARC_EXEMPT_60 = Levy(
+    "arc_exempt_60",
     0.0085,
     0.0085,
     0.017,
-    exempt_age=ARC_EXEMPT_AGE_COHORT,
-    label="ARC 1.70% (0.85% + 0.85%), exempt if older than 60 on 30 July 2025 (frame age 62+ in 2026)",
+    exempt_age=ARC_EXEMPT_AGE_2024_PEP,
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (2024 frame: mid-2024 PEP cohort)",
 )
-ARC_LITERAL_61 = Levy(
+ARC_EXEMPT_61 = Levy(
     "arc_exempt_61",
     0.0085,
     0.0085,
     0.017,
-    exempt_age=ARC_EXEMPT_AGE_LITERAL,
-    label="ARC 1.70%, exempt from frame age 61 in 2026 (sensitivity)",
+    exempt_age=ARC_EXEMPT_AGE_2024_YEAREND,
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 61+ (2024 frame: year-end 2024 upper bound)",
+)
+ARC_EXEMPT_62 = Levy(
+    "arc_exempt_62",
+    0.0085,
+    0.0085,
+    0.017,
+    exempt_age=ARC_EXEMPT_AGE_2026_LOWER,
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (2026-age lower bound)",
+)
+ARC_EXEMPT_63 = Levy(
+    "arc_exempt_63",
+    0.0085,
+    0.0085,
+    0.017,
+    exempt_age=ARC_EXEMPT_AGE_2026_UPPER,
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 63+ (2026-age upper bound)",
 )
 ARC_ALL_WORKERS = Levy(
     "arc_all_workers",
@@ -103,8 +132,20 @@ ARC_ALL_WORKERS = Levy(
     0.017,
     label="ARC 1.70% on every worker (illustrative only)",
 )
+# Alias for constructed July 2026 household cases (true 2026 ages).
+ARC = ARC_EXEMPT_62
 
-LEVIES = {levy.name: levy for levy in (HR4289, ARC, ARC_LITERAL_61, ARC_ALL_WORKERS)}
+LEVIES = {
+    levy.name: levy
+    for levy in (
+        HR4289,
+        ARC_EXEMPT_60,
+        ARC_EXEMPT_61,
+        ARC_EXEMPT_62,
+        ARC_EXEMPT_63,
+        ARC_ALL_WORKERS,
+    )
+}
 
 
 def parameter_reform(levy: Levy) -> Reform:

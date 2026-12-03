@@ -100,3 +100,8 @@ def test_untouched_households_pass_on_noise_and_fail_on_a_real_change():
     # A change in a household the levy touches isn't counted.
     touched_only = {**base, "tax:income_tax": np.array([4_000.0, 0.0, 900.0])}
     assert run_financing.untouched_households(touched_only, base, untouched, weights)["leaves_failing"] == []
+    # A $0.30 gap on a $50,000 leaf exceeds float32 spacing and must fail.
+    sub_ppm = {**base, "market:employment_income": np.array([50_000.30, 0.0, 10.0])}
+    assert run_financing.untouched_households(sub_ppm, base, untouched, weights)["leaves_failing"] == [
+        "market:employment_income"
+    ]

@@ -328,7 +328,14 @@ def screen(sim, case: Case) -> list[dict]:
             resource_threshold = resource_limit
             resource_gap = resource_limit - resources
             resources_tested = resources
-        equity = max(person.home_value - person.home_mortgage, 0) * person.home_share
+        # DSSM 20320.7.C treats spouses in Delaware as one owner by summing
+        # the marital unit's ownership shares against the home's equity.
+        ownership_share = (
+            sum(p.home_share for p in case.people)
+            if (case.state == "DE" and case.married)
+            else person.home_share
+        )
+        equity = max(person.home_value - person.home_mortgage, 0) * ownership_share
         exception = case.community_spouse and _spouse_in_home(case)
         rows.append(
             {

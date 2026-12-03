@@ -14,6 +14,8 @@ from wish_ltss.decompose import household_changes, leaf_values
 from wish_ltss.scenarios import (
     ARC,
     ARC_ALL_WORKERS,
+    ARC_EXEMPT_60,
+    ARC_EXEMPT_62,
     HR4289,
     MEDICARE_EMPLOYEE,
     MEDICARE_EMPLOYER,
@@ -72,8 +74,8 @@ def calc(sim, variable, period=YEAR):
 
 # PolicyEngine stores computed values as float32, which carries about seven
 # significant digits. Where a test compares values computed along different
-# paths (not the same formula twice), it allows that rounding: a millionth of
-# the value plus a cent.
+# paths (not the same formula twice), it allows up to ten parts per million
+# plus a cent.
 FLOAT32 = dict(rtol=1e-5, atol=1e-2)
 
 
@@ -121,31 +123,39 @@ def test_structural_reform_matches_parameter_reform_when_nobody_exempt(levy):
 
 
 def test_exempt_people_pay_nothing_and_keep_their_income():
-    sim = Simulation(situation=population_situation(), reform=structural_reform(ARC))
-    base = sim.baseline
-    age = calc(sim, "age")
-    exempt = age >= ARC.exempt_age
-    assert exempt.any() and (~exempt).any()
-    parts = surcharge(sim, ARC, YEAR)
-    for side in parts.values():
-        assert np.all(side[exempt] == 0)
-    wage_change = calc(sim, "employment_income") - calc(base, "employment_income")
-    assert np.all(wage_change[exempt] == 0)
-    for variable in ["employee_medicare_tax", "self_employment_tax"]:
-        change = calc(sim, variable) - calc(base, variable)
-        assert np.all(change[exempt] == 0), variable
-    earns = (calc(base, "payroll_tax_gross_wages") > 0) & ~exempt
-    assert np.all(wage_change[earns] < 0)
+    for levy in (ARC_EXEMPT_60, ARC_EXEMPT_62):
+        sim = Simulation(situation=population_situation(), reform=structural_reform(levy))
+        base = sim.baseline
+        age = calc(sim, "age")
+        exempt = age >= levy.exempt_age
+        assert exempt.any() and (~exempt).any()
+        parts = surcharge(sim, levy, YEAR)
+        for side in parts.values():
+            assert np.all(side[exempt] == 0)
+        wage_change = calc(sim, "employment_income") - calc(base, "employment_income")
+        assert np.all(wage_change[exempt] == 0)
+        for variable in ["employee_medicare_tax", "self_employment_tax"]:
+            change = calc(sim, variable) - calc(base, variable)
+            assert np.all(change[exempt] == 0), variable
+        earns = (calc(base, "payroll_tax_gross_wages") > 0) & ~exempt
+        assert np.all(wage_change[earns] < 0)
 
 
-def test_cutoff_falls_between_61_and_62():
-    assert ARC.exempt_age == 62
-    sim = Simulation(
-        situation=population_situation([("h", "TX", 61, 50_000, 0), ("h", "TX", 62, 50_000, 0)]),
-        reform=structural_reform(ARC),
+def test_cutoff_falls_at_stated_exempt_age():
+    assert ARC_EXEMPT_60.exempt_age == 60
+    assert ARC_EXEMPT_62.exempt_age == 62
+    sim60 = Simulation(
+        situation=population_situation([("h", "TX", 59, 50_000, 0), ("h", "TX", 60, 50_000, 0)]),
+        reform=structural_reform(ARC_EXEMPT_60),
     )
-    parts = surcharge(sim, ARC, YEAR)
-    assert parts["employee"][0] > 0 and parts["employee"][1] == 0
+    parts60 = surcharge(sim60, ARC_EXEMPT_60, YEAR)
+    assert parts60["employee"][0] > 0 and parts60["employee"][1] == 0
+    sim62 = Simulation(
+        situation=population_situation([("h", "TX", 61, 50_000, 0), ("h", "TX", 62, 50_000, 0)]),
+        reform=structural_reform(ARC_EXEMPT_62),
+    )
+    parts62 = surcharge(sim62, ARC_EXEMPT_62, YEAR)
+    assert parts62["employee"][0] > 0 and parts62["employee"][1] == 0
 
 
 EMPLOYER_TAXES = [
@@ -155,7 +165,7 @@ EMPLOYER_TAXES = [
 ]
 
 
-@pytest.mark.parametrize("levy", [HR4289, ARC], ids=lambda l: l.name)
+@pytest.mark.parametrize("levy", [HR4289, ARC_EXEMPT_60, ARC_EXEMPT_62], ids=lambda l: l.name)
 def test_employer_cost_stays_fixed(levy):
     """Wages plus federal employer taxes don't change for any worker."""
     reform = parameter_reform(levy) if not levy.has_exemption else structural_reform(levy)

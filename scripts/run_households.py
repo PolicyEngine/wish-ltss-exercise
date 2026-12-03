@@ -27,7 +27,7 @@ from wish_ltss.households import (
     screen,
     situation,
 )
-from wish_ltss.scenarios import ARC, HR4289, reform_for, surcharge
+from wish_ltss.scenarios import ARC_EXEMPT_62, HR4289, reform_for, surcharge
 
 YEAR = 2026
 
@@ -55,8 +55,9 @@ def main() -> int:
         screen_rows += rows
 
         # What the household pays under each scenario, with the employer
-        # half passed through to wages.
-        for levy in (HR4289, ARC):
+        # half passed through to wages. Constructed July 2026 households use
+        # 2026 ages, so ARC's 61+ at 30 July 2025 exempts 62+ in 2026.
+        for levy in (HR4289, ARC_EXEMPT_62):
             reformed = Simulation(situation=sit, reform=reform_for(levy))
             base = reformed.baseline
             parts = surcharge(reformed, levy, YEAR)

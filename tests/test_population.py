@@ -61,6 +61,11 @@ def test_pooled_conserves_household_assets_and_reaches_only_older_units(s):
     partner = pop.spouse(s)
     paired = partner >= 0
     np.testing.assert_allclose(pooled[paired], pooled[partner[paired]])
+    # Every older unit within a household gets the same total pooled share.
+    for hh in with_target:
+        units = np.unique(s.marital_unit[(s.household == hh) & unit_has_target[s.marital_unit]])
+        unit_totals = [pooled[s.marital_unit == u].sum() for u in units]
+        np.testing.assert_allclose(unit_totals, totals[hh] / len(units), rtol=1e-12, atol=1e-6)
 
 
 @given(structures())
@@ -72,11 +77,20 @@ def test_each_target_applies_exactly_once_across_the_two_passes(s):
     # Pass 1 has at most one applicant per marital unit, and so does pass 2.
     for chosen in (first, second):
         assert np.bincount(s.marital_unit[chosen]).max(initial=0) <= 1
+    # Where both spouses are targets, the lower person ID applies in pass 1.
+    partner = pop.spouse(s)
+    paired_targets = s.target & (partner >= 0)
+    both_targets = paired_targets & s.target[np.where(paired_targets, partner, 0)]
+    if np.any(both_targets):
+        idx = np.flatnonzero(both_targets)
+        lower = s.person_id[idx] < s.person_id[partner[idx]]
+        assert np.all(first[idx[lower]]) and np.all(second[idx[~lower]])
 
 
 @given(structures())
 def test_same_facility_takes_both_spouses_only_when_both_are_targets(s):
     together = pop.applicants(s, "same_facility")
+    assume(together.any())
     partner = pop.spouse(s)
     assert np.all(partner[together] >= 0)
     assert np.all(s.target[partner[together]])
@@ -213,7 +227,7 @@ def same_facility_couple(state, own, spouse_resources):
 # for one person, and up to past the spousal allowance for a couple. With
 # ``assume`` every counted example reaches its assertion.
 near_individual_limit = st.integers(0, 80).map(lambda k: 50.0 * k)  # $0 to $4,000
-couple_totals = st.integers(0, 160).map(lambda k: 500.0 * k)  # $0 to $80,000
+couple_totals = st.integers(0, 24).map(lambda k: 2_500.0 * k)  # $0 to $60,000 (spanning passing & failing CSRA floor band)
 states = st.sampled_from(pop.STATES)
 
 
@@ -247,11 +261,35 @@ def test_a_couples_pass_never_gets_harder_as_resources_fall(state, high, fractio
     assert community_couple(state, low * share / 100, low * (100 - share) / 100)["passes"][0]
 
 
+@settings(max_examples=12)
+@given(states, near_individual_limit, st.floats(0, 1), st.integers(0, 100))
+def test_same_facility_pass_never_gets_harder_as_resources_fall(state, high, fraction, share):
+    """Lower resources never turn a same-facility pass into a fail."""
+    res = same_facility_couple(state, high * share / 100, high * (100 - share) / 100)["passes"]
+    assume(res.all())
+    low = high * fraction
+    assert same_facility_couple(state, low * share / 100, low * (100 - share) / 100)["passes"].all()
+
+
 @pytest.mark.parametrize("state", pop.STATES)
 def test_the_screens_limits_order_as_expected(state):
     """Anchors the properties rest on: each conditional above holds for many of its draws."""
     assert single(state, 0)["resource"][0]
     assert single(state, 1_500)["passes"][0]
     assert not single(state, 1e6)["resource"][0]
+    # A couple above the $2,000 individual limit still passes with CSRA.
+    assert not single(state, 20_000)["resource"][0]
     assert community_couple(state, 10_000, 10_000)["passes"][0]
-    assert not community_couple(state, 75_000, 75_000)["passes"][0]
+    # Past the $162,660 CSRA cap + $2,000 ($164,660) fails even with max allowance.
+    assert not community_couple(state, 100_000, 100_000)["resource"][0]
+
+
+def test_gap_disagreements_catches_nonfinite_and_exact_ties():
+    pathway = np.array(["SPECIAL_INCOME", "SPECIAL_INCOME", "SPECIAL_INCOME", "UNMODELED"])
+    inc_gap = np.array([0.0, np.nan, 100.0, np.nan])
+    inc_elig = np.array([False, True, True, False])
+    res_gap = np.array([100.0, 100.0, -50.0, 100.0])
+    res_elig = np.array([True, True, True, False])
+    # First row: gap==0 but eligible==False; second row: NaN; third row: res_gap=-50 but eligible=True; fourth: UNMODELED ignored.
+    got = pop.gap_disagreements(pathway, inc_gap, inc_elig, res_gap, res_elig)
+    assert got == {"income": 2, "resource": 1}

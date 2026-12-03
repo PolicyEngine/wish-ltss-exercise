@@ -10,7 +10,10 @@
       }
     },
     "1_hand_checks_match": {
+      "cases": 30,
+      "cells_complete": true,
       "checks": 60,
+      "finished_utc": "2026-12-03T15:12:42Z",
       "mismatches_by_field": {
         "is_medicaid_ltss_financial_threshold_eligible": 0,
         "is_medicaid_ltss_income_eligible": 0,
@@ -18,62 +21,90 @@
         "medicaid_ltss_financial_pathway": 0,
         "medicaid_ltss_home_equity_eligible": 0
       },
-      "passes": true
+      "passes": true,
+      "unit_size_mismatches": 0
     },
     "2_property_tests_pass": {
       "errors": 0,
+      "failed_or_skipped_cases": [],
       "failures": 0,
+      "missing_required_tests": [],
+      "named_testcases": 77,
       "passes": true,
       "skipped": 0,
-      "tests": 62
+      "tests": 77,
+      "timestamp_utc": "2026-12-03T10:08:45.118157-05:00"
     },
     "3_unmodeled_under_1pct": {
       "by_ownership_and_state": {
         "carrier:DE": {
+          "explained": true,
           "records": 558,
           "share": 0.0,
-          "under_50": false
+          "under_50": false,
+          "unmodeled_records": 0
         },
         "carrier:TX": {
+          "explained": true,
           "records": 636,
           "share": 0.0,
-          "under_50": false
+          "under_50": false,
+          "unmodeled_records": 0
         },
         "carrier:WA": {
+          "explained": true,
           "records": 543,
           "share": 0.0,
-          "under_50": false
+          "under_50": false,
+          "unmodeled_records": 0
         },
         "pooled:DE": {
+          "explained": true,
           "records": 558,
           "share": 0.0,
-          "under_50": false
+          "under_50": false,
+          "unmodeled_records": 0
         },
         "pooled:TX": {
+          "explained": true,
           "records": 636,
           "share": 0.0,
-          "under_50": false
+          "under_50": false,
+          "unmodeled_records": 0
         },
         "pooled:WA": {
+          "explained": true,
           "records": 543,
           "share": 0.0,
-          "under_50": false
+          "under_50": false,
+          "unmodeled_records": 0
         }
       },
       "passes": true
     },
     "4_income_default_plausible": {
       "income_default_weighted_median_monthly": 2554.86,
+      "income_default_weighted_median_monthly_raw": 2554.8551432291665,
       "income_default_weighted_share_zero": 0.1131,
+      "income_default_weighted_share_zero_raw": 0.11310166829276097,
       "passes": true
     },
     "5_done_by_16_december": {
-      "finished_utc": "2026-12-02T04:40:27Z",
+      "all_timestamps": [
+        "2026-12-03T15:11:19Z",
+        "2026-12-03T15:11:35Z",
+        "2026-12-03T15:12:42Z",
+        "2026-12-03T10:08:45.118157-05:00"
+      ],
+      "finished_utc": "2026-12-03T15:12:42Z",
       "passes": true
     }
   },
   "close_enough": {
-    "cells_under_50_records": [],
+    "cells_under_50_records": [
+      "same_facility:carrier:self_care_pooled",
+      "same_facility:pooled:self_care_pooled"
+    ],
     "ownership": {
       "gaps": {
         "DE": {
@@ -104,6 +135,7 @@
     "reported": true,
     "runs_where_a_gap_contradicts_the_screen": {}
   },
+  "monotonicity_exceptions_excluded": 0,
   "population_figures_may_be_cited": false,
   "rule": "docs/piece-b-validation-rule.md",
   "validated": true,
@@ -113,43 +145,49 @@
       "moves_across_cost_range": {
         "cost_12000": 0.0494709616202571,
         "cost_6000": -0.052564733879762016
-      }
+      },
+      "span_across_cost_range": 0.10203569550001912
     },
     "carrier:income": {
       "conditional_on_cost_of_care": true,
       "moves_across_cost_range": {
         "cost_12000": 0.06197914454243891,
         "cost_6000": -0.09636007834175309
-      }
+      },
+      "span_across_cost_range": 0.158339222884192
     },
     "carrier:resource": {
       "conditional_on_cost_of_care": false,
       "moves_across_cost_range": {
         "cost_12000": 0.0,
         "cost_6000": 0.0
-      }
+      },
+      "span_across_cost_range": 0.0
     },
     "pooled:both": {
       "conditional_on_cost_of_care": true,
       "moves_across_cost_range": {
         "cost_12000": 0.04947094673560837,
         "cost_6000": -0.052564732343386766
-      }
+      },
+      "span_across_cost_range": 0.10203567907899513
     },
     "pooled:income": {
       "conditional_on_cost_of_care": true,
       "moves_across_cost_range": {
         "cost_12000": 0.06197914454243891,
         "cost_6000": -0.09636007834175309
-      }
+      },
+      "span_across_cost_range": 0.158339222884192
     },
     "pooled:resource": {
       "conditional_on_cost_of_care": false,
       "moves_across_cost_range": {
         "cost_12000": 0.0,
         "cost_6000": 0.0
-      }
+      },
+      "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-02T04:40:58Z"
+  "written_utc": "2026-12-03T15:12:43Z"
 }

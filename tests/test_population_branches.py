@@ -32,20 +32,22 @@ screen = load("run_population_screen")
 hand = load("hand_check")
 Y = pop.YEAR
 
-# person: (id, household, marital unit id, age, bank assets, Social Security a year)
+# person: (id, household, marital unit id, age, bank assets, Social Security a year, taxable interest a year)
 PEOPLE = {
-    "a": (101, "tx", 9, 70, 3_000, 18_000),
-    "b": (102, "tx", 9, 72, 1_000, 12_000),
-    "c": (201, "de", 3, 80, 1_500, 30_000),
-    "d": (202, "de", 7, 40, 20_000, 0),
-    "e": (301, "wa", 5, 68, 50_000, 40_000),
-    "f": (302, "wa", 5, 60, 0, 0),
-    "g": (401, "ca", 1, 70, 2_000, 20_000),
-    "h": (501, "tx2", 2, 85, 500, 60_000),  # income above Texas's special income limit
-    "i": (601, "wa2", 4, 75, 1_000, 20_000),  # a Washington couple, both targets
-    "j": (602, "wa2", 4, 77, 1_500, 15_000),
-    "k": (701, "de2", 6, 66, 2_500, 24_000),  # a Delaware couple, both targets
-    "l": (702, "de2", 6, 90, 500, 9_000),
+    "a": (101, "tx", 9, 70, 3_000, 18_000, 0),
+    "b": (102, "tx", 9, 72, 1_000, 12_000, 0),
+    "c": (201, "de", 3, 80, 1_500, 30_000, 600),  # nonzero interest_income path
+    "d": (202, "de", 7, 40, 20_000, 0, 0),  # non-target adult child whose assets pool to c
+    "e": (301, "wa", 5, 68, 50_000, 40_000, 0),  # > 300% SSI -> WA medically needy
+    "f": (302, "wa", 5, 60, 0, 0, 0),
+    "g": (401, "ca", 1, 70, 2_000, 20_000, 0),  # non-target state
+    "h": (501, "tx2", 2, 85, 500, 60_000, 0),  # income above Texas's special income limit
+    "i": (601, "wa2", 4, 75, 1_000, 20_000, 0),  # a Washington couple, both targets
+    "j": (602, "wa2", 4, 77, 1_500, 15_000, 0),
+    "k": (701, "de2", 6, 66, 2_500, 24_000, 0),  # a Delaware couple, both targets
+    "l": (702, "de2", 6, 90, 500, 9_000, 0),
+    "m": (801, "tx3", 8, 74, 2_500, 18_000, 0),  # TX couple failing couple resource limit -> unit 1 fallback
+    "n": (802, "tx3", 8, 76, 1_000, 12_000, 0),
 }
 HOUSEHOLDS = {
     "tx": (14, "TX"),
@@ -55,8 +57,9 @@ HOUSEHOLDS = {
     "tx2": (15, "TX"),
     "wa2": (16, "WA"),
     "de2": (17, "DE"),
+    "tx3": (18, "TX"),
 }
-TARGETS = [True, True, True, False, True, False, False, True, True, True, True, True]
+TARGETS = [True, True, True, False, True, False, False, True, True, True, True, True, True, True]
 
 
 def population_situation():
@@ -68,8 +71,9 @@ def population_situation():
             "age": {Y: age},
             "bank_account_assets": {Y: bank},
             "social_security_retirement": {Y: ss},
+            "taxable_interest_income": {Y: interest},
         }
-        for name, (pid, h, unit, age, bank, ss) in PEOPLE.items()
+        for name, (pid, h, unit, age, bank, ss, interest) in PEOPLE.items()
     }
     units = {}
     for name, (_, _, unit, *_rest) in PEOPLE.items():
@@ -148,30 +152,54 @@ def assert_gaps_agree(out, gap):
 
 @pytest.mark.parametrize("ownership", pop.OWNERSHIP)
 @pytest.mark.parametrize("pass_number", [1, 2])
-def test_branch_answers_equal_one_case_runs(sim, ownership, pass_number):
+@pytest.mark.parametrize("wa_variant", ["headline", "cost_6000", "expenses_1000"])
+def test_branch_answers_equal_one_case_runs(sim, ownership, pass_number, wa_variant):
     s, _ = screen.structure(sim)
     values = model_values(sim, s)
     limits = screen.resource_limits(sim)
     resources = pop.assign_resources(s, ownership)
     applicant, _, out, gap = screen.screen_run(
-        sim, s, resources, "alone", pass_number, "headline", limits, f"test_{ownership}_{pass_number}"
+        sim, s, resources, "alone", pass_number, wa_variant, limits, f"test_{ownership}_{pass_number}_{wa_variant}"
     )
     assert_gaps_agree(out, gap)
     partner = pop.spouse(s)
     seen = set()
+    by_pid = {}
     for k, i in enumerate(np.flatnonzero(applicant)):
         spouse = int(partner[i]) if partner[i] >= 0 else None
         members = [i] + ([spouse] if spouse is not None else [])
-        case = Simulation(
-            situation=hand.case_situation(
-                str(s.state[i]), i, spouse, values, {j: resources[j] for j in members}
-            )
+        sit = hand.case_situation(
+            str(s.state[i]), i, spouse, values, {j: resources[j] for j in members}
         )
+        cost, expenses = pop.WA_VARIANTS[wa_variant]
+        sit["people"][f"p{i}"]["medicaid_ltss_cost_of_care"] = {
+            pop.MONTH: cost if s.state[i] == "WA" else 0.0
+        }
+        sit["people"][f"p{i}"]["medicaid_ltss_medically_needy_expenses"] = {
+            pop.MONTH: expenses if s.state[i] == "WA" else 0.0
+        }
+        case = Simulation(situation=sit)
         assert_same(answers(case, 0), out, k, i)
         seen.add((out["medicaid_ltss_financial_pathway"][k], bool(out[hand.COMPARED[1]][k])))
-    if pass_number == 1:  # the cases cover an income failure and both pathways
+        by_pid[int(s.person_id[i])] = {
+            "income": bool(out[hand.COMPARED[1]][k]),
+            "resource": bool(out[hand.COMPARED[2]][k]),
+            "both": bool(out[hand.COMPARED[4]][k]),
+            "pathway": str(out[hand.COMPARED[0]][k]),
+        }
+    if pass_number == 1 and wa_variant == "headline":
         assert ("SPECIAL_INCOME", False) in seen
         assert any(pathway == "INSTITUTIONAL_MEDICALLY_NEEDY" for pathway, _ in seen)
+        # Independent expectations:
+        # pid 201 (DE, $30,000+$600=$2,550/mo > $2,485 limit; $1,500 carrier vs $10,750 pooled):
+        # carrier passes resource only; pooled fails both income and resource (> $2,000).
+        assert not by_pid[201]["income"]
+        assert by_pid[201]["resource"] == (ownership == "carrier")
+        # pid 301 (WA, $40k/12 = $3,333.33 -> INSTITUTIONAL_MEDICALLY_NEEDY, $50k < WA $74,529 threshold).
+        assert by_pid[301]["pathway"] == "INSTITUTIONAL_MEDICALLY_NEEDY"
+        assert by_pid[301]["both"]
+        # pid 501 (TX, $5,000/mo > $2,982 -> fails income).
+        assert not by_pid[501]["income"] and by_pid[501]["resource"]
 
 
 def same_facility_situation(state, i, j, values, resources):
@@ -208,12 +236,15 @@ def test_same_facility_branch_answers_equal_one_case_runs(sim, ownership):
     assert not community.any()
     assert_gaps_agree(out, gap)
     index = np.flatnonzero(applicant)
-    assert sorted(s.state[index].tolist()) == ["DE", "DE", "TX", "TX", "WA", "WA"]
+    assert sorted(s.state[index].tolist()) == ["DE", "DE", "TX", "TX", "TX", "TX", "WA", "WA"]
     size = out["medicaid_ltss_assistance_unit_size"]
     state = s.state[index]
+    pids = s.person_id[index]
     assert np.all(size[state == "WA"] == 1)  # two individual budgets
     assert np.all(size[state == "DE"] == 2)  # a couple unit for the first six months
-    assert np.all(np.isin(size[state == "TX"], [1, 2]))  # 2, or 1 each if the couple fails (G-6120)
+    # TX couple tx3 (pids 801/802, combined $3,500 > $3,000) must fall back to unit 1 (G-6120).
+    assert np.all(size[(pids == 801) | (pids == 802)] == 1)
+    assert np.all(np.isin(size[state == "TX"], [1, 2]))
     partner = pop.spouse(s)
     for k, i in enumerate(index):
         j = int(partner[i])

@@ -9,8 +9,9 @@
       "negative_amounts": 0
     }
   },
+  "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
-  "finished_utc": "2026-12-02T04:40:27Z",
+  "finished_utc": "2026-12-03T15:11:35Z",
   "gap_disagreements": {
     "alone:carrier:cost_12000": {
       "income": 0,
@@ -49,7 +50,9 @@
     "counts_match_rule": true,
     "income_check_passes": true,
     "income_default_weighted_median_monthly": 2554.86,
+    "income_default_weighted_median_monthly_raw": 2554.855224609375,
     "income_default_weighted_share_zero": 0.1131,
+    "income_default_weighted_share_zero_raw": 0.11310166829276097,
     "self_care_records_pooled": 93,
     "target_records_by_state": {
       "DE": 558,
@@ -57,7 +60,7 @@
       "WA": 543
     }
   },
-  "memory_peak_gb": 4.98,
+  "memory_peak_gb": 4.82,
   "month": "2026-07",
   "pass": 2,
   "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
@@ -76,7 +79,7 @@
     "alone:pooled:cost_12000",
     "alone:pooled:expenses_1000"
   ],
-  "seconds": 35,
+  "seconds": 14,
   "versions": {
     "policyengine-core": "3.38.0",
     "policyengine-us": "2.154.3"

@@ -4,52 +4,52 @@ policyengine-us 2.154.3 (commit `fa8c98f4`), policyengine-core 3.38.0, dataset `
 
 ## National totals, 2026
 
-Household net income terms are signed as they move net income: a negative number lowers it. Net burden is the fall in household net income. The employer surcharge reaches households through wages, so it appears in the wages line, not as its own term.
+Household net income terms are signed as they move net income: a negative number lowers it. Net burden is the fall in household net income. The employer surcharge reaches households through wages, so it appears in the wages line, not as its own term. "Workers" counts people with positive baseline `payroll_tax_gross_wages` or `taxable_self_employment_income`. H.R. 4289 is modeled as an approximation over PolicyEngine's frame wages and self-employment income (without separating grandfathered public employment under §3121(u)(2)(C) or railroad compensation under §§3201–3221), distinct from H.R. 2082's §4(b) Treasury appropriations. ARC's 0.85%/0.85% split and self-employment net-earnings treatment are modeling assumptions.
 
-|  | H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers | ARC 1.70% (0.85% + 0.85%), exempt if older than 60 on 30 July 2025 (frame age 62+ in 2026) | ARC 1.70%, exempt from frame age 61 in 2026 (sensitivity) | ARC 1.70% on every worker (illustrative only) |
-|---|---:|---:|---:|---:|
-| Rates (employee / employer / self-employment) | 0.30% / 0.30% / 0.60% | 0.85% / 0.85% / 1.70% | 0.85% / 0.85% / 1.70% | 0.85% / 0.85% / 1.70% |
-| Exempt from age | nobody | 62 | 61 | nobody |
-| **Surcharge, $B** |  |  |  |  |
-|   Employee | 35.11 | 85.18 | 82.58 | 98.98 |
-|   Employer | 35.11 | 85.18 | 82.58 | 98.98 |
-|   Self-employment | 5.59 | 11.65 | 11.43 | 15.75 |
-|   Total | 75.82 | 182.00 | 176.59 | 213.70 |
-| **Household net income, change, $B** | -61.09 | -147.07 | -142.74 | -172.49 |
-|   Wages (pass-through) | -33.21 | -80.44 | -77.95 | -93.61 |
-|   Employee surcharge | -35.11 | -85.18 | -82.58 | -98.98 |
-|   Self-employment surcharge | -5.59 | -11.65 | -11.43 | -15.75 |
-|   Existing payroll taxes | 2.45 | 5.92 | 5.77 | 6.92 |
-|   Federal income tax | 7.98 | 18.63 | 17.96 | 22.48 |
-|   Premium tax credit | 0.39 | 0.66 | 0.66 | 0.67 |
-|   State and local income tax | 1.67 | 4.00 | 3.86 | 4.72 |
-|   Other market income | 0.00 | 0.00 | 0.00 | 0.00 |
-|   Benefits | 0.32 | 0.99 | 0.97 | 1.05 |
-|   Health costs | 0.00 | 0.00 | 0.00 | 0.00 |
-|   Unexplained | 0.00 | 0.00 | 0.00 | 0.00 |
-| Workers, millions | 189.7 | 189.7 | 189.7 | 189.7 |
-| Liable workers, millions | 189.7 | 162.5 | 159.1 | 189.7 |
-| Surcharge per worker, $ | 400 | 959 | 931 | 1,126 |
-| Net burden per worker, $ | 322 | 775 | 752 | 909 |
-| Surcharge per liable worker, $ | 400 | 1,120 | 1,110 | 1,126 |
+|  | H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers | ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (2024 frame: mid-2024 PEP cohort) | ARC 1.70% (0.85% + 0.85%), exempt frame age 61+ (2024 frame: year-end 2024 upper bound) | ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (2026-age lower bound) | ARC 1.70% (0.85% + 0.85%), exempt frame age 63+ (2026-age upper bound) | ARC 1.70% on every worker (illustrative only) |
+|---|---:|---:|---:|---:|---:|---:|
+| Rates (employee / employer / self-employment) | 0.30% / 0.30% / 0.60% | 0.85% / 0.85% / 1.70% | 0.85% / 0.85% / 1.70% | 0.85% / 0.85% / 1.70% | 0.85% / 0.85% / 1.70% | 0.85% / 0.85% / 1.70% |
+| Exempt from frame age | nobody | 60 | 61 | 62 | 63 | nobody |
+| **Surcharge, $B** |  |  |  |  |  |  |
+|   Employee | 35.11 | 80.33 | 82.58 | 85.18 | 86.82 | 98.98 |
+|   Employer | 35.11 | 80.33 | 82.58 | 85.18 | 86.82 | 98.98 |
+|   Self-employment | 5.59 | 10.98 | 11.43 | 11.65 | 12.20 | 15.75 |
+|   Total | 75.82 | 171.64 | 176.59 | 182.00 | 185.83 | 213.70 |
+| **Household net income, change, $B** | -61.09 | -138.73 | -142.74 | -147.07 | -150.18 | -172.49 |
+|   Wages (pass-through) | -33.21 | -75.83 | -77.95 | -80.44 | -81.99 | -93.61 |
+|   Employee surcharge | -35.11 | -80.33 | -82.58 | -85.18 | -86.82 | -98.98 |
+|   Self-employment surcharge | -5.59 | -10.98 | -11.43 | -11.65 | -12.20 | -15.75 |
+|   Existing payroll taxes | 2.45 | 5.61 | 5.77 | 5.92 | 6.05 | 6.92 |
+|   Federal income tax | 7.98 | 17.45 | 17.96 | 18.63 | 19.06 | 22.48 |
+|   Premium tax credit (PTC) | 0.39 | 0.65 | 0.66 | 0.66 | 0.66 | 0.67 |
+|   State and local income tax | 1.67 | 3.74 | 3.86 | 4.00 | 4.06 | 4.72 |
+|   Other market income | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+|   Benefits | 0.32 | 0.95 | 0.97 | 0.99 | 1.00 | 1.05 |
+|   Health costs | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+|   Unexplained | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| Workers, millions | 189.7 | 189.7 | 189.7 | 189.7 | 189.7 | 189.7 |
+| Liable workers, millions | 189.7 | 154.8 | 159.1 | 162.5 | 165.4 | 189.7 |
+| Surcharge per worker, $ | 400 | 905 | 931 | 959 | 979 | 1,126 |
+| Net burden per worker, $ | 322 | 731 | 752 | 775 | 791 | 909 |
+| Surcharge per liable worker, $ | 400 | 1,109 | 1,110 | 1,120 | 1,123 | 1,126 |
 
 ## By baseline household income decile
 
 Households are ranked by baseline (current-law) income in every scenario, so the deciles hold the same households throughout.
 
-| Baseline income decile | hr4289: surcharge / worker $ | hr4289: net burden / worker $ | arc: surcharge / worker $ | arc: net burden / worker $ | arc_exempt_61: surcharge / worker $ | arc_exempt_61: net burden / worker $ | arc_all_workers: surcharge / worker $ | arc_all_workers: net burden / worker $ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| negative income | 412 | 375 | 788 | 716 | 788 | 716 | 1,161 | 1,058 |
-| 1 | 100 | 86 | 243 | 207 | 235 | 200 | 283 | 240 |
-| 2 | 169 | 140 | 431 | 344 | 424 | 338 | 478 | 384 |
-| 3 | 195 | 161 | 485 | 396 | 474 | 387 | 550 | 452 |
-| 4 | 239 | 199 | 608 | 502 | 596 | 493 | 674 | 558 |
-| 5 | 263 | 218 | 654 | 545 | 638 | 532 | 741 | 619 |
-| 6 | 309 | 256 | 782 | 637 | 765 | 623 | 871 | 711 |
-| 7 | 383 | 299 | 949 | 769 | 930 | 753 | 1,080 | 876 |
-| 8 | 418 | 340 | 1,020 | 832 | 994 | 811 | 1,177 | 959 |
-| 9 | 527 | 429 | 1,322 | 1,076 | 1,297 | 1,056 | 1,486 | 1,208 |
-| 10 | 1,165 | 913 | 2,576 | 2,025 | 2,451 | 1,928 | 3,284 | 2,574 |
+| Baseline income decile | hr4289: surcharge / worker $ | hr4289: net burden / worker $ | arc_exempt_60: surcharge / worker $ | arc_exempt_60: net burden / worker $ | arc_exempt_61: surcharge / worker $ | arc_exempt_61: net burden / worker $ | arc_exempt_62: surcharge / worker $ | arc_exempt_62: net burden / worker $ | arc_exempt_63: surcharge / worker $ | arc_exempt_63: net burden / worker $ | arc_all_workers: surcharge / worker $ | arc_all_workers: net burden / worker $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| negative income | 412 | 375 | 773 | 704 | 788 | 716 | 788 | 716 | 809 | 734 | 1,161 | 1,058 |
+| 1 | 100 | 86 | 224 | 192 | 235 | 200 | 243 | 207 | 248 | 211 | 283 | 240 |
+| 2 | 169 | 140 | 417 | 333 | 424 | 338 | 431 | 344 | 437 | 349 | 478 | 384 |
+| 3 | 195 | 161 | 463 | 378 | 474 | 387 | 485 | 396 | 493 | 403 | 550 | 452 |
+| 4 | 239 | 199 | 573 | 473 | 596 | 493 | 608 | 502 | 615 | 509 | 674 | 558 |
+| 5 | 263 | 218 | 622 | 519 | 638 | 532 | 654 | 545 | 664 | 554 | 741 | 619 |
+| 6 | 309 | 256 | 745 | 606 | 765 | 623 | 782 | 637 | 799 | 652 | 871 | 711 |
+| 7 | 383 | 299 | 909 | 736 | 930 | 753 | 949 | 769 | 964 | 781 | 1,080 | 876 |
+| 8 | 418 | 340 | 958 | 781 | 994 | 811 | 1,020 | 832 | 1,049 | 855 | 1,177 | 959 |
+| 9 | 527 | 429 | 1,260 | 1,025 | 1,297 | 1,056 | 1,322 | 1,076 | 1,350 | 1,099 | 1,486 | 1,208 |
+| 10 | 1,165 | 913 | 2,387 | 1,878 | 2,451 | 1,928 | 2,576 | 2,025 | 2,638 | 2,074 | 3,284 | 2,574 |
 
 
 ### H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers: offsets
@@ -69,7 +69,24 @@ Households are ranked by baseline (current-law) income in every scenario, so the
 | 10 | 11.3 | 24.58 | -10.88 | -11.20 | -2.17 | 0.53 | 3.81 | 0.00 | 0.66 | 0.00 | 0.00 | 19.26 | 1,165 | 913 | 1,706 |
 
 
-### ARC 1.70% (0.85% + 0.85%), exempt if older than 60 on 30 July 2025 (frame age 62+ in 2026): offsets
+### ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (2024 frame: mid-2024 PEP cohort): offsets
+
+| Baseline income decile | Households (m) | Surcharge $B | Wages $B | Employee surcharge $B | Self-emp. surcharge $B | Existing payroll $B | Federal income tax $B | PTC $B | State/local $B | Benefits $B | Other $B | Net burden $B | Surcharge / worker $ | Net burden / worker $ | Net burden / household $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| negative income | 0.3 | 0.25 | -0.10 | -0.11 | -0.04 | 0.01 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.23 | 773 | 704 | 745 |
+| 1 | 17.0 | 3.76 | -1.55 | -1.67 | -0.42 | 0.16 | 0.05 | 0.00 | 0.06 | 0.16 | 0.00 | 3.21 | 224 | 192 | 189 |
+| 2 | 13.8 | 6.40 | -2.74 | -2.95 | -0.49 | 0.26 | 0.34 | 0.01 | 0.12 | 0.36 | 0.00 | 5.10 | 417 | 333 | 369 |
+| 3 | 12.6 | 7.02 | -3.00 | -3.23 | -0.56 | 0.28 | 0.46 | 0.03 | 0.12 | 0.16 | -0.00 | 5.73 | 463 | 378 | 453 |
+| 4 | 12.7 | 10.50 | -4.57 | -4.92 | -0.65 | 0.41 | 0.70 | 0.07 | 0.17 | 0.12 | 0.00 | 8.67 | 573 | 473 | 681 |
+| 5 | 12.2 | 11.83 | -5.16 | -5.56 | -0.72 | 0.47 | 0.75 | 0.04 | 0.22 | 0.10 | -0.00 | 9.86 | 622 | 519 | 807 |
+| 6 | 11.9 | 15.17 | -6.65 | -7.16 | -0.85 | 0.59 | 1.10 | 0.30 | 0.29 | 0.03 | -0.00 | 12.34 | 745 | 606 | 1,036 |
+| 7 | 11.2 | 18.18 | -8.04 | -8.64 | -0.91 | 0.70 | 1.61 | 0.15 | 0.38 | 0.01 | -0.00 | 14.73 | 909 | 736 | 1,309 |
+| 8 | 10.8 | 20.47 | -9.11 | -9.75 | -0.97 | 0.75 | 1.91 | 0.03 | 0.44 | 0.01 | 0.00 | 16.69 | 958 | 781 | 1,550 |
+| 9 | 10.6 | 27.71 | -12.50 | -13.21 | -1.28 | 0.89 | 2.90 | 0.01 | 0.64 | 0.00 | -0.00 | 22.55 | 1,260 | 1,025 | 2,122 |
+| 10 | 11.3 | 50.36 | -22.42 | -23.14 | -4.07 | 1.09 | 7.62 | 0.01 | 1.30 | 0.00 | 0.00 | 39.62 | 2,387 | 1,878 | 3,510 |
+
+
+### ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (2026-age lower bound): offsets
 
 | Baseline income decile | Households (m) | Surcharge $B | Wages $B | Employee surcharge $B | Self-emp. surcharge $B | Existing payroll $B | Federal income tax $B | PTC $B | State/local $B | Benefits $B | Other $B | Net burden $B | Surcharge / worker $ | Net burden / worker $ | Net burden / household $ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -88,16 +105,16 @@ Households are ranked by baseline (current-law) income in every scenario, so the
 
 ## By the household head's age
 
-| Head's age | hr4289: surcharge / worker $ | hr4289: net burden / worker $ | arc: surcharge / worker $ | arc: net burden / worker $ | arc_exempt_61: surcharge / worker $ | arc_exempt_61: net burden / worker $ | arc_all_workers: surcharge / worker $ | arc_all_workers: net burden / worker $ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| under 25 | 225 | 186 | 623 | 516 | 621 | 514 | 635 | 526 |
-| 25-34 | 361 | 294 | 1,000 | 809 | 998 | 807 | 1,019 | 824 |
-| 35-44 | 424 | 337 | 1,187 | 946 | 1,174 | 937 | 1,196 | 954 |
-| 45-54 | 440 | 355 | 1,231 | 994 | 1,228 | 991 | 1,241 | 1,002 |
-| 55-60 | 435 | 353 | 1,156 | 946 | 1,125 | 920 | 1,225 | 1,001 |
-| 61 | 467 | 376 | 1,239 | 997 | 318 | 264 | 1,315 | 1,060 |
-| 62-64 | 477 | 385 | 323 | 264 | 290 | 237 | 1,345 | 1,084 |
-| 65+ | 338 | 272 | 262 | 217 | 255 | 211 | 952 | 768 |
+| Head's age | hr4289: surcharge / worker $ | hr4289: net burden / worker $ | arc_exempt_60: surcharge / worker $ | arc_exempt_60: net burden / worker $ | arc_exempt_61: surcharge / worker $ | arc_exempt_61: net burden / worker $ | arc_exempt_62: surcharge / worker $ | arc_exempt_62: net burden / worker $ | arc_exempt_63: surcharge / worker $ | arc_exempt_63: net burden / worker $ | arc_all_workers: surcharge / worker $ | arc_all_workers: net burden / worker $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 25 | 225 | 186 | 615 | 509 | 621 | 514 | 623 | 516 | 626 | 518 | 635 | 526 |
+| 25-34 | 361 | 294 | 994 | 804 | 998 | 807 | 1,000 | 809 | 1,005 | 813 | 1,019 | 824 |
+| 35-44 | 424 | 337 | 1,171 | 934 | 1,174 | 937 | 1,187 | 946 | 1,187 | 947 | 1,196 | 954 |
+| 45-54 | 440 | 355 | 1,217 | 982 | 1,228 | 991 | 1,231 | 994 | 1,235 | 996 | 1,241 | 1,002 |
+| 55-60 | 435 | 353 | 983 | 805 | 1,125 | 920 | 1,156 | 946 | 1,170 | 957 | 1,225 | 1,001 |
+| 61 | 467 | 376 | 304 | 252 | 318 | 264 | 1,239 | 997 | 1,253 | 1,009 | 1,315 | 1,060 |
+| 62-64 | 477 | 385 | 248 | 205 | 290 | 237 | 323 | 264 | 621 | 506 | 1,345 | 1,084 |
+| 65+ | 338 | 272 | 245 | 203 | 255 | 211 | 262 | 217 | 274 | 227 | 952 | 768 |
 
 
 ### H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers: offsets
@@ -114,7 +131,21 @@ Households are ranked by baseline (current-law) income in every scenario, so the
 | 65+ | 33.4 | 9.17 | -3.80 | -4.00 | -1.16 | 0.31 | 1.02 | 0.01 | 0.21 | 0.02 | 0.00 | 7.40 | 338 | 272 | 222 |
 
 
-### ARC 1.70% (0.85% + 0.85%), exempt if older than 60 on 30 July 2025 (frame age 62+ in 2026): offsets
+### ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (2024 frame: mid-2024 PEP cohort): offsets
+
+| Head's age | Households (m) | Surcharge $B | Wages $B | Employee surcharge $B | Self-emp. surcharge $B | Existing payroll $B | Federal income tax $B | PTC $B | State/local $B | Benefits $B | Other $B | Net burden $B | Surcharge / worker $ | Net burden / worker $ | Net burden / household $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 25 | 4.7 | 5.49 | -2.42 | -2.59 | -0.30 | 0.20 | 0.40 | 0.01 | 0.10 | 0.06 | 0.00 | 4.54 | 615 | 509 | 960 |
+| 25-34 | 20.3 | 33.79 | -15.01 | -15.99 | -1.80 | 1.17 | 3.12 | 0.17 | 0.71 | 0.33 | 0.00 | 27.32 | 994 | 804 | 1,343 |
+| 35-44 | 23.5 | 47.02 | -20.75 | -21.97 | -3.07 | 1.55 | 4.80 | 0.50 | 1.05 | 0.38 | -0.00 | 37.51 | 1,171 | 934 | 1,599 |
+| 45-54 | 21.0 | 51.32 | -22.64 | -23.90 | -3.53 | 1.59 | 5.66 | 0.11 | 1.20 | 0.10 | 0.00 | 41.41 | 1,217 | 982 | 1,974 |
+| 55-60 | 13.1 | 23.92 | -10.58 | -11.15 | -1.62 | 0.73 | 2.65 | -0.15 | 0.48 | 0.04 | 0.00 | 19.59 | 983 | 805 | 1,495 |
+| 61 | 2.3 | 1.13 | -0.47 | -0.50 | -0.14 | 0.04 | 0.10 | 0.00 | 0.02 | 0.00 | 0.00 | 0.94 | 304 | 252 | 415 |
+| 62-64 | 6.3 | 2.31 | -1.01 | -1.09 | -0.13 | 0.09 | 0.18 | 0.01 | 0.04 | 0.01 | 0.00 | 1.91 | 248 | 205 | 302 |
+| 65+ | 33.4 | 6.66 | -2.94 | -3.14 | -0.39 | 0.24 | 0.55 | 0.01 | 0.13 | 0.02 | -0.00 | 5.51 | 245 | 203 | 165 |
+
+
+### ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (2026-age lower bound): offsets
 
 | Head's age | Households (m) | Surcharge $B | Wages $B | Employee surcharge $B | Self-emp. surcharge $B | Existing payroll $B | Federal income tax $B | PTC $B | State/local $B | Benefits $B | Other $B | Net burden $B | Surcharge / worker $ | Net burden / worker $ | Net burden / household $ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -130,59 +161,59 @@ Households are ranked by baseline (current-law) income in every scenario, so the
 
 ## By state
 
-| State | hr4289: surcharge / worker $ | hr4289: net burden / worker $ | arc: surcharge / worker $ | arc: net burden / worker $ | arc_exempt_61: surcharge / worker $ | arc_exempt_61: net burden / worker $ | arc_all_workers: surcharge / worker $ | arc_all_workers: net burden / worker $ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| AK | 355 | 295 | 869 | 724 | 825 | 689 | 1,001 | 834 |
-| AL | 339 | 271 | 800 | 636 | 780 | 620 | 956 | 762 |
-| AR | 300 | 245 | 750 | 603 | 735 | 593 | 845 | 683 |
-| AZ | 357 | 293 | 871 | 716 | 812 | 668 | 1,006 | 826 |
-| CA | 481 | 378 | 1,191 | 939 | 1,139 | 899 | 1,356 | 1,066 |
-| CO | 441 | 356 | 1,101 | 889 | 1,057 | 855 | 1,243 | 1,003 |
-| CT | 476 | 375 | 1,056 | 841 | 1,042 | 830 | 1,342 | 1,065 |
-| DC | 575 | 450 | 1,382 | 1,085 | 1,304 | 1,026 | 1,620 | 1,269 |
-| DE | 379 | 305 | 908 | 727 | 884 | 707 | 1,069 | 859 |
-| FL | 370 | 296 | 860 | 680 | 846 | 669 | 1,042 | 829 |
-| GA | 355 | 290 | 835 | 671 | 803 | 646 | 1,001 | 803 |
-| HI | 359 | 282 | 831 | 638 | 805 | 617 | 1,013 | 783 |
-| IA | 330 | 271 | 809 | 659 | 779 | 634 | 930 | 756 |
-| ID | 320 | 262 | 776 | 625 | 767 | 618 | 903 | 728 |
-| IL | 435 | 351 | 1,061 | 857 | 1,039 | 841 | 1,225 | 988 |
-| IN | 352 | 291 | 773 | 638 | 770 | 635 | 993 | 815 |
-| KS | 327 | 266 | 810 | 653 | 778 | 628 | 922 | 745 |
-| KY | 317 | 261 | 822 | 675 | 798 | 654 | 894 | 734 |
-| LA | 306 | 252 | 706 | 583 | 693 | 572 | 863 | 711 |
-| MA | 512 | 410 | 1,178 | 946 | 1,102 | 886 | 1,442 | 1,157 |
-| MD | 448 | 356 | 1,004 | 818 | 985 | 802 | 1,264 | 1,020 |
-| ME | 343 | 275 | 739 | 594 | 729 | 586 | 966 | 774 |
-| MI | 360 | 294 | 851 | 697 | 842 | 689 | 1,014 | 828 |
-| MN | 414 | 329 | 1,053 | 831 | 1,047 | 827 | 1,168 | 923 |
-| MO | 352 | 285 | 848 | 686 | 829 | 670 | 992 | 804 |
-| MS | 278 | 229 | 694 | 545 | 667 | 522 | 785 | 620 |
-| MT | 324 | 259 | 819 | 660 | 811 | 653 | 914 | 737 |
-| NC | 365 | 298 | 954 | 781 | 937 | 767 | 1,027 | 840 |
-| ND | 382 | 317 | 991 | 825 | 962 | 802 | 1,076 | 895 |
-| NE | 339 | 277 | 804 | 657 | 796 | 651 | 954 | 780 |
-| NH | 436 | 364 | 951 | 795 | 917 | 766 | 1,230 | 1,025 |
-| NJ | 474 | 380 | 1,022 | 822 | 989 | 798 | 1,335 | 1,069 |
-| NM | 310 | 251 | 744 | 598 | 701 | 565 | 874 | 707 |
-| NV | 359 | 301 | 845 | 707 | 837 | 700 | 1,012 | 848 |
-| NY | 475 | 374 | 1,144 | 903 | 1,130 | 891 | 1,339 | 1,056 |
-| OH | 348 | 284 | 893 | 735 | 846 | 697 | 982 | 810 |
-| OK | 316 | 259 | 838 | 688 | 826 | 677 | 891 | 729 |
-| OR | 373 | 294 | 844 | 667 | 832 | 656 | 1,052 | 828 |
-| PA | 405 | 331 | 958 | 784 | 930 | 761 | 1,141 | 934 |
-| RI | 383 | 308 | 834 | 664 | 803 | 638 | 1,081 | 859 |
-| SC | 321 | 242 | 806 | 635 | 766 | 603 | 906 | 716 |
-| SD | 324 | 272 | 808 | 677 | 759 | 635 | 913 | 765 |
-| TN | 365 | 299 | 826 | 685 | 811 | 673 | 1,029 | 851 |
-| TX | 374 | 308 | 920 | 773 | 885 | 744 | 1,055 | 885 |
-| UT | 383 | 313 | 1,006 | 821 | 1,003 | 819 | 1,079 | 881 |
-| VA | 431 | 347 | 874 | 708 | 868 | 703 | 1,213 | 976 |
-| VT | 351 | 281 | 749 | 614 | 718 | 588 | 988 | 796 |
-| WA | 480 | 397 | 1,220 | 1,007 | 1,188 | 981 | 1,353 | 1,118 |
-| WI | 346 | 281 | 839 | 681 | 798 | 649 | 976 | 792 |
-| WV | 301 | 243 | 705 | 572 | 689 | 558 | 849 | 690 |
-| WY | 351 | 294 | 814 | 684 | 797 | 670 | 990 | 827 |
+| State | hr4289: surcharge / worker $ | hr4289: net burden / worker $ | arc_exempt_60: surcharge / worker $ | arc_exempt_60: net burden / worker $ | arc_exempt_61: surcharge / worker $ | arc_exempt_61: net burden / worker $ | arc_exempt_62: surcharge / worker $ | arc_exempt_62: net burden / worker $ | arc_exempt_63: surcharge / worker $ | arc_exempt_63: net burden / worker $ | arc_all_workers: surcharge / worker $ | arc_all_workers: net burden / worker $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AK | 355 | 295 | 815 | 682 | 825 | 689 | 869 | 724 | 899 | 750 | 1,001 | 834 |
+| AL | 339 | 271 | 768 | 609 | 780 | 620 | 800 | 636 | 816 | 649 | 956 | 762 |
+| AR | 300 | 245 | 721 | 580 | 735 | 593 | 750 | 603 | 755 | 607 | 845 | 683 |
+| AZ | 357 | 293 | 768 | 632 | 812 | 668 | 871 | 716 | 883 | 726 | 1,006 | 826 |
+| CA | 481 | 378 | 1,111 | 877 | 1,139 | 899 | 1,191 | 939 | 1,207 | 951 | 1,356 | 1,066 |
+| CO | 441 | 356 | 1,050 | 849 | 1,057 | 855 | 1,101 | 889 | 1,111 | 897 | 1,243 | 1,003 |
+| CT | 476 | 375 | 1,017 | 810 | 1,042 | 830 | 1,056 | 841 | 1,146 | 911 | 1,342 | 1,065 |
+| DC | 575 | 450 | 1,227 | 968 | 1,304 | 1,026 | 1,382 | 1,085 | 1,393 | 1,093 | 1,620 | 1,269 |
+| DE | 379 | 305 | 820 | 657 | 884 | 707 | 908 | 727 | 949 | 760 | 1,069 | 859 |
+| FL | 370 | 296 | 826 | 652 | 846 | 669 | 860 | 680 | 894 | 708 | 1,042 | 829 |
+| GA | 355 | 290 | 756 | 607 | 803 | 646 | 835 | 671 | 841 | 677 | 1,001 | 803 |
+| HI | 359 | 282 | 772 | 591 | 805 | 617 | 831 | 638 | 837 | 643 | 1,013 | 783 |
+| IA | 330 | 271 | 750 | 610 | 779 | 634 | 809 | 659 | 836 | 681 | 930 | 756 |
+| ID | 320 | 262 | 757 | 609 | 767 | 618 | 776 | 625 | 794 | 640 | 903 | 728 |
+| IL | 435 | 351 | 999 | 808 | 1,039 | 841 | 1,061 | 857 | 1,064 | 860 | 1,225 | 988 |
+| IN | 352 | 291 | 761 | 627 | 770 | 635 | 773 | 638 | 779 | 643 | 993 | 815 |
+| KS | 327 | 266 | 764 | 617 | 778 | 628 | 810 | 653 | 840 | 678 | 922 | 745 |
+| KY | 317 | 261 | 788 | 646 | 798 | 654 | 822 | 675 | 826 | 678 | 894 | 734 |
+| LA | 306 | 252 | 663 | 547 | 693 | 572 | 706 | 583 | 708 | 585 | 863 | 711 |
+| MA | 512 | 410 | 1,086 | 873 | 1,102 | 886 | 1,178 | 946 | 1,209 | 971 | 1,442 | 1,157 |
+| MD | 448 | 356 | 973 | 793 | 985 | 802 | 1,004 | 818 | 1,037 | 844 | 1,264 | 1,020 |
+| ME | 343 | 275 | 719 | 578 | 729 | 586 | 739 | 594 | 773 | 620 | 966 | 774 |
+| MI | 360 | 294 | 831 | 680 | 842 | 689 | 851 | 697 | 855 | 700 | 1,014 | 828 |
+| MN | 414 | 329 | 979 | 776 | 1,047 | 827 | 1,053 | 831 | 1,069 | 845 | 1,168 | 923 |
+| MO | 352 | 285 | 816 | 660 | 829 | 670 | 848 | 686 | 871 | 705 | 992 | 804 |
+| MS | 278 | 229 | 662 | 518 | 667 | 522 | 694 | 545 | 715 | 562 | 785 | 620 |
+| MT | 324 | 259 | 783 | 630 | 811 | 653 | 819 | 660 | 823 | 662 | 914 | 737 |
+| NC | 365 | 298 | 915 | 749 | 937 | 767 | 954 | 781 | 963 | 789 | 1,027 | 840 |
+| ND | 382 | 317 | 938 | 781 | 962 | 802 | 991 | 825 | 1,008 | 839 | 1,076 | 895 |
+| NE | 339 | 277 | 757 | 620 | 796 | 651 | 804 | 657 | 824 | 673 | 954 | 780 |
+| NH | 436 | 364 | 902 | 753 | 917 | 766 | 951 | 795 | 964 | 805 | 1,230 | 1,025 |
+| NJ | 474 | 380 | 965 | 779 | 989 | 798 | 1,022 | 822 | 1,035 | 833 | 1,335 | 1,069 |
+| NM | 310 | 251 | 669 | 539 | 701 | 565 | 744 | 598 | 749 | 602 | 874 | 707 |
+| NV | 359 | 301 | 823 | 688 | 837 | 700 | 845 | 707 | 848 | 709 | 1,012 | 848 |
+| NY | 475 | 374 | 1,085 | 855 | 1,130 | 891 | 1,144 | 903 | 1,163 | 918 | 1,339 | 1,056 |
+| OH | 348 | 284 | 818 | 674 | 846 | 697 | 893 | 735 | 914 | 753 | 982 | 810 |
+| OK | 316 | 259 | 780 | 640 | 826 | 677 | 838 | 688 | 848 | 695 | 891 | 729 |
+| OR | 373 | 294 | 804 | 633 | 832 | 656 | 844 | 667 | 856 | 676 | 1,052 | 828 |
+| PA | 405 | 331 | 883 | 723 | 930 | 761 | 958 | 784 | 981 | 804 | 1,141 | 934 |
+| RI | 383 | 308 | 797 | 634 | 803 | 638 | 834 | 664 | 846 | 673 | 1,081 | 859 |
+| SC | 321 | 242 | 760 | 598 | 766 | 603 | 806 | 635 | 821 | 647 | 906 | 716 |
+| SD | 324 | 272 | 737 | 616 | 759 | 635 | 808 | 677 | 816 | 683 | 913 | 765 |
+| TN | 365 | 299 | 797 | 660 | 811 | 673 | 826 | 685 | 836 | 694 | 1,029 | 851 |
+| TX | 374 | 308 | 871 | 732 | 885 | 744 | 920 | 773 | 951 | 799 | 1,055 | 885 |
+| UT | 383 | 313 | 955 | 780 | 1,003 | 819 | 1,006 | 821 | 1,028 | 839 | 1,079 | 881 |
+| VA | 431 | 347 | 832 | 674 | 868 | 703 | 874 | 708 | 909 | 736 | 1,213 | 976 |
+| VT | 351 | 281 | 690 | 566 | 718 | 588 | 749 | 614 | 756 | 617 | 988 | 796 |
+| WA | 480 | 397 | 1,178 | 973 | 1,188 | 981 | 1,220 | 1,007 | 1,263 | 1,042 | 1,353 | 1,118 |
+| WI | 346 | 281 | 772 | 628 | 798 | 649 | 839 | 681 | 876 | 711 | 976 | 792 |
+| WV | 301 | 243 | 660 | 535 | 689 | 558 | 705 | 572 | 722 | 586 | 849 | 690 |
+| WY | 351 | 294 | 786 | 661 | 797 | 670 | 814 | 684 | 838 | 704 | 990 | 827 |
 
 
 ### H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers: offsets
@@ -242,7 +273,64 @@ Households are ranked by baseline (current-law) income in every scenario, so the
 | WY | 0.2 | 0.12 | -0.05 | -0.05 | -0.01 | 0.00 | 0.01 | 0.00 | 0.00 | 0.00 | 0.00 | 0.10 | 351 | 294 | 445 |
 
 
-### ARC 1.70% (0.85% + 0.85%), exempt if older than 60 on 30 July 2025 (frame age 62+ in 2026): offsets
+### ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (2024 frame: mid-2024 PEP cohort): offsets
+
+| State | Households (m) | Surcharge $B | Wages $B | Employee surcharge $B | Self-emp. surcharge $B | Existing payroll $B | Federal income tax $B | PTC $B | State/local $B | Benefits $B | Other $B | Net burden $B | Surcharge / worker $ | Net burden / worker $ | Net burden / household $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AK | 0.2 | 0.35 | -0.15 | -0.16 | -0.02 | 0.01 | 0.03 | 0.00 | 0.00 | 0.00 | 0.00 | 0.29 | 815 | 682 | 1,217 |
+| AL | 1.9 | 1.92 | -0.84 | -0.89 | -0.15 | 0.06 | 0.19 | 0.01 | 0.08 | 0.01 | -0.00 | 1.53 | 768 | 609 | 807 |
+| AR | 1.1 | 1.15 | -0.51 | -0.54 | -0.06 | 0.04 | 0.11 | 0.00 | 0.02 | 0.02 | -0.00 | 0.93 | 721 | 580 | 842 |
+| AZ | 2.7 | 3.10 | -1.35 | -1.44 | -0.23 | 0.11 | 0.29 | 0.01 | 0.03 | 0.02 | -0.00 | 2.55 | 768 | 632 | 939 |
+| CA | 13.8 | 25.07 | -11.27 | -11.87 | -1.33 | 0.88 | 2.69 | 0.03 | 0.99 | 0.08 | 0.00 | 19.78 | 1,111 | 877 | 1,433 |
+| CO | 2.1 | 3.69 | -1.62 | -1.72 | -0.25 | 0.12 | 0.40 | 0.00 | 0.08 | 0.01 | 0.00 | 2.98 | 1,050 | 849 | 1,397 |
+| CT | 1.4 | 2.29 | -1.01 | -1.07 | -0.16 | 0.07 | 0.25 | 0.00 | 0.07 | 0.01 | 0.00 | 1.83 | 1,017 | 810 | 1,325 |
+| DC | 0.3 | 0.51 | -0.23 | -0.24 | -0.03 | 0.02 | 0.06 | 0.00 | 0.02 | 0.00 | -0.00 | 0.40 | 1,227 | 968 | 1,399 |
+| DE | 0.4 | 0.46 | -0.20 | -0.22 | -0.03 | 0.02 | 0.05 | 0.00 | 0.01 | 0.00 | -0.00 | 0.37 | 820 | 657 | 966 |
+| FL | 9.0 | 10.65 | -4.69 | -4.95 | -0.74 | 0.33 | 1.13 | 0.47 | 0.00 | 0.05 | 0.00 | 8.40 | 826 | 652 | 934 |
+| GA | 4.0 | 4.63 | -2.08 | -2.22 | -0.20 | 0.15 | 0.41 | 0.01 | 0.10 | 0.09 | 0.00 | 3.72 | 756 | 607 | 935 |
+| HI | 0.5 | 0.62 | -0.28 | -0.30 | -0.02 | 0.02 | 0.05 | 0.00 | 0.02 | 0.03 | 0.00 | 0.47 | 772 | 591 | 1,017 |
+| IA | 1.2 | 1.44 | -0.64 | -0.68 | -0.07 | 0.05 | 0.13 | 0.00 | 0.02 | 0.02 | -0.00 | 1.17 | 750 | 610 | 986 |
+| ID | 0.7 | 0.82 | -0.36 | -0.38 | -0.05 | 0.03 | 0.07 | 0.00 | 0.02 | 0.01 | -0.00 | 0.66 | 757 | 609 | 974 |
+| IL | 4.8 | 7.07 | -3.06 | -3.24 | -0.59 | 0.22 | 0.76 | 0.01 | 0.17 | 0.03 | -0.00 | 5.72 | 999 | 808 | 1,183 |
+| IN | 2.5 | 2.84 | -1.25 | -1.33 | -0.18 | 0.09 | 0.23 | 0.01 | 0.06 | 0.03 | -0.00 | 2.34 | 761 | 627 | 943 |
+| KS | 1.1 | 1.31 | -0.58 | -0.62 | -0.06 | 0.04 | 0.12 | 0.00 | 0.03 | 0.01 | -0.00 | 1.06 | 764 | 617 | 956 |
+| KY | 1.7 | 1.89 | -0.82 | -0.87 | -0.15 | 0.06 | 0.17 | 0.00 | 0.04 | 0.01 | 0.00 | 1.55 | 788 | 646 | 901 |
+| LA | 1.7 | 1.57 | -0.71 | -0.75 | -0.07 | 0.05 | 0.13 | 0.00 | 0.03 | 0.01 | -0.00 | 1.30 | 663 | 547 | 751 |
+| MA | 2.7 | 4.63 | -2.05 | -2.15 | -0.33 | 0.13 | 0.53 | 0.00 | 0.12 | 0.02 | -0.00 | 3.73 | 1,086 | 873 | 1,388 |
+| MD | 2.3 | 3.59 | -1.52 | -1.61 | -0.37 | 0.11 | 0.36 | -0.09 | 0.16 | 0.03 | -0.00 | 2.93 | 973 | 793 | 1,282 |
+| ME | 0.6 | 0.59 | -0.26 | -0.28 | -0.04 | 0.02 | 0.05 | 0.00 | 0.02 | 0.00 | -0.00 | 0.47 | 719 | 578 | 857 |
+| MI | 3.8 | 4.56 | -2.02 | -2.14 | -0.28 | 0.15 | 0.44 | 0.01 | 0.09 | 0.02 | -0.00 | 3.73 | 831 | 680 | 977 |
+| MN | 2.2 | 3.33 | -1.45 | -1.54 | -0.25 | 0.11 | 0.35 | 0.00 | 0.13 | 0.02 | -0.00 | 2.64 | 979 | 776 | 1,182 |
+| MO | 2.2 | 2.70 | -1.20 | -1.28 | -0.14 | 0.09 | 0.27 | 0.01 | 0.07 | 0.01 | -0.00 | 2.18 | 816 | 660 | 970 |
+| MS | 1.1 | 0.97 | -0.44 | -0.47 | -0.04 | 0.03 | 0.09 | 0.04 | 0.02 | 0.01 | 0.00 | 0.76 | 662 | 518 | 679 |
+| MT | 0.4 | 0.50 | -0.22 | -0.23 | -0.04 | 0.02 | 0.05 | 0.00 | 0.01 | 0.00 | 0.00 | 0.40 | 783 | 630 | 952 |
+| NC | 4.1 | 5.57 | -2.43 | -2.58 | -0.41 | 0.18 | 0.54 | 0.02 | 0.10 | 0.03 | -0.00 | 4.56 | 915 | 749 | 1,100 |
+| ND | 0.3 | 0.45 | -0.17 | -0.18 | -0.09 | 0.01 | 0.05 | 0.00 | 0.00 | 0.00 | 0.00 | 0.37 | 938 | 781 | 1,269 |
+| NE | 0.7 | 0.88 | -0.40 | -0.43 | -0.02 | 0.03 | 0.08 | 0.00 | 0.02 | 0.00 | -0.00 | 0.72 | 757 | 620 | 1,064 |
+| NH | 0.5 | 0.80 | -0.35 | -0.38 | -0.05 | 0.03 | 0.08 | 0.00 | 0.00 | 0.00 | -0.00 | 0.67 | 902 | 753 | 1,248 |
+| NJ | 3.5 | 5.60 | -2.42 | -2.56 | -0.49 | 0.18 | 0.60 | 0.01 | 0.15 | 0.01 | 0.00 | 4.52 | 965 | 779 | 1,297 |
+| NM | 0.8 | 0.71 | -0.32 | -0.34 | -0.02 | 0.02 | 0.07 | 0.00 | 0.02 | 0.01 | 0.00 | 0.57 | 669 | 539 | 699 |
+| NV | 1.1 | 1.49 | -0.66 | -0.70 | -0.10 | 0.05 | 0.15 | 0.00 | 0.00 | 0.01 | -0.00 | 1.25 | 823 | 688 | 1,087 |
+| NY | 7.6 | 11.85 | -5.32 | -5.59 | -0.67 | 0.35 | 1.39 | 0.00 | 0.45 | 0.05 | 0.00 | 9.34 | 1,085 | 855 | 1,221 |
+| OH | 4.5 | 5.47 | -2.42 | -2.56 | -0.35 | 0.17 | 0.53 | 0.00 | 0.06 | 0.05 | -0.00 | 4.51 | 818 | 674 | 1,011 |
+| OK | 1.5 | 1.59 | -0.71 | -0.75 | -0.08 | 0.05 | 0.14 | 0.01 | 0.03 | 0.01 | -0.00 | 1.30 | 780 | 640 | 844 |
+| OR | 1.6 | 1.95 | -0.86 | -0.91 | -0.12 | 0.07 | 0.18 | 0.00 | 0.09 | 0.01 | 0.00 | 1.53 | 804 | 633 | 960 |
+| PA | 5.0 | 6.42 | -2.72 | -2.89 | -0.64 | 0.20 | 0.65 | 0.01 | 0.09 | 0.04 | 0.00 | 5.26 | 883 | 723 | 1,050 |
+| RI | 0.5 | 0.51 | -0.23 | -0.25 | -0.02 | 0.02 | 0.05 | 0.00 | 0.01 | 0.01 | 0.00 | 0.41 | 797 | 634 | 908 |
+| SC | 2.1 | 2.20 | -1.00 | -1.06 | -0.08 | 0.07 | 0.22 | 0.07 | 0.05 | 0.01 | 0.00 | 1.73 | 760 | 598 | 837 |
+| SD | 0.4 | 0.39 | -0.17 | -0.18 | -0.03 | 0.01 | 0.04 | 0.00 | 0.00 | 0.00 | 0.00 | 0.33 | 737 | 616 | 911 |
+| TN | 2.6 | 3.11 | -1.32 | -1.41 | -0.29 | 0.11 | 0.29 | 0.01 | 0.00 | 0.04 | -0.00 | 2.58 | 797 | 660 | 986 |
+| TX | 10.7 | 15.09 | -6.73 | -7.13 | -0.84 | 0.48 | 1.48 | -0.04 | 0.00 | 0.08 | 0.00 | 12.68 | 871 | 732 | 1,184 |
+| UT | 1.1 | 1.88 | -0.81 | -0.87 | -0.15 | 0.06 | 0.18 | 0.01 | 0.04 | 0.01 | -0.00 | 1.54 | 955 | 780 | 1,369 |
+| VA | 3.1 | 4.15 | -1.83 | -1.95 | -0.25 | 0.14 | 0.38 | 0.01 | 0.11 | 0.03 | -0.00 | 3.36 | 832 | 674 | 1,095 |
+| VT | 0.3 | 0.27 | -0.12 | -0.13 | -0.02 | 0.01 | 0.02 | 0.00 | 0.01 | 0.00 | -0.00 | 0.22 | 690 | 566 | 836 |
+| WA | 2.8 | 5.34 | -2.43 | -2.56 | -0.22 | 0.18 | 0.60 | 0.00 | 0.00 | 0.01 | -0.00 | 4.41 | 1,178 | 973 | 1,557 |
+| WI | 2.4 | 2.80 | -1.24 | -1.32 | -0.16 | 0.10 | 0.26 | 0.01 | 0.07 | 0.01 | -0.00 | 2.28 | 772 | 628 | 960 |
+| WV | 0.6 | 0.59 | -0.26 | -0.28 | -0.03 | 0.02 | 0.05 | 0.00 | 0.02 | 0.01 | -0.00 | 0.48 | 660 | 535 | 758 |
+| WY | 0.2 | 0.27 | -0.12 | -0.13 | -0.02 | 0.01 | 0.03 | 0.00 | 0.00 | 0.00 | -0.00 | 0.23 | 786 | 661 | 1,002 |
+
+
+### ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (2026-age lower bound): offsets
 
 | State | Households (m) | Surcharge $B | Wages $B | Employee surcharge $B | Self-emp. surcharge $B | Existing payroll $B | Federal income tax $B | PTC $B | State/local $B | Benefits $B | Other $B | Net burden $B | Surcharge / worker $ | Net burden / worker $ | Net burden / household $ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -301,23 +389,23 @@ Households are ranked by baseline (current-law) income in every scenario, so the
 
 ### By the worker's own age
 
-People with wages or self-employment income, by their own age, so the exemption shows where it falls. The wage change is the pass-through of the employer half.
+People with positive baseline `payroll_tax_gross_wages` or `taxable_self_employment_income`, grouped by their own frame age so the exemption appears cleanly. Unlike the household-head age tables above (which carry household-level net burden and tax/benefit offsets), this table reports each worker's own surcharge and the wage pass-through of the employer half.
 
-| Worker's age | Workers (m) | hr4289: surcharge $B | hr4289: per worker $ | hr4289: wage change / worker $ | arc: surcharge $B | arc: per worker $ | arc: wage change / worker $ | arc_exempt_61: surcharge $B | arc_exempt_61: per worker $ | arc_exempt_61: wage change / worker $ | arc_all_workers: surcharge $B | arc_all_workers: per worker $ | arc_all_workers: wage change / worker $ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| under 25 | 22.8 | 3.67 | 161 | -72 | 10.34 | 453 | -203 | 10.34 | 453 | -203 | 10.34 | 453 | -203 |
-| 25-34 | 40.9 | 13.56 | 331 | -147 | 38.22 | 934 | -414 | 38.22 | 934 | -414 | 38.22 | 934 | -414 |
-| 35-44 | 39.3 | 16.99 | 433 | -191 | 47.88 | 1,219 | -539 | 47.88 | 1,219 | -539 | 47.88 | 1,219 | -539 |
-| 45-54 | 35.0 | 18.04 | 516 | -228 | 50.85 | 1,454 | -642 | 50.85 | 1,454 | -642 | 50.85 | 1,454 | -642 |
-| 55-60 | 21.1 | 10.40 | 493 | -215 | 29.30 | 1,390 | -607 | 29.30 | 1,390 | -607 | 29.30 | 1,390 | -607 |
-| 61 | 3.4 | 1.92 | 562 | -258 | 5.41 | 1,583 | -727 | 0.00 | 0 | 0 | 5.41 | 1,583 | -727 |
-| 62-64 | 7.7 | 4.19 | 542 | -238 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 11.81 | 1,527 | -669 |
-| 65+ | 19.5 | 7.06 | 361 | -145 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 19.89 | 1,018 | -409 |
+| Worker's age | Workers (m) | hr4289: surcharge $B | hr4289: per worker $ | hr4289: wage change / worker $ | arc_exempt_60: surcharge $B | arc_exempt_60: per worker $ | arc_exempt_60: wage change / worker $ | arc_exempt_61: surcharge $B | arc_exempt_61: per worker $ | arc_exempt_61: wage change / worker $ | arc_exempt_62: surcharge $B | arc_exempt_62: per worker $ | arc_exempt_62: wage change / worker $ | arc_exempt_63: surcharge $B | arc_exempt_63: per worker $ | arc_exempt_63: wage change / worker $ | arc_all_workers: surcharge $B | arc_all_workers: per worker $ | arc_all_workers: wage change / worker $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| under 25 | 22.8 | 3.67 | 161 | -72 | 10.34 | 453 | -203 | 10.34 | 453 | -203 | 10.34 | 453 | -203 | 10.34 | 453 | -203 | 10.34 | 453 | -203 |
+| 25-34 | 40.9 | 13.56 | 331 | -147 | 38.22 | 934 | -414 | 38.22 | 934 | -414 | 38.22 | 934 | -414 | 38.22 | 934 | -414 | 38.22 | 934 | -414 |
+| 35-44 | 39.3 | 16.99 | 433 | -191 | 47.88 | 1,219 | -539 | 47.88 | 1,219 | -539 | 47.88 | 1,219 | -539 | 47.88 | 1,219 | -539 | 47.88 | 1,219 | -539 |
+| 45-54 | 35.0 | 18.04 | 516 | -228 | 50.85 | 1,454 | -642 | 50.85 | 1,454 | -642 | 50.85 | 1,454 | -642 | 50.85 | 1,454 | -642 | 50.85 | 1,454 | -642 |
+| 55-60 | 21.1 | 10.40 | 493 | -215 | 24.35 | 1,155 | -506 | 29.30 | 1,390 | -607 | 29.30 | 1,390 | -607 | 29.30 | 1,390 | -607 | 29.30 | 1,390 | -607 |
+| 61 | 3.4 | 1.92 | 562 | -258 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 5.41 | 1,583 | -727 | 5.41 | 1,583 | -727 | 5.41 | 1,583 | -727 |
+| 62-64 | 7.7 | 4.19 | 542 | -238 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 3.83 | 495 | -201 | 11.81 | 1,527 | -669 |
+| 65+ | 19.5 | 7.06 | 361 | -145 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 0.00 | 0 | 0 | 19.89 | 1,018 | -409 |
 
 
 ## The residual in household net income (H.R. 4289)
 
-The 28 November smoke test left about $4.3 billion of the change in household net income unexplained by wages, the two Medicare taxes and federal income tax. The run below walks household net income to its leaves and lists every other leaf's change.
+The 28 November smoke test left about $4.3 billion of the change in household net income unexplained by wages, the two Medicare taxes and federal income tax. The run below walks household net income to its leaves and lists every other leaf's change; all 62 non-excluded leaves are in `results/financing/hr4289/leaves.csv`.
 
 | Term | $B |
 |---|---:|
@@ -347,29 +435,60 @@ The residual, leaf by leaf (household net income sign: positive comes back to ho
 | 50 other leaves, each under $0.01B | 0.02 |
 | **Sum of these leaves** | **4.27** |
 
-The residual less the sum of these leaves is 0.00 billion dollars. A nonzero value would come from federal income tax, where `income_tax` and the leaves household net income uses for it (income tax before refundable credits, flat tax and refundable credits) could differ; here they differ by 0.00 billion dollars.
+The residual ($4,268,389,758) less the sum of these leaves ($4,268,387,873) is $1,885 (0.00 billion dollars): specifically, `group_unexplained` ($1,928) minus the $42 rounding difference between `income_tax` and the federal income-tax leaves (`income_tax_before_refundable_credits`, `flat_tax`, and `income_tax_refundable_credits_in_force`).
 
 
 ## Reconciling ARC's base
 
-ARC's contribution line is the new levy alone, so the comparison is with the surcharge. ARC labels a row's year as running from 31 July to the next 30 June ("2025 represents July 31, 2025 through June 30, 2026"), which leaves open how a row splits across calendar years, so calendar 2026 is shown both ways. ARC exempts people older than 60 at the start (30 July 2025); in 2026 that cohort is about 62 and older, which is the headline cutoff here. The model doesn't advance the frame's ages from 2024 (no one's age differs between the two years), so the frame's ages stand in for 2026 ages (see the README).
+ARC's contribution line is the new levy alone, so the comparison is with the surcharge. ARC's projection begins 30 July 2025 and exempts people 61 or older at the start (§3). In the pinned dataset (`populace_us_2024.h5`), weights are calibrated to CY 2024 Census PEP (1 July 2024) resident population by age, and `policyengine-us` carries frame ages forward unchanged into 2026 (`share_people_age_differs_2024_2026 = 0`). Under that verified 2024 age reference, **frame ages 60+ (`arc_exempt_60`) and 61+ (`arc_exempt_61`)** bracket the start cohort (1 July 2024 PEP age 60+ is 61+ by 30 July 2025; year-end 2024 `60` straddles 30 July 2025). Under a 2026-age reading (treating frame ages as 2026 ages), **frame ages 62+ (`arc_exempt_62`) and 63+ (`arc_exempt_63`)** bracket the split cohort.
+
+ARC Appendix B.1 reports program-year contributions of $184B (2025 row) and $195B (2026 row), noting "2025 represents July 31, 2025 through June 30, 2026" (which leaves 1–30 July ambiguous). Interpolations for calendar 2026 are approximate ($189.5B at 0.5/0.5; $188.6B at 7/12 and 5/12).
+
+### 2024-age frame: frame age 60+ exempt (`arc_exempt_60`)
 
 | Step | $B |
 |---|---:|
-| 1.70% on every worker's wages and taxable self-employment income, before wages move | 215.44 |
-| less the exempt cohort (frame age 62 and older) | -31.96 |
-| = 1.70% on the liable workers' static base | 183.48 |
-| less the smaller base after the employer half passes through to wages | -1.48 |
-| **= modeled ARC surcharge, calendar 2026** | **182.00** |
-| ARC B.1, calendar 2026: half of each row (rows as July-to-June years) | 189.5 |
-| ARC B.1, calendar 2026: 7/12 of the 2025 row and 5/12 of the 2026 row (rows as years from 31 July) | 188.6 |
-| ARC B.1, 2026 row (31 July 2026 to 30 June 2027, as ARC labels it) | 195.0 |
-| **Model less ARC's calendar 2026: half of each row** | **-7.50** |
-| **Model less ARC's calendar 2026: 7/12 of the 2025 row and 5/12 of the 2026 row** | **-6.58** |
-| Model less ARC's 2026 row | -13.00 |
-| Check: the all-worker run's surcharge (illustrative) | 213.70 |
+| 1.70% on every worker's static base, before wages move | 215.44 |
+| less exempt cohort (frame age 60+) | -42.41 |
+| = 1.70% on liable workers' static base | 173.03 |
+| less wage-base reduction after employer pass-through | -1.29 |
+| less self-employment net-earnings adjustment | -0.10 |
+| **= modeled surcharge (arc_exempt_60)** | **171.64** |
+| Model less ARC B.1 approximate half-year interpolation ($189.5B) | -17.86 |
+| Model less ARC B.1 approximate 7/12-5/12 interpolation ($188.6B) | -16.94 |
+| Model less ARC B.1 2026 row ($195.0B) | -23.36 |
 
-Static surcharge (1.70% before wages move) by exemption cutoff, from the baseline bases by single year of frame age:
+### 2024-age frame: frame age 61+ exempt (`arc_exempt_61`)
+
+| Step | $B |
+|---|---:|
+| 1.70% on every worker's static base, before wages move | 215.44 |
+| less exempt cohort (frame age 61+) | -37.42 |
+| = 1.70% on liable workers' static base | 178.02 |
+| less wage-base reduction after employer pass-through | -1.33 |
+| less self-employment net-earnings adjustment | -0.11 |
+| **= modeled surcharge (arc_exempt_61)** | **176.59** |
+| Model less ARC B.1 approximate half-year interpolation ($189.5B) | -12.91 |
+| Model less ARC B.1 approximate 7/12-5/12 interpolation ($188.6B) | -11.99 |
+| Model less ARC B.1 2026 row ($195.0B) | -18.41 |
+
+### 2026-age illustration: frame age 62+ exempt (`arc_exempt_62`)
+
+| Step | $B |
+|---|---:|
+| 1.70% on every worker's static base, before wages move | 215.44 |
+| less exempt cohort (frame age 62+) | -31.96 |
+| = 1.70% on liable workers' static base | 183.48 |
+| less wage-base reduction after employer pass-through | -1.37 |
+| less self-employment net-earnings adjustment | -0.11 |
+| **= modeled surcharge (arc_exempt_62)** | **182.00** |
+| Model less ARC B.1 approximate half-year interpolation ($189.5B) | -7.50 |
+| Model less ARC B.1 approximate 7/12-5/12 interpolation ($188.6B) | -6.58 |
+| Model less ARC B.1 2026 row ($195.0B) | -13.00 |
+
+Illustrative all-worker surcharge (nobody exempt): **$213.70B**.
+
+Static surcharge (1.70% before wages move) by exemption cutoff, from baseline bases by single year of frame age:
 
 | Exempt | Static surcharge on the rest $B | Exempt cohort's base × 1.70% $B |
 |---|---:|---:|
@@ -379,12 +498,12 @@ Static surcharge (1.70% before wages move) by exemption cutoff, from the baselin
 | 63 and older | 187.34 | 28.10 |
 | 64 and older | 191.80 | 23.64 |
 
-Whatever gap remains after these steps is not explained here. Candidates: ARC's wage projection and covered-earnings definition, coverage the model may treat differently (public-sector, railroad and §1402 earnings), and the frame's wage totals.
+The remaining gaps between modeled surcharges and ARC's Appendix B.1 rows are unexplained here. Candidate sources: unadvanced frame ages from 2024 to 2026, ARC's OASDI Trustees Report wage projection and covered-earnings definition, the modeled 0.85%/0.85% split and self-employment treatment, and public-sector / railroad / §1402 coverage differences.
 
 
 ## Household examples, July 2026
 
-Every case is a counterfactual: the applicant has been in a nursing facility for 30 or more consecutive days (`INSTITUTIONAL`). Every input is in `results/households/inputs.json`. Gaps are threshold less value: negative fails.
+Every case is a counterfactual: the applicant has been in a nursing facility for 30 or more consecutive days (`INSTITUTIONAL`). Supplied inputs are recorded in `results/households/inputs.json`; QIT deposits/opening dates, interest/dividends, needs-based income, SSI cash income, and IRWE remain at their zero/default screen settings (see `README.md`). Pathways: `SPECIAL_INCOME` (300% of SSI in TX/WA; 250% with $20 disregard in DE) and `INSTITUTIONAL_MEDICALLY_NEEDY` (WA only, income less medical expenses vs assumed cost of care). Gaps are threshold less value: negative fails.
 
 ### TX
 
@@ -411,8 +530,8 @@ Every case is a counterfactual: the applicant has been in a nursing facility for
 | single_resources_12k | applicant | SPECIAL_INCOME | 1 | 1,580 | special income limit $2,485 | 905 | 12,000 | 2,000 | -10,000 | 0 | 752,000 | – | no |
 | single_home_900k | applicant | SPECIAL_INCOME | 1 | 1,580 | special income limit $2,485 | 905 | 1,500 | 2,000 | 500 | 900,000 | 752,000 | -148,000 | no |
 | single_home_1250k | applicant | SPECIAL_INCOME | 1 | 1,580 | special income limit $2,485 | 905 | 1,500 | 2,000 | 500 | 1,250,000 | 752,000 | -498,000 | no |
-| couple_spouse_63 | applicant | SPECIAL_INCOME | 1 | 1,480 | special income limit $2,485 | 1,005 | 60,000 | 34,532 | -25,468 | 175,000 | 752,000 | exempt (spouse at home) | no |
-| couple_spouse_58 | applicant | SPECIAL_INCOME | 1 | 1,480 | special income limit $2,485 | 1,005 | 60,000 | 34,532 | -25,468 | 175,000 | 752,000 | exempt (spouse at home) | no |
+| couple_spouse_63 | applicant | SPECIAL_INCOME | 1 | 1,480 | special income limit $2,485 | 1,005 | 60,000 | 34,532 | -25,468 | 350,000 | 752,000 | exempt (spouse at home) | no |
+| couple_spouse_58 | applicant | SPECIAL_INCOME | 1 | 1,480 | special income limit $2,485 | 1,005 | 60,000 | 34,532 | -25,468 | 350,000 | 752,000 | exempt (spouse at home) | no |
 | couple_same_facility | applicant | SPECIAL_INCOME | 2 | 2,280 | special income limit $3,728 | 1,448 | 2,400 | 3,000 | 600 | 0 | 752,000 | – | **yes** |
 | couple_same_facility | spouse | SPECIAL_INCOME | 2 | 2,280 | special income limit $3,728 | 1,448 | 2,400 | 3,000 | 600 | 0 | 752,000 | – | **yes** |
 
@@ -434,70 +553,70 @@ Every case is a counterfactual: the applicant has been in a nursing facility for
 
 ### What each household pays in 2026
 
-Annual 2026 dollars, with the employer half passed through to wages. Households with no earner pay nothing.
+Annual 2026 dollars, with the employer half passed through to wages. Constructed July 2026 households carry 2026 ages, so ARC's 61+ at 30 July 2025 exempts 62+ (the 63-year-old community spouse pays $0; the 58-year-old spouse pays). Households with no earner pay nothing. `Screen unchanged` is a fixed-input check: monthly earned income in July 2026 is passed explicitly as `wages_annual / 12` (unaffected by annual wage pass-through), and only community spouses earn wages, which fall outside the applicant's separate income budget.
 
 | Case | State | Scenario | Earners | Surcharge $ | Wage change $ | Federal income tax change $ | Net income change $ | Screen unchanged |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | single_modest | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_modest | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_modest | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_modest | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_modest | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_modest | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_modest | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_modest | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_modest | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_250_300 | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_250_300 | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_250_300 | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_250_300 | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_250_300 | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_250_300 | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_250_300 | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_250_300 | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_250_300 | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_above_300 | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_above_300 | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_above_300 | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_above_300 | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_above_300 | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_above_300 | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_above_300 | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_above_300 | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_above_300 | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_resources_12k | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_resources_12k | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_resources_12k | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_resources_12k | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_resources_12k | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_resources_12k | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_resources_12k | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_resources_12k | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_resources_12k | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_home_900k | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_home_900k | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_home_900k | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_home_900k | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_home_900k | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_home_900k | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_home_900k | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_home_900k | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_home_900k | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_home_1250k | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_home_1250k | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_home_1250k | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_home_1250k | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_home_1250k | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_home_1250k | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_home_1250k | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_home_1250k | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_home_1250k | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | couple_spouse_63 | TX | hr4289 | spouse 63 | 287 | -133 | -13 | -240 | yes |
-| couple_spouse_63 | TX | arc | spouse 63 | 0 | 0 | 0 | 0 | yes |
+| couple_spouse_63 | TX | arc_exempt_62 | spouse 63 | 0 | 0 | 0 | 0 | yes |
 | couple_spouse_63 | DE | hr4289 | spouse 63 | 287 | -133 | -13 | -232 | yes |
-| couple_spouse_63 | DE | arc | spouse 63 | 0 | 0 | 0 | 0 | yes |
+| couple_spouse_63 | DE | arc_exempt_62 | spouse 63 | 0 | 0 | 0 | 0 | yes |
 | couple_spouse_63 | WA | hr4289 | spouse 63 | 287 | -133 | -13 | -238 | yes |
-| couple_spouse_63 | WA | arc | spouse 63 | 0 | 0 | 0 | 0 | yes |
+| couple_spouse_63 | WA | arc_exempt_62 | spouse 63 | 0 | 0 | 0 | 0 | yes |
 | couple_spouse_58 | TX | hr4289 | spouse 58 | 287 | -133 | -13 | -240 | yes |
-| couple_spouse_58 | TX | arc | spouse 58 | 810 | -376 | -38 | -677 | yes |
+| couple_spouse_58 | TX | arc_exempt_62 | spouse 58 | 810 | -376 | -38 | -677 | yes |
 | couple_spouse_58 | DE | hr4289 | spouse 58 | 287 | -133 | -13 | -232 | yes |
-| couple_spouse_58 | DE | arc | spouse 58 | 810 | -376 | -38 | -655 | yes |
+| couple_spouse_58 | DE | arc_exempt_62 | spouse 58 | 810 | -376 | -38 | -655 | yes |
 | couple_spouse_58 | WA | hr4289 | spouse 58 | 287 | -133 | -13 | -238 | yes |
-| couple_spouse_58 | WA | arc | spouse 58 | 810 | -376 | -38 | -672 | yes |
+| couple_spouse_58 | WA | arc_exempt_62 | spouse 58 | 810 | -376 | -38 | -672 | yes |
 | couple_same_facility | TX | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| couple_same_facility | TX | arc | none | 0 | 0 | 0 | 0 | yes |
+| couple_same_facility | TX | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | couple_same_facility | DE | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| couple_same_facility | DE | arc | none | 0 | 0 | 0 | 0 | yes |
+| couple_same_facility | DE | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | couple_same_facility | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| couple_same_facility | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| couple_same_facility | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 | single_above_300_low_cost | WA | hr4289 | none | 0 | 0 | 0 | 0 | yes |
-| single_above_300_low_cost | WA | arc | none | 0 | 0 | 0 | 0 | yes |
+| single_above_300_low_cost | WA | arc_exempt_62 | none | 0 | 0 | 0 | 0 | yes |
 
 ### Hypothetical WISH benefit and the §235(h) disregard
 
-Hypothetical: no one can be paid before vesting. Section 235(h) disregards the benefit for Medicaid eligibility, so with the disregard the screen reads the same inputs as without a benefit. The other columns show what counting it would do. Benefit taxation is left out.
+Hypothetical: H.R. 2082 sets retirement age (§235(a)(1), 67 for cohorts turning 62 after 2021) and requires at least six quarters of coverage from 2026 (§235(c)), so no one can be paid before vesting. Amounts use ARC's modeled $3,600/month full benefit (ARC Exhibit 1.1, 2025 dollars, unadjusted) and its 6/40 prorated minimum ($540/month). Under §235(h), the benefit is excluded from income and resources, so inputs match the no-benefit baseline. The counted-as-income and saved-as-resource columns are separate one-month sensitivities; in `couple_same_facility`, both applicants receive the payment ($540 each, adding $1,080 combined if saved). Benefit taxation is omitted.
 
 | Case | State | Applicant | Benefit | $/mo | Passes with disregard | Passes if counted as income | Pathway if counted as income | Passes if a month saved counts as a resource |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

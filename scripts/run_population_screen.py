@@ -119,6 +119,8 @@ def input_checks(s, weight, care, sim) -> dict:
         "self_care_records_pooled": care_count,
         "counts_match_rule": all(EXPECTED_TARGETS[0] <= c <= EXPECTED_TARGETS[1] for c in counts.values())
         and care_count == EXPECTED_SELF_CARE,
+        "income_default_weighted_median_monthly_raw": median,
+        "income_default_weighted_share_zero_raw": zero_share,
         "income_default_weighted_median_monthly": round(median, 2),
         "income_default_weighted_share_zero": round(zero_share, 4),
         "income_check_passes": INCOME_MEDIAN_BAND[0] <= median <= INCOME_MEDIAN_BAND[1]
@@ -194,13 +196,13 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
 
     versions = pins.check_versions()
-    pins.check_dataset()
+    dataset_path = pins.check_dataset()
     from policyengine_us import Microsimulation
-    from policyengine_us.system import DEFAULT_DATASET_SHA256
+    from policyengine_us.system import DEFAULT_DATASET, DEFAULT_DATASET_SHA256
 
-    if DEFAULT_DATASET_SHA256 != pins.DATASET_SHA256:
+    if DEFAULT_DATASET != pins.DATASET_URI or DEFAULT_DATASET_SHA256 != pins.DATASET_SHA256:
         raise RuntimeError("the package's default dataset isn't the pinned one")
-    sim = Microsimulation()
+    sim = Microsimulation(dataset=str(dataset_path))
     progress(f"pass {args.pass_number}: structure")
     s, weight = structure(sim)
     care = self_care(s.person_id)
@@ -210,6 +212,7 @@ def main() -> int:
         "versions": versions,
         "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
         "dataset_sha256_checked": pins.DATASET_SHA256,
+        "dataset_cache_path_checked": str(dataset_path.name),
     }
 
     checks = input_checks(s, weight, care, sim)
@@ -238,7 +241,11 @@ def main() -> int:
         runs += [("same_facility", own, "headline") for own in pop.OWNERSHIP]
     resources = {own: pop.assign_resources(s, own) for own in pop.OWNERSHIP}
     conservation = {}
+    if not np.all(np.isfinite(s.assets)):
+        raise RuntimeError("nonfinite input assets")
     for own, values in resources.items():
+        if not np.all(np.isfinite(values)):
+            raise RuntimeError(f"{own} assignment produced nonfinite resources")
         target_households = np.unique(s.household[s.target])
         totals = np.bincount(s.household, weights=s.assets)
         assigned = np.bincount(s.household, weights=values)

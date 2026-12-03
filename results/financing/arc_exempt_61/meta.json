@@ -3,7 +3,11 @@
     "alignment_max_abs_gap": {
       "age": 0.0,
       "baseline_branch_employment_income": 0.0,
+      "baseline_branch_head_age": 0.0,
+      "baseline_branch_is_head": 0.0,
       "baseline_branch_payroll_tax_gross_wages": 0.0,
+      "baseline_branch_state": 0.0,
+      "baseline_branch_taxable_self_employment_income": 0.0,
       "household_id": 0.0,
       "household_weight": 0.0,
       "person_id": 0.0,
@@ -27,12 +31,12 @@
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
   "exempt_age": 61,
-  "finished_utc": "2026-12-01T14:05:16Z",
-  "label": "ARC 1.70%, people 61+ in 2026 exempt (sensitivity)",
+  "finished_utc": "2026-12-03T16:14:53Z",
+  "label": "ARC 1.70% (0.85% + 0.85%), exempt frame age 61+ (2024 frame: year-end 2024 upper bound)",
   "memory_peak_gb": {
     "baseline_process_gb": 15.24,
-    "final": 15.93,
-    "reform_process_gb": 15.93
+    "final": 15.71,
+    "reform_process_gb": 15.66
   },
   "national": {
     "baseline_employee_medicare_tax": 170202265323.45438,
@@ -56,6 +60,7 @@
     "change_self_employment_medicare_tax": 11245386385.176498,
     "change_self_employment_social_security_tax": -501126515.03338623,
     "employment_income_change": -77953384597.97495,
+    "group_abs_unexplained": 616024.9873000707,
     "group_benefits": 970123164.5181342,
     "group_employee_surcharge": -82582639144.43094,
     "group_existing_payroll_taxes": 5770448864.673938,
@@ -89,20 +94,23 @@
     "workers": 189748683.24880195
   },
   "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "python": "3.13.13",
+  "python": "3.13.9",
   "rates": {
     "employee": 0.0085,
     "employer": 0.0085,
     "self_employment": 0.017
   },
   "scenario": "arc_exempt_61",
-  "seconds": 426,
+  "seconds": 283,
   "smoke_check": {},
   "untouched_households": {
-    "households": 15196,
+    "households": 15570,
     "leaves_failing": [],
     "max_abs_leaf_gap": 0.0625,
-    "weighted_households": 33491460.013478637,
+    "max_abs_levy_leak": 0.0,
+    "max_abs_pass_through_leak": 2.3283064365386963e-10,
+    "max_abs_wage_leak": 0.0,
+    "weighted_households": 34606747.398391634,
     "worst_leaf": "net_income"
   },
   "versions": {

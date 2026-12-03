@@ -21,6 +21,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -147,6 +148,7 @@ def summarize_run(run, *, include_tx_fallback: bool = False, suppress_gaps: bool
         mask = run.state == state
         out["by_state"][state] = shares(run, mask)
         out["by_state"][state]["unmodeled"] = cell(run[PATHWAY][mask] == "UNMODELED", run.weight[mask])
+        out["by_state"][state]["unmodeled_records"] = int(np.sum(mask & (run[PATHWAY] == "UNMODELED")))
         for pathway in np.unique(run[PATHWAY][mask]):
             sub = mask & (run[PATHWAY] == pathway)
             out["by_state_and_pathway"][f"{state}:{pathway}"] = {
@@ -172,6 +174,11 @@ def summarize_run(run, *, include_tx_fallback: bool = False, suppress_gaps: bool
     return out
 
 
+ISO_TZ_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$"
+)
+
+
 def parse_utc_timestamp(
     value: object, elapsed_seconds: float = 0.0, *, allow_naive: bool = False
 ) -> datetime | None:
@@ -179,6 +186,8 @@ def parse_utc_timestamp(
     if not isinstance(value, str) or not value.strip():
         return None
     s = value.strip()
+    if not allow_naive and not ISO_TZ_RE.match(s):
+        return None
     if "T" not in s:
         return None
     if s.endswith("Z"):
@@ -203,14 +212,29 @@ def junit(path: Path) -> dict:
         all(s.get(k) is not None for k in ("tests", "failures", "errors", "skipped", "time", "timestamp"))
         for s in suites
     )
+    suite_nonneg = False
+    if attrs_complete:
+        try:
+            per_suite = [
+                {k: int(s.get(k, "-1")) for k in ("tests", "failures", "errors", "skipped")}
+                for s in suites
+            ]
+            suite_nonneg = all(
+                all(v >= 0 for v in row.values()) for row in per_suite
+            )
+        except ValueError:
+            per_suite = []
+            suite_nonneg = False
+    else:
+        per_suite = []
     totals = {
-        k: sum(int(s.get(k, 0)) for s in suites) if attrs_complete else -1
+        k: sum(row[k] for row in per_suite) if suite_nonneg else -1
         for k in ("tests", "failures", "errors", "skipped")
     }
     cases = list(root.iter("testcase"))
-    suite_counts_match = attrs_complete and all(
-        len(s.findall("testcase")) == int(s.get("tests", -1))
-        for s in suites
+    suite_counts_match = suite_nonneg and all(
+        len(s.findall("testcase")) == row["tests"]
+        for s, row in zip(suites, per_suite)
     )
     passed_names: set[str] = set()
     failed_or_skipped: list[str] = []
@@ -342,14 +366,20 @@ def render(summary, validation) -> str:
                 " (conditional on cost)"
                 if state == "WA"
                 and pathway == "INSTITUTIONAL_MEDICALLY_NEEDY"
-                and validation["washington_cost_of_care"][f"{own}:income"]["conditional_on_cost_of_care"]
+                and validation["washington_cost_of_care"].get(
+                    f"{own}:medically_needy:income",
+                    validation["washington_cost_of_care"][f"{own}:income"],
+                )["conditional_on_cost_of_care"]
                 else ""
             )
             mn_cond_both = (
                 " (conditional on cost)"
                 if state == "WA"
                 and pathway == "INSTITUTIONAL_MEDICALLY_NEEDY"
-                and validation["washington_cost_of_care"][f"{own}:both"]["conditional_on_cost_of_care"]
+                and validation["washington_cost_of_care"].get(
+                    f"{own}:medically_needy:both",
+                    validation["washington_cost_of_care"][f"{own}:both"],
+                )["conditional_on_cost_of_care"]
                 else ""
             )
             lines.append(
@@ -391,9 +421,10 @@ def render(summary, validation) -> str:
             q = summary["headline"]["carrier"]["gap_quartiles"][state]
             modeled_n = (
                 summary["headline"]["carrier"]["by_state"][state]["both"]["records"]
-                - validation["checks"]["3_unmodeled_under_1pct"]["by_ownership_and_state"][
-                    f"carrier:{state}"
-                ]["unmodeled_records"]
+                - summary["headline"]["carrier"]["by_state"][state]["unmodeled"]["records"]
+                if "unmodeled_records" not in summary["headline"]["carrier"]["by_state"][state]
+                else summary["headline"]["carrier"]["by_state"][state]["both"]["records"]
+                - summary["headline"]["carrier"]["by_state"][state]["unmodeled_records"]
             )
             u50 = " †" if modeled_n < MIN_RECORDS else ""
             fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs) + u50
@@ -623,7 +654,9 @@ def main() -> int:
                 u_n = int(np.sum((st_n == state) & (pw_n == "UNMODELED")))
                 reason_entry = metas[n].get("unmodeled_reasons", {}).get(f"{own}:{state}")
                 covered = 0
-                if (
+                if reason_entry is None or reason_entry == [] or reason_entry == {}:
+                    covered = 0
+                elif (
                     isinstance(reason_entry, dict)
                     and type(reason_entry.get("count")) is int
                     and reason_entry["count"] > 0
@@ -642,6 +675,8 @@ def main() -> int:
                         and bool(e["reason"].strip())
                     ]
                     covered = sum(valid_items) if len(valid_items) == len(reason_entry) else -1
+                else:
+                    covered = -1
                 explained_n = (u_n == 0 and covered == 0) or (u_n > 0 and covered == u_n)
                 all_passes_explained = all_passes_explained and explained_n
                 pass_coverage[f"pass{n}"] = {"unmodeled_records": u_n, "explained_records": covered, "explained": explained_n}
@@ -649,7 +684,7 @@ def main() -> int:
                 **cell_u,
                 "unmodeled_records": unmodeled_count,
                 "by_pass": pass_coverage,
-                "explained": (unmodeled_count == 0) or all_passes_explained,
+                "explained": all_passes_explained,
             }
 
     # Check 0: verify unrounded counts directly from arrays and both pass manifests.
@@ -767,7 +802,14 @@ def main() -> int:
     )
 
     washington = {}
+    wa_mn_by_variant: dict[tuple[str, str], dict] = {}
     for own in OWNERSHIP:
+        for wa in WA_VARIANTS:
+            run = runs[own] if wa == "headline" else Run(
+                passes, "alone", own, wa, excluded_indices=excluded_indices
+            )
+            wa_mn_mask = (run.state == "WA") & (run[PATHWAY] == "INSTITUTIONAL_MEDICALLY_NEEDY")
+            wa_mn_by_variant[(own, wa)] = shares(run, wa_mn_mask)
         for t in TESTS:
             head = summary["washington"][own]["headline"][t]["share"]
             range_shares = [summary["washington"][own][wa][t]["share"] for wa in WA_COST_RANGE]
@@ -779,6 +821,25 @@ def main() -> int:
                 "moves_across_cost_range": moves,
                 "span_across_cost_range": span,
                 "conditional_on_cost_of_care": span > MAX_OWNERSHIP_GAP,
+            }
+            mn_head = wa_mn_by_variant[(own, "headline")][t]["share"]
+            mn_range = [
+                wa_mn_by_variant[(own, wa)][t]["share"]
+                for wa in WA_COST_RANGE
+                if wa_mn_by_variant[(own, wa)][t]["share"] is not None
+            ]
+            mn_span = (max(mn_range) - min(mn_range)) if mn_range else 0.0
+            washington[f"{own}:medically_needy:{t}"] = {
+                "moves_across_cost_range": {
+                    wa: (
+                        wa_mn_by_variant[(own, wa)][t]["share"] - mn_head
+                        if wa_mn_by_variant[(own, wa)][t]["share"] is not None and mn_head is not None
+                        else None
+                    )
+                    for wa in ("cost_6000", "cost_12000")
+                },
+                "span_across_cost_range": mn_span,
+                "conditional_on_cost_of_care": mn_span > MAX_OWNERSHIP_GAP,
             }
     validation = {
         "rule": "docs/piece-b-validation-rule.md",

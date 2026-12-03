@@ -34,7 +34,7 @@
       "skipped": 0,
       "suite_counts_match": true,
       "tests": 82,
-      "timestamp_utc": "2026-12-03T19:41:28Z",
+      "timestamp_utc": "2026-12-03T20:24:27Z",
       "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
@@ -168,9 +168,9 @@
         "hand_checks": "2026-12-03T19:41:44Z",
         "pass1": "2026-12-03T19:09:24Z",
         "pass2": "2026-12-03T19:09:38Z",
-        "property_tests": "2026-12-03T19:41:28Z"
+        "property_tests": "2026-12-03T20:24:27Z"
       },
-      "finished_utc": "2026-12-03T19:41:44Z",
+      "finished_utc": "2026-12-03T20:24:27Z",
       "passes": true
     }
   },
@@ -230,6 +230,30 @@
       },
       "span_across_cost_range": 0.158339222884192
     },
+    "carrier:medically_needy:both": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.10011408211234263,
+        "cost_6000": -0.10637493009024274
+      },
+      "span_across_cost_range": 0.20648901220258536
+    },
+    "carrier:medically_needy:income": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.12542681530236777,
+        "cost_6000": -0.19500330051210935
+      },
+      "span_across_cost_range": 0.3204301158144771
+    },
+    "carrier:medically_needy:resource": {
+      "conditional_on_cost_of_care": false,
+      "moves_across_cost_range": {
+        "cost_12000": 0.0,
+        "cost_6000": 0.0
+      },
+      "span_across_cost_range": 0.0
+    },
     "carrier:resource": {
       "conditional_on_cost_of_care": false,
       "moves_across_cost_range": {
@@ -254,6 +278,30 @@
       },
       "span_across_cost_range": 0.158339222884192
     },
+    "pooled:medically_needy:both": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.10011405199037005,
+        "cost_6000": -0.10637492698108963
+      },
+      "span_across_cost_range": 0.20648897897145968
+    },
+    "pooled:medically_needy:income": {
+      "conditional_on_cost_of_care": true,
+      "moves_across_cost_range": {
+        "cost_12000": 0.12542681530236777,
+        "cost_6000": -0.19500330051210935
+      },
+      "span_across_cost_range": 0.3204301158144771
+    },
+    "pooled:medically_needy:resource": {
+      "conditional_on_cost_of_care": false,
+      "moves_across_cost_range": {
+        "cost_12000": 0.0,
+        "cost_6000": 0.0
+      },
+      "span_across_cost_range": 0.0
+    },
     "pooled:resource": {
       "conditional_on_cost_of_care": false,
       "moves_across_cost_range": {
@@ -263,5 +311,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-03T19:41:45Z"
+  "written_utc": "2026-12-03T20:24:29Z"
 }

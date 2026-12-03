@@ -39,7 +39,8 @@
             "records": 558,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "TX": {
           "both": {
@@ -61,7 +62,8 @@
             "records": 636,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "WA": {
           "both": {
@@ -83,7 +85,8 @@
             "records": 543,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         }
       },
       "by_state_and_pathway": {
@@ -271,7 +274,8 @@
             "records": 558,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "TX": {
           "both": {
@@ -293,7 +297,8 @@
             "records": 636,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "WA": {
           "both": {
@@ -315,7 +320,8 @@
             "records": 543,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         }
       },
       "by_state_and_pathway": {
@@ -505,7 +511,8 @@
             "records": 330,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "TX": {
           "both": {
@@ -527,7 +534,8 @@
             "records": 394,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "WA": {
           "both": {
@@ -549,7 +557,8 @@
             "records": 348,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         }
       },
       "by_state_and_pathway": {
@@ -742,7 +751,8 @@
             "records": 330,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "TX": {
           "both": {
@@ -764,7 +774,8 @@
             "records": 394,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         },
         "WA": {
           "both": {
@@ -786,7 +797,8 @@
             "records": 348,
             "share": 0.0,
             "under_50": false
-          }
+          },
+          "unmodeled_records": 0
         }
       },
       "by_state_and_pathway": {

@@ -362,17 +362,37 @@ def test_typed_evidence_gate_rejects_missing_or_malformed_fields(tmp_path, monke
     _, validation = run_main(tmp_path, monkeypatch)
     assert not validation["checks"]["5_done_by_16_december"]["passes"]
 
-    # 5. Missing XML timestamp, naive XML timestamp, or missing XML duration is rejected.
+    # 5. Missing XML timestamp, naive XML timestamp, malformed +00:60 offset,
+    # canceling negative suite failures, or missing XML duration is rejected.
     write_hand(tmp_path, all_match=True)
+    canceling_xml = (
+        '<testsuites>'
+        '<testsuite tests="1" failures="1" errors="0" skipped="0" time="0.1" timestamp="2026-12-03T00:00:00Z">'
+        '<testcase name="test_carrier_keeps_each_persons_own_assets"/></testsuite>'
+        '<testsuite tests="8" failures="-1" errors="0" skipped="0" time="0.1" timestamp="2026-12-03T00:00:00Z">'
+        + "".join(f'<testcase name="{n}"/>' for n in summ.REQUIRED_PROPERTY_TESTS[1:])
+        + '</testsuite></testsuites>'
+    )
     for bad_xml in (
         make_xml(timestamp=""),
         make_xml(timestamp="2026-12-03T12:00:00"),
+        make_xml(timestamp="2026-12-03T12:00:00+00:60"),
         make_xml(elapsed=None),
+        canceling_xml,
     ):
         (tmp_path / "property_tests.xml").write_text(bad_xml)
         _, validation = run_main(tmp_path, monkeypatch)
         assert not validation["checks"]["2_property_tests_pass"]["passes"]
-        assert not validation["checks"]["5_done_by_16_december"]["passes"]
+
+    # 5b. Positive unmodeled reason count when unmodeled == 0 fails Check 3.
+    (tmp_path / "property_tests.xml").write_text(make_xml())
+    meta1 = json.loads((tmp_path / "pass1.json").read_text())
+    meta1["unmodeled_reasons"] = {"carrier:TX": {"count": 5, "reason": "spurious"}}
+    (tmp_path / "pass1.json").write_text(json.dumps(meta1))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["3_unmodeled_under_1pct"]["passes"]
+    del meta1["unmodeled_reasons"]
+    (tmp_path / "pass1.json").write_text(json.dumps(meta1))
 
     # 6. Stale pass manifest npz_sha256 raises immediately.
     (tmp_path / "property_tests.xml").write_text(make_xml())

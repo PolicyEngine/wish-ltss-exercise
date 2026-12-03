@@ -48,6 +48,9 @@ PEOPLE = {
     "l": (702, "de2", 6, 90, 500, 9_000, 0),
     "m": (801, "tx3", 8, 74, 2_500, 18_000, 0),  # TX couple failing couple resource limit -> unit 1 fallback
     "n": (802, "tx3", 8, 76, 1_000, 12_000, 0),
+    # WA high-income target ($114k/yr = $9,500/mo): fails cost_6000 & headline ($9k),
+    # passes cost_12000 ($12k) and expenses_1000 ($9.5k - $1k <= $9k).
+    "o": (901, "wa3", 10, 78, 1_000, 114_000, 0),
 }
 HOUSEHOLDS = {
     "tx": (14, "TX"),
@@ -58,8 +61,9 @@ HOUSEHOLDS = {
     "wa2": (16, "WA"),
     "de2": (17, "DE"),
     "tx3": (18, "TX"),
+    "wa3": (19, "WA"),
 }
-TARGETS = [True, True, True, False, True, False, False, True, True, True, True, True, True, True]
+TARGETS = [True, True, True, False, True, False, False, True, True, True, True, True, True, True, True]
 
 
 def population_situation():
@@ -152,7 +156,7 @@ def assert_gaps_agree(out, gap):
 
 @pytest.mark.parametrize("ownership", pop.OWNERSHIP)
 @pytest.mark.parametrize("pass_number", [1, 2])
-@pytest.mark.parametrize("wa_variant", ["headline", "cost_6000", "expenses_1000"])
+@pytest.mark.parametrize("wa_variant", list(pop.WA_VARIANTS))
 def test_branch_answers_equal_one_case_runs(sim, ownership, pass_number, wa_variant):
     s, _ = screen.structure(sim)
     values = model_values(sim, s)
@@ -200,6 +204,12 @@ def test_branch_answers_equal_one_case_runs(sim, ownership, pass_number, wa_vari
         assert by_pid[301]["both"]
         # pid 501 (TX, $5,000/mo > $2,982 -> fails income).
         assert not by_pid[501]["income"] and by_pid[501]["resource"]
+    if pass_number == 1:
+        # pid 901 (WA, $9,500/mo, $1k bank): eligibility MUST flip across WA variants.
+        assert by_pid[901]["pathway"] == "INSTITUTIONAL_MEDICALLY_NEEDY"
+        expected_901 = wa_variant in ("cost_12000", "expenses_1000")
+        assert by_pid[901]["income"] is expected_901
+        assert by_pid[901]["both"] is expected_901
 
 
 def same_facility_situation(state, i, j, values, resources):

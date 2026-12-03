@@ -41,7 +41,7 @@
   "cases": 30,
   "checks": 60,
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
-  "finished_utc": "2026-12-03T15:12:42Z",
+  "finished_utc": "2026-12-03T19:09:54Z",
   "independent_age_matches_h5": true,
   "independent_asset_components": [
     "bank_account_assets",
@@ -60,12 +60,12 @@
   },
   "passes_checked": {
     "1": {
-      "finished_utc": "2026-12-03T15:11:19Z",
-      "npz_sha256": "dbaa536e203de921da2f579df7fe2f687f1092fb7fe6f9a7fedc521e72f53303"
+      "finished_utc": "2026-12-03T19:09:24Z",
+      "npz_sha256": "18f66e4b130189028bb7482caf5277b0a9bebaed06e8cbdc16f90a9686322605"
     },
     "2": {
-      "finished_utc": "2026-12-03T15:11:35Z",
-      "npz_sha256": "b940c2d76e4139a07f8682062d515e361159aadbadb351736b325a71ce0d808b"
+      "finished_utc": "2026-12-03T19:09:38Z",
+      "npz_sha256": "cd6c4ab4697576e71b6bcbe30f91c6f5924f535d621d32fd60696135e5d26c23"
     }
   },
   "unit_size_mismatches": 0

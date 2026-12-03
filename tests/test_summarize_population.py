@@ -125,20 +125,41 @@ def made_up(
             saved[f"{name}:{summ.INCOME}"] = both | (rng.random(k) < 0.3)
             saved[f"{name}:{summ.RESOURCE}"] = both | (rng.random(k) < 0.3)
             saved[f"{name}:{summ.BOTH}"] = both
-            saved[f"{name}:income_gap"] = rng.normal(0, 500, k)
-            saved[f"{name}:resource_gap"] = rng.normal(0, 5_000, k)
+            inc_el = saved[f"{name}:{summ.INCOME}"]
+            res_el = saved[f"{name}:{summ.RESOURCE}"]
+            inc_gap = np.where(inc_el, rng.uniform(10.0, 500.0, k), -rng.uniform(10.0, 500.0, k))
+            res_gap = np.where(res_el, rng.uniform(100.0, 5_000.0, k), -rng.uniform(100.0, 5_000.0, k))
+            if gap_errors and name == "alone:carrier:headline" and number == 1:
+                # Flip sign on gap_errors modeled rows so recomputation matches manifest.
+                modeled_rows = np.flatnonzero(saved[f"{name}:{summ.PATHWAY}"] != "UNMODELED")[:gap_errors]
+                inc_gap[modeled_rows] = np.where(inc_el[modeled_rows], -50.0, 50.0)
+            saved[f"{name}:income_gap"] = inc_gap
+            saved[f"{name}:resource_gap"] = res_gap
             if mode == "same_facility":
                 saved[f"{name}:medicaid_ltss_assistance_unit_size"] = np.where(
                     (s.state[index] == "TX") & (rng.random(k) < 0.5), 1, 2
                 )
             truth.setdefault(name, {}).setdefault("index", []).append(index)
             truth[name].setdefault("both", []).append(both)
-        np.savez_compressed(tmp_path / f"pass{number}.npz", **saved)
+        npz_path = tmp_path / f"pass{number}.npz"
+        np.savez_compressed(npz_path, **saved)
+        npz_sha = hashlib.sha256(npz_path.read_bytes()).hexdigest()
+        gap_map = {}
+        for mode, own, wa in runs:
+            rname = f"{mode}:{own}:{wa}"
+            gap_map[rname] = pop.gap_disagreements(
+                saved[f"{rname}:{summ.PATHWAY}"],
+                saved[f"{rname}:income_gap"],
+                saved[f"{rname}:{summ.INCOME}"],
+                saved[f"{rname}:resource_gap"],
+                saved[f"{rname}:{summ.RESOURCE}"],
+            )
         (tmp_path / f"pass{number}.json").write_text(
             json.dumps(
                 {
+                    "npz_sha256": npz_sha,
                     "finished_utc": f"2026-12-03T00:00:0{number}Z",
-                    "gap_disagreements": {"alone:carrier:headline": {"income": gap_errors, "resource": 0}},
+                    "gap_disagreements": gap_map,
                     "input_checks": {
                         "counts_match_rule": True,
                         "income_check_passes": True,
@@ -304,3 +325,54 @@ def test_gaps_that_contradict_the_screen_are_withheld_everywhere(tmp_path, monke
     for state in summ.STATES:
         assert summary["headline"]["carrier"]["gap_quartiles"][state]["income_gap"] == [None, None, None]
         assert summary["headline"]["carrier"]["gap_quartiles"][state]["resource_gap"] == [None, None, None]
+
+
+def test_typed_evidence_gate_rejects_missing_or_malformed_fields(tmp_path, monkeypatch):
+    made_up(tmp_path)
+    # 1. Missing unit_size_mismatches fails check 1.
+    hand = json.loads((tmp_path / "hand_checks.json").read_text())
+    del hand["unit_size_mismatches"]
+    (tmp_path / "hand_checks.json").write_text(json.dumps(hand))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["1_hand_checks_match"]["passes"]
+    assert not validation["validated"]
+
+    # 2. String "false" for independent_age_matches_h5 fails check 1.
+    write_hand(tmp_path, all_match=True)
+    hand = json.loads((tmp_path / "hand_checks.json").read_text())
+    hand["independent_age_matches_h5"] = "false"
+    (tmp_path / "hand_checks.json").write_text(json.dumps(hand))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["1_hand_checks_match"]["passes"]
+
+    # 3. Negative max gap fails check 1.
+    write_hand(tmp_path, all_match=True)
+    hand = json.loads((tmp_path / "hand_checks.json").read_text())
+    hand["max_snapshot_abs_gap"] = -0.5
+    (tmp_path / "hand_checks.json").write_text(json.dumps(hand))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["1_hand_checks_match"]["passes"]
+
+    # 4. Timezone offset crossing into Dec 17 UTC fails check 5.
+    write_hand(tmp_path, all_match=True)
+    hand = json.loads((tmp_path / "hand_checks.json").read_text())
+    hand["finished_utc"] = "2026-12-16T23:30:00-05:00"
+    (tmp_path / "hand_checks.json").write_text(json.dumps(hand))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["5_done_by_16_december"]["passes"]
+
+    # 5. Missing XML timestamp is rejected (never falls back to pass1).
+    write_hand(tmp_path, all_match=True)
+    (tmp_path / "property_tests.xml").write_text(make_xml(timestamp=""))
+    _, validation = run_main(tmp_path, monkeypatch)
+    assert not validation["checks"]["2_property_tests_pass"]["passes"]
+    assert not validation["checks"]["5_done_by_16_december"]["passes"]
+
+    # 6. Stale pass manifest npz_sha256 raises immediately.
+    (tmp_path / "property_tests.xml").write_text(make_xml())
+    meta = json.loads((tmp_path / "pass1.json").read_text())
+    meta["npz_sha256"] = "0" * 64
+    (tmp_path / "pass1.json").write_text(json.dumps(meta))
+    monkeypatch.setattr(sys, "argv", ["summarize_population.py", "--dir", str(tmp_path)])
+    with pytest.raises(RuntimeError, match="npz_sha256"):
+        summ.main()

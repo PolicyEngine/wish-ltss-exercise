@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import resource
@@ -293,7 +294,9 @@ def main() -> int:
             saved[f"{name}:{key}"] = np.asarray(values)
         progress(f"{name}: {int(applicant.sum())} applicants; gap disagreements {disagreements[name]}")
 
-    np.savez_compressed(args.out / f"pass{args.pass_number}.npz", **saved)
+    npz_path = args.out / f"pass{args.pass_number}.npz"
+    np.savez_compressed(npz_path, **saved)
+    meta["npz_sha256"] = hashlib.sha256(npz_path.read_bytes()).hexdigest()
     meta["runs"] = [":".join(r) for r in runs]
     meta["gap_disagreements"] = disagreements
     meta["memory_peak_gb"] = peak_gb()

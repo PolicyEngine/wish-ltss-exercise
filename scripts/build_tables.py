@@ -18,13 +18,14 @@ from wish_ltss.scenarios import LEVIES
 RESULTS = Path("results")
 SCENARIOS = [
     "hr4289",
+    "arc_exempt_59",
     "arc_exempt_60",
     "arc_exempt_61",
     "arc_exempt_62",
     "arc_exempt_63",
     "arc_all_workers",
 ]
-DETAILED = ["hr4289", "arc_exempt_60", "arc_exempt_62"]
+DETAILED = ["hr4289", "arc_exempt_59", "arc_exempt_60", "arc_exempt_62"]
 B = 1e9
 
 # ARC/Oliver Wyman/GCG, Appendix B.1, tax contributions in $ billions.
@@ -139,10 +140,11 @@ def national_section(runs) -> str:
         "not as its own term. \"Workers\" counts people with positive baseline "
         "`payroll_tax_gross_wages` or `taxable_self_employment_income`. H.R. 4289 is modeled "
         "as an approximation over PolicyEngine's frame wages and self-employment income "
-        "(without separating grandfathered public employment under §3121(u)(2)(C) or "
-        "railroad compensation under §§3201–3221), distinct from H.R. 2082's §4(b) Treasury "
-        "appropriations. ARC's 0.85%/0.85% split and self-employment net-earnings treatment "
-        "are modeling assumptions.\n\n"
+        "(without separating pre-1986 state and local employees brought in because H.R. 4289 "
+        "§5(a)(4)(C) makes the §3121(u)(2)(C) continuing-employment exception inapplicable, "
+        "or railroad compensation under §§3201–3221), distinct from H.R. 2082's §4(b) "
+        "Treasury appropriations. ARC's 0.85%/0.85% split and self-employment net-earnings "
+        "treatment are modeling assumptions.\n\n"
         + table(["", *[LEVIES[k].label for k in names]], rows)
     )
 
@@ -326,36 +328,37 @@ def _bridge_for(run, cohort_label: str) -> list[list[str]]:
 
 
 def bridge_section(runs) -> str:
-    primary = runs.get("arc_exempt_60") or runs.get("arc_exempt_62")
+    primary = runs.get("arc_exempt_60") or runs.get("arc_exempt_59") or runs.get("arc_exempt_62")
     if primary is None:
         return ""
     lines = [
         "## Reconciling ARC's base\n\n"
         "ARC's contribution line is the new levy alone, so the comparison is with the "
         "surcharge. ARC's projection begins 30 July 2025 and exempts people 61 or older at "
-        "the start (§3). In the pinned dataset (`populace_us_2024.h5`), weights are "
-        "calibrated to CY 2024 Census PEP (1 July 2024) resident population by age, and "
-        "`policyengine-us` carries frame ages forward unchanged into 2026 "
-        "(`share_people_age_differs_2024_2026 = 0`). Under that verified 2024 age reference, "
-        "**frame ages 60+ (`arc_exempt_60`) and 61+ (`arc_exempt_61`)** bracket the start "
-        "cohort (1 July 2024 PEP age 60+ is 61+ by 30 July 2025; year-end 2024 `60` "
-        "straddles 30 July 2025). Under a 2026-age reading (treating frame ages as 2026 ages), "
-        "**frame ages 62+ (`arc_exempt_62`) and 63+ (`arc_exempt_63`)** bracket the split "
-        "cohort.\n\n"
+        "the start (§3, i.e., born on or before 30 July 1964). In the pinned dataset "
+        "(`populace_us_2024.h5`), nominal period is 2024 and stored `age` equals CPS `A_AGE` "
+        "from 2022–2024 source records carried forward unchanged into 2026 "
+        "(`share_people_age_differs_2024_2026 = 0`), leaving individual age reference dates "
+        "and earnings by birth cohort unresolved. Accordingly, all five ARC exempt runs are "
+        "reported in parallel as **fixed frame-age sensitivities**: exact 1 July 2024 "
+        "individual ages would require **59+/60+** (someone born 15 July 1964 was 59 on "
+        "1 July 2024 and 61 on 30 July 2025), **60+/61+** corresponds to a year-end 2024 "
+        "convention, and **62+/63+** corresponds to a year-end 2026 convention.\n\n"
         "ARC Appendix B.1 reports program-year contributions of $184B (2025 row) and $195B "
         "(2026 row), noting \"2025 represents July 31, 2025 through June 30, 2026\" (which "
         "leaves 1–30 July ambiguous). Interpolations for calendar 2026 are approximate "
         "($189.5B at 0.5/0.5; $188.6B at 7/12 and 5/12).\n"
     ]
-    if "arc_exempt_60" in runs:
-        lines.append("### 2024-age frame: frame age 60+ exempt (`arc_exempt_60`)\n")
-        lines.append(table(["Step", "$B"], _bridge_for(runs["arc_exempt_60"], "frame age 60+")) + "\n")
-    if "arc_exempt_61" in runs:
-        lines.append("### 2024-age frame: frame age 61+ exempt (`arc_exempt_61`)\n")
-        lines.append(table(["Step", "$B"], _bridge_for(runs["arc_exempt_61"], "frame age 61+")) + "\n")
-    if "arc_exempt_62" in runs:
-        lines.append("### 2026-age illustration: frame age 62+ exempt (`arc_exempt_62`)\n")
-        lines.append(table(["Step", "$B"], _bridge_for(runs["arc_exempt_62"], "frame age 62+")) + "\n")
+    for key, heading, cohort in (
+        ("arc_exempt_59", "Fixed frame-age sensitivity: frame age 59+ exempt (`arc_exempt_59`)", "frame age 59+"),
+        ("arc_exempt_60", "Fixed frame-age sensitivity: frame age 60+ exempt (`arc_exempt_60`)", "frame age 60+"),
+        ("arc_exempt_61", "Fixed frame-age sensitivity: frame age 61+ exempt (`arc_exempt_61`)", "frame age 61+"),
+        ("arc_exempt_62", "Fixed frame-age sensitivity: frame age 62+ exempt (`arc_exempt_62`)", "frame age 62+"),
+        ("arc_exempt_63", "Fixed frame-age sensitivity: frame age 63+ exempt (`arc_exempt_63`)", "frame age 63+"),
+    ):
+        if key in runs:
+            lines.append(f"### {heading}\n")
+            lines.append(table(["Step", "$B"], _bridge_for(runs[key], cohort)) + "\n")
     if "arc_all_workers" in runs:
         all_w = runs["arc_all_workers"]["meta"]["national"]["surcharge_total"]
         lines.append(f"Illustrative all-worker surcharge (nobody exempt): **${billions(all_w)}B**.\n")
@@ -364,7 +367,7 @@ def bridge_section(runs) -> str:
     single.index = single.index.astype(int)
     base = single["wages"] + single["taxable_self_employment_income"]
     cut_rows = []
-    for cutoff in (60, 61, 62, 63, 64):
+    for cutoff in (59, 60, 61, 62, 63, 64):
         liable = base[base.index < cutoff].sum()
         cut_rows.append(
             [
@@ -378,10 +381,10 @@ def bridge_section(runs) -> str:
         "bases by single year of frame age:\n\n"
         + table(["Exempt", "Static surcharge on the rest $B", "Exempt cohort's base × 1.70% $B"], cut_rows)
         + "\n\nThe remaining gaps between modeled surcharges and ARC's Appendix B.1 rows "
-        "are unexplained here. Candidate sources: unadvanced frame ages from 2024 to 2026, "
-        "ARC's OASDI Trustees Report wage projection and covered-earnings definition, "
-        "the modeled 0.85%/0.85% split and self-employment treatment, and public-sector / "
-        "railroad / §1402 coverage differences.\n"
+        "are unexplained here. Candidate sources: unadvanced frame ages from 2024 to 2026 "
+        "and unresolved birth-cohort earnings dates, ARC's OASDI Trustees Report wage "
+        "projection and covered-earnings definition, the modeled 0.85%/0.85% split and "
+        "self-employment treatment, and public-sector / railroad / §1402 coverage differences.\n"
     )
     return "\n".join(lines)
 
@@ -533,6 +536,68 @@ def households_section() -> str:
     return "\n".join(out)
 
 
+def moop_offsets_section() -> str:
+    folder = RESULTS / "moop_offsets"
+    if not (folder / "moop_offsets.csv").exists():
+        return ""
+    df = pd.read_csv(folder / "moop_offsets.csv")
+    out = ["## Steady-state beneficiary MOOP-reduction & dual-side interactions (Piece D, 2026)\n"]
+    out.append(
+        "Constructed steady-state household examples showing cross-program tax and benefit "
+        "feedbacks when a hypothetical WISH payment ($3,600/mo = $43,200/yr full; $540/mo = "
+        "$6,480/yr 6/40 minimum) lowers unreimbursed out-of-pocket medical/LTC expenses "
+        "(`other_medical_expenses`) by either 100% or 50% of the benefit (capped at baseline "
+        "MOOP), while §235(h) excludes the WISH payment itself from SNAP, HUD, and Medicaid "
+        "countable income. Potential federal taxation of benefits under IRC §86 is omitted. "
+        "`NJ` is included alongside `TX`, `DE`, and `WA` to show a state with a 2% gross-income "
+        "medical-deduction floor (note: in `itemizing_retiree_middle`, NJ's senior pension "
+        "exclusion shields the $80k pension while `itemizing_retiree_high` and the working-spouse "
+        "couple show large NJ state tax clawbacks; at pinned `policyengine-us 2.154.3`, "
+        "`de_itemized_deductions_unit` does not yet include `medical_expense_deduction`). "
+        "Positive tax changes and negative SNAP/HUD changes are "
+        "automatic fiscal clawbacks that reduce net federal/state cost; `SPM net income change` "
+        "combines out-of-pocket savings with all tax, transfer, and (for the ARC couple cases) "
+        "payroll-levy/wage-pass-through changes.\n"
+    )
+    rows = []
+    for _, r in df.iterrows():
+        rows.append(
+            [
+                r["case"],
+                r["state"],
+                f"{int(round(100 * r['oop_offset_share']))}%",
+                dollars(r["moop_reduction"]),
+                dollars(r["arc_surcharge"]) if r["apply_arc_levy"] else "–",
+                dollars(r["fed_income_tax_change"]),
+                dollars(r["state_income_tax_change"]),
+                dollars(r["snap_change"]),
+                dollars(r["hud_assistance_change"]),
+                f"{r['tax_benefit_clawback_pct_of_moop']:.1f}%" if r["moop_reduction"] > 0 else "–",
+                dollars(r["spm_net_income_change"]),
+            ]
+        )
+    out.append(
+        table(
+            [
+                "Case",
+                "State",
+                "OOP offset",
+                "MOOP cut $",
+                "ARC levy $",
+                "Fed tax Δ $",
+                "State tax Δ $",
+                "SNAP Δ $",
+                "HUD Δ $",
+                "Clawback % MOOP",
+                "SPM net Δ $",
+            ],
+            rows,
+        )
+        + "\n"
+    )
+    return "\n".join(out)
+
+
 def main() -> int:
     runs = {k: v for k in SCENARIOS if (v := load(k)) is not None}
     missing = [k for k in SCENARIOS if k not in runs]
@@ -573,6 +638,9 @@ def main() -> int:
             parts.append("\n" + residual_section(runs["hr4289"]))
         parts.append("\n" + bridge_section(runs))
     parts.append("\n" + households_section())
+    moop_md = moop_offsets_section()
+    if moop_md:
+        parts.append("\n" + moop_md)
     (RESULTS / "TABLES.md").write_text("\n".join(parts))
     print(f"wrote {RESULTS / 'TABLES.md'}; scenarios {list(runs)}; missing {missing}")
     return 0

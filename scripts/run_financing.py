@@ -227,9 +227,10 @@ def load_baseline(directory: Path, found_versions: dict) -> tuple[dict, dict, di
 def same(name: str, ours: np.ndarray, saved: np.ndarray, checks: dict) -> None:
     """Fail unless a value this run computes matches the saved baseline."""
     ours = np.asarray(ours)
+    saved = np.asarray(saved)
     if ours.shape != saved.shape:
         raise RuntimeError(f"{name}: shape {ours.shape} here, {saved.shape} saved")
-    if ours.dtype.kind in "US" or saved.dtype.kind in "US":
+    if ours.dtype.kind in "USiub" or saved.dtype.kind in "USiub":
         if not np.array_equal(ours, saved):
             raise RuntimeError(f"{name} differs from the saved baseline")
         checks[name] = 0.0
@@ -301,6 +302,26 @@ def main() -> int:
     alignment = {}
     same("person_id", arr(reform.calculate("person_id", YEAR)), saved["person_id"], alignment)
     same("household_id", arr(reform.calculate("household_id", YEAR)), saved["household_id"], alignment)
+    same(
+        "baseline_branch_person_id",
+        arr(reform.baseline.calculate("person_id", YEAR)),
+        saved["person_id"],
+        alignment,
+    )
+    same(
+        "baseline_branch_household_id",
+        arr(reform.baseline.calculate("household_id", YEAR)),
+        saved["household_id"],
+        alignment,
+    )
+    hh_id_r = arr(reform.calculate("household_id", YEAR))
+    hh_id_b = arr(reform.baseline.calculate("household_id", YEAR))
+    same(
+        "person_household_membership",
+        np.asarray(reform.map_result(hh_id_r, "household", "person")),
+        np.asarray(reform.baseline.map_result(hh_id_b, "household", "person")),
+        alignment,
+    )
     same("person_weight", values(reform, "person_weight"), saved["person_weight"], alignment)
     same("household_weight", values(reform, "household_weight"), saved["household_weight"], alignment)
     same("age", values(reform, "age"), saved["age"], alignment)

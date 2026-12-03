@@ -196,6 +196,8 @@ def main() -> int:
         meta = json.loads((args.dir / f"pass{n}.json").read_text())
         if meta.get("dataset_sha256_checked") != pins.DATASET_SHA256:
             raise RuntimeError(f"pass {n} checked a different dataset SHA-256")
+        if meta.get("npz_sha256") != digest:
+            raise RuntimeError(f"pass {n} manifest npz_sha256 does not match pass{n}.npz bytes")
         if not np.array_equal(arrays["person_id"], ids["person"]):
             raise RuntimeError(f"pass {n}'s person order differs from the file's")
         passes[n] = arrays
@@ -303,7 +305,13 @@ def main() -> int:
             max_res_gap = max(resource_gaps.values())
             snapshot_expected = sum(assigned.values()) if spouse is not None else 0.0
             snapshot_f32_expected = float(np.float32(snapshot_expected))
-            snapshot_actual = float(
+            snapshot_first_pop = float(
+                saved[f"{run}:medicaid_ltss_couple_countable_resources_at_first_institutionalization"][k]
+            )
+            snapshot_recent_pop = float(
+                saved[f"{run}:wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization"][k]
+            )
+            snapshot_first_hh = float(
                 arr(
                     sim.calculate(
                         "medicaid_ltss_couple_countable_resources_at_first_institutionalization",
@@ -311,15 +319,32 @@ def main() -> int:
                     )
                 )[row]
             )
-            snapshot_gap = abs(snapshot_actual - snapshot_f32_expected)
+            snapshot_recent_hh = float(
+                arr(
+                    sim.calculate(
+                        "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization",
+                        MONTH,
+                    )
+                )[row]
+            )
+            snapshot_gap = max(
+                abs(snapshot_first_pop - snapshot_f32_expected),
+                abs(snapshot_recent_pop - snapshot_f32_expected),
+                abs(snapshot_first_pop - snapshot_first_hh),
+                abs(snapshot_recent_pop - snapshot_recent_hh),
+            )
             snapshot_f64_tol = max(0.01, float(np.spacing(np.float32(abs(snapshot_expected)))))
+            snapshot_f64_gap = max(
+                abs(snapshot_first_pop - snapshot_expected),
+                abs(snapshot_recent_pop - snapshot_expected),
+            )
             all_ok = (
                 all(match.values())
                 and unit_match
                 and income_gap <= 0.01
                 and max_res_gap <= 0.01
                 and snapshot_gap <= 0.01
-                and abs(snapshot_actual - snapshot_expected) <= snapshot_f64_tol
+                and snapshot_f64_gap <= snapshot_f64_tol
             )
             results.append(
                 {

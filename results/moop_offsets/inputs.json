@@ -1,0 +1,1930 @@
+{
+  "couple_both_in_effect_arc:DE": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "10003"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "DE"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_both_in_effect_arc:NJ": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "34003"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "NJ"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_both_in_effect_arc:TX": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "48201"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "TX"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_both_in_effect_arc:WA": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "53033"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "WA"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_financing_only_arc:DE": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "10003"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "DE"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 0.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_financing_only_arc:NJ": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "34003"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "NJ"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 0.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_financing_only_arc:TX": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "48201"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "TX"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 0.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "couple_financing_only_arc:WA": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "53033"
+        },
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "state_code": {
+          "2026": "WA"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 72
+        },
+        "bank_account_assets": {
+          "2026": 10000.0
+        },
+        "other_medical_expenses": {
+          "2026": 0.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      },
+      "spouse": {
+        "age": {
+          "2026": 58
+        },
+        "bank_account_assets": {
+          "2026": 50000.0
+        },
+        "employment_income": {
+          "2026": 90000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant",
+          "spouse"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_high:DE": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "10003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "DE"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 108000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 36000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 160000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_high:NJ": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "34003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "NJ"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 108000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 36000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 160000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_high:TX": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "48201"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "TX"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 108000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 36000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 160000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_high:WA": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "53033"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "WA"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 108000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 36000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 160000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_middle:DE": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "10003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "DE"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 24000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 80000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_middle:NJ": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "34003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "NJ"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 24000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 80000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_middle:TX": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "48201"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "TX"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 24000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 80000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "itemizing_retiree_middle:WA": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "53033"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "WA"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 72000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 24000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 80000.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": false
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_hud_full:DE": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "10003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "pha_payment_standard": {
+          "2026": 18000.0
+        },
+        "state_code": {
+          "2026": "DE"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 18000.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "hud_gross_rent": {
+          "2026": 18000.0
+        },
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": true
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": true
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_hud_full:NJ": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "34003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "pha_payment_standard": {
+          "2026": 18000.0
+        },
+        "state_code": {
+          "2026": "NJ"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 18000.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "hud_gross_rent": {
+          "2026": 18000.0
+        },
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": true
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": true
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_hud_full:TX": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "48201"
+        },
+        "members": [
+          "applicant"
+        ],
+        "pha_payment_standard": {
+          "2026": 18000.0
+        },
+        "state_code": {
+          "2026": "TX"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 18000.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "hud_gross_rent": {
+          "2026": 18000.0
+        },
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": true
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": true
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_hud_full:WA": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "53033"
+        },
+        "members": [
+          "applicant"
+        ],
+        "pha_payment_standard": {
+          "2026": 18000.0
+        },
+        "state_code": {
+          "2026": "WA"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 18000.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "hud_gross_rent": {
+          "2026": 18000.0
+        },
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": true
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": true
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_min:DE": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "10003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "DE"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_min:NJ": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "34003"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "NJ"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_min:TX": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "48201"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "TX"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  },
+  "modest_retiree_snap_min:WA": {
+    "families": {
+      "family": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "households": {
+      "household": {
+        "county_fips": {
+          "2026": "53033"
+        },
+        "members": [
+          "applicant"
+        ],
+        "state_code": {
+          "2026": "WA"
+        }
+      }
+    },
+    "marital_units": {
+      "unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    },
+    "people": {
+      "applicant": {
+        "age": {
+          "2026": 78
+        },
+        "bank_account_assets": {
+          "2026": 1500.0
+        },
+        "other_medical_expenses": {
+          "2026": 12000.0
+        },
+        "rent": {
+          "2026": 0.0
+        },
+        "social_security_retirement": {
+          "2026": 18000.0
+        },
+        "taxable_private_pension_income": {
+          "2026": 0.0
+        }
+      }
+    },
+    "spm_units": {
+      "spm_unit": {
+        "members": [
+          "applicant"
+        ],
+        "receives_housing_assistance": {
+          "2026": false
+        },
+        "takes_up_housing_assistance_if_eligible": {
+          "2026": false
+        },
+        "takes_up_snap_if_eligible": {
+          "2026": true
+        }
+      }
+    },
+    "tax_units": {
+      "tax_unit": {
+        "members": [
+          "applicant"
+        ]
+      }
+    }
+  }
+}

@@ -7,14 +7,18 @@ Two policy designs, plus age-cutoff brackets and an all-worker illustration:
   self-employment income, all uncapped. It is a parameter reform: the levy
   adds to the existing Medicare rates, which the model's employer-incidence
   module and self-employment deduction factor already read.
-- ``arc_exempt_60``..``arc_exempt_63``: ARC/Oliver Wyman/GCG's solved 1.70%
+- ``arc_exempt_59``..``arc_exempt_63``: ARC/Oliver Wyman/GCG's solved 1.70%
   level rate on uncapped wages and self-employment income, split 0.85% employee
   and 0.85% employer (an assumption, since ARC gives no split). People 61 or
   older at the program's 30 July 2025 start pay nothing. Because the pinned
-  population file's ages are 2024 Census PEP ages (unadvanced in 2026), frame
-  ages 60+ and 61+ bracket the start cohort on the population file, whereas
-  frame ages 62+ and 63+ bracket it under a 2026-age reading (used for
-  constructed July 2026 households).
+  population file stores unadvanced pooled 2022–2024 CPS ``A_AGE`` carried
+  forward into 2026 (``share_people_age_differs_2024_2026 = 0``), individual
+  birth dates and cohort earnings are unresolved: ``59+``/``60+`` correspond to
+  exact 1 July 2024 individual ages (someone born 15 July 1964 was 59 on
+  1 July 2024 and 61 on 30 July 2025), ``60+``/``61+`` to a year-end 2024
+  convention, and ``62+``/``63+`` to a year-end 2026 convention (used for
+  constructed July 2026 households). All five are reported in parallel as fixed
+  frame-age sensitivities.
 - ``arc_all_workers``: ARC's rate on every worker, for illustration only.
 
 The structural reform replaces ``employee_medicare_tax``,
@@ -56,13 +60,14 @@ MEDICARE_EMPLOYER = 0.0145
 MEDICARE_SELF_EMPLOYMENT = 0.029
 
 # ARC's projection, and so its program, starts on 30 July 2025 (ARC report
-# section 3) and exempts people 61 or older at the start. Because the pinned
-# population file calibrates weights to CY 2024 Census PEP (1 July 2024) and
-# policyengine-us carries frame ages forward unchanged into 2026, 60+ (mid-2024
-# alignment) and 61+ (year-end 2024 strict <=1963 birth-year cutoff) bracket the
-# start cohort on the 2024-age frame, while 62+ and 63+ bracket it if frame ages
-# are read as 2026 ages (and 62+ matches constructed July 2026 households).
+# section 3) and exempts people 61 or older at the start (born on or before
+# 30 July 1964). Because the pinned population file stores unadvanced 2022-2024
+# CPS A_AGE carried forward into 2026, 59+/60+ brackets exact 1 July 2024
+# individual ages, 60+/61+ brackets a year-end 2024 convention, and 62+/63+
+# brackets a year-end 2026 convention (62+ matches constructed July 2026
+# households). All five are run in parallel as fixed frame-age sensitivities.
 ARC_START = "2025-07-30"
+ARC_EXEMPT_AGE_2024_MIDYEAR = 59
 ARC_EXEMPT_AGE_2024_PEP = 60
 ARC_EXEMPT_AGE_2024_YEAREND = 61
 ARC_EXEMPT_AGE_2026_LOWER = 62
@@ -93,13 +98,21 @@ HR4289 = Levy(
     0.006,
     label="H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers",
 )
+ARC_EXEMPT_59 = Levy(
+    "arc_exempt_59",
+    0.0085,
+    0.0085,
+    0.017,
+    exempt_age=ARC_EXEMPT_AGE_2024_MIDYEAR,
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 59+ (fixed frame-age sensitivity)",
+)
 ARC_EXEMPT_60 = Levy(
     "arc_exempt_60",
     0.0085,
     0.0085,
     0.017,
     exempt_age=ARC_EXEMPT_AGE_2024_PEP,
-    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (2024 frame: mid-2024 PEP cohort)",
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 60+ (fixed frame-age sensitivity)",
 )
 ARC_EXEMPT_61 = Levy(
     "arc_exempt_61",
@@ -107,7 +120,7 @@ ARC_EXEMPT_61 = Levy(
     0.0085,
     0.017,
     exempt_age=ARC_EXEMPT_AGE_2024_YEAREND,
-    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 61+ (2024 frame: year-end 2024 upper bound)",
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 61+ (fixed frame-age sensitivity)",
 )
 ARC_EXEMPT_62 = Levy(
     "arc_exempt_62",
@@ -115,7 +128,7 @@ ARC_EXEMPT_62 = Levy(
     0.0085,
     0.017,
     exempt_age=ARC_EXEMPT_AGE_2026_LOWER,
-    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (2026-age lower bound)",
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 62+ (fixed frame-age sensitivity)",
 )
 ARC_EXEMPT_63 = Levy(
     "arc_exempt_63",
@@ -123,7 +136,7 @@ ARC_EXEMPT_63 = Levy(
     0.0085,
     0.017,
     exempt_age=ARC_EXEMPT_AGE_2026_UPPER,
-    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 63+ (2026-age upper bound)",
+    label="ARC 1.70% (0.85% + 0.85%), exempt frame age 63+ (fixed frame-age sensitivity)",
 )
 ARC_ALL_WORKERS = Levy(
     "arc_all_workers",
@@ -139,6 +152,7 @@ LEVIES = {
     levy.name: levy
     for levy in (
         HR4289,
+        ARC_EXEMPT_59,
         ARC_EXEMPT_60,
         ARC_EXEMPT_61,
         ARC_EXEMPT_62,

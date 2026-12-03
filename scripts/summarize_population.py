@@ -20,12 +20,15 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import sys
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
+
+from wish_ltss import population as pop
 
 STATES = ("TX", "DE", "WA")
 OWNERSHIP = ("carrier", "pooled")
@@ -41,6 +44,12 @@ MIN_RECORDS = 50
 MAX_OWNERSHIP_GAP = 0.05
 MAX_UNMODELED = 0.01
 DEADLINE = "2026-12-16"
+DEADLINE_UTC = datetime(2026, 12, 16, 23, 59, 59, 999999, tzinfo=timezone.utc)
+EXPECTED_PASS_RUNS = {
+    1: [f"alone:{own}:{wa}" for own in OWNERSHIP for wa in WA_VARIANTS]
+    + [f"same_facility:{own}:headline" for own in OWNERSHIP],
+    2: [f"alone:{own}:{wa}" for own in OWNERSHIP for wa in WA_VARIANTS],
+}
 EXPECTED_STATE_COUNTS = {"TX": 636, "DE": 558, "WA": 543}
 EXPECTED_SELF_CARE = 93
 INCOME_MEDIAN_BAND = (1_000.0, 4_000.0)
@@ -163,36 +172,88 @@ def summarize_run(run, *, include_tx_fallback: bool = False, suppress_gaps: bool
     return out
 
 
+def parse_utc_timestamp(
+    value: object, elapsed_seconds: float = 0.0, *, allow_naive: bool = False
+) -> datetime | None:
+    """Strictly parse an ISO-8601 timestamp and convert completion time to UTC."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    s = value.strip()
+    if "T" not in s:
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        if not allow_naive:
+            return None
+        dt = dt.replace(tzinfo=datetime.now().astimezone().tzinfo)
+    if not math.isfinite(elapsed_seconds) or elapsed_seconds < 0:
+        return None
+    return (dt + timedelta(seconds=elapsed_seconds)).astimezone(timezone.utc)
+
+
 def junit(path: Path) -> dict:
     root = ET.parse(path).getroot()
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     totals = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
     cases = list(root.iter("testcase"))
+    suite_counts_match = bool(suites) and all(
+        s.get("tests") is not None and len(s.findall("testcase")) == int(s.get("tests", -1))
+        for s in suites
+    )
     passed_names: set[str] = set()
     failed_or_skipped: list[str] = []
+    unnamed_cases = 0
     for tc in cases:
-        raw_name = tc.get("name", "")
+        raw_name = (tc.get("name") or "").strip()
+        if not raw_name:
+            unnamed_cases += 1
         base_name = raw_name.split("[", 1)[0]
         bad = any(tc.find(tag) is not None for tag in ("failure", "error", "skipped"))
         if bad:
-            failed_or_skipped.append(raw_name)
+            failed_or_skipped.append(raw_name or "<unnamed>")
         elif base_name:
             passed_names.add(base_name)
     missing_required = [name for name in REQUIRED_PROPERTY_TESTS if name not in passed_names]
-    timestamps = [s.get("timestamp", "") for s in suites if s.get("timestamp")]
-    latest_ts = max(timestamps) if timestamps else ""
-    totals["named_testcases"] = len(cases)
+    completion_times: list[datetime] = []
+    timestamps_valid = bool(suites)
+    for s in suites:
+        raw_ts = s.get("timestamp")
+        try:
+            elapsed = float(s.get("time", "0.0"))
+        except ValueError:
+            timestamps_valid = False
+            break
+        parsed = parse_utc_timestamp(raw_ts, elapsed_seconds=elapsed, allow_naive=True)
+        if parsed is None:
+            timestamps_valid = False
+            break
+        completion_times.append(parsed)
+    latest_dt = max(completion_times) if (timestamps_valid and completion_times) else None
+    latest_ts = latest_dt.strftime("%Y-%m-%dT%H:%M:%SZ") if latest_dt is not None else ""
+    named_cases = len(cases) - unnamed_cases
+    totals["named_testcases"] = named_cases
+    totals["unnamed_testcases"] = unnamed_cases
+    totals["suite_counts_match"] = suite_counts_match
     totals["missing_required_tests"] = missing_required
     totals["failed_or_skipped_cases"] = failed_or_skipped
     totals["timestamp_utc"] = latest_ts
     totals["passes"] = (
-        totals["tests"] > 0
-        and len(cases) >= totals["tests"]
+        suite_counts_match
+        and totals["tests"] > 0
+        and len(cases) == totals["tests"]
+        and unnamed_cases == 0
+        and named_cases == totals["tests"]
         and totals["failures"] == 0
         and totals["errors"] == 0
         and totals["skipped"] == 0
         and not missing_required
         and not failed_or_skipped
+        and latest_dt is not None
     )
     return totals
 
@@ -206,7 +267,7 @@ def render(summary, validation) -> str:
         "# Piece B: the 65+ population through the Medicaid LTSS screen",
         "",
         "`scripts/summarize_population.py` builds these tables from both passes. "
-        "The screen runs for July 2026 on every person of frame age 65 or older in Texas, "
+        "The screen runs for July 2026 on every person of unadvanced 2024 frame age 65 or older in Texas, "
         "Delaware, and Washington households of the pinned population file, modeling each "
         "person as a nursing-facility applicant with any spouse at home. Shares use person "
         "weights; `Records` gives unweighted record counts, and any cell marked `†` rests on "
@@ -224,7 +285,7 @@ def render(summary, validation) -> str:
         "",
         "## Shares passing, by state and ownership scenario",
         "",
-        "| State | Ownership | Records | Income test | Resource test | Both | Unmodeled |",
+        "| State | Ownership | Records | Income test | Resource test | Both | Unmodeled (records) |",
         "|---|---|---:|---:|---:|---:|---:|",
     ]
 
@@ -234,8 +295,21 @@ def render(summary, validation) -> str:
     for state in STATES:
         for own in OWNERSHIP:
             s = summary["headline"][own]["by_state"][state]
+            u_count = validation["checks"]["3_unmodeled_under_1pct"]["by_ownership_and_state"][
+                f"{own}:{state}"
+            ]["unmodeled_records"]
+            wa_cond_inc = (
+                " (conditional on cost)"
+                if state == "WA" and validation["washington_cost_of_care"][f"{own}:income"]["conditional_on_cost_of_care"]
+                else ""
+            )
+            wa_cond_both = (
+                " (conditional on cost)"
+                if state == "WA" and validation["washington_cost_of_care"][f"{own}:both"]["conditional_on_cost_of_care"]
+                else ""
+            )
             lines.append(
-                f"| {state} | {own} | {s['both']['records']} | {mark(s['income'])} | {mark(s['resource'])} | {mark(s['both'])} | {mark(s['unmodeled'])} |"
+                f"| {state} | {own} | {s['both']['records']} | {mark(s['income'])}{wa_cond_inc} | {mark(s['resource'])} | {mark(s['both'])}{wa_cond_both} | {mark(s['unmodeled'])} ({u_count}) |"
             )
     for own in OWNERSHIP:
         s = summary["headline"][own]["self_care_pooled"]
@@ -289,17 +363,24 @@ def render(summary, validation) -> str:
     if validation["gap_figures"]["reported"]:
         for state in STATES:
             q = summary["headline"]["carrier"]["gap_quartiles"][state]
-            fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs)
+            u50 = " †" if summary["headline"]["carrier"]["by_state"][state]["both"]["under_50"] else ""
+            fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs) + u50
             lines.append(f"| {state} | {fmt(q['income_gap'])} | {fmt(q['resource_gap'])} |")
     else:
         lines.append(
             "| Withheld | A gap's sign contradicts the screen's own test or is nonfinite in some run; see `validation.json` | |"
         )
+    same_sc_records = summary["same_facility"]["carrier"]["self_care_pooled"]["both"]["records"]
     lines += [
         "",
         "## Sensitivity: both spouses in the same facility",
         "",
-        "Couples where both spouses are frame age 65 or older. Texas receives unit size 2 as input and falls back to individual budgets (unit 1) under G-6120 when the couple exceeds either couple limit; Delaware derives its own unit; Washington budgets each spouse individually. These cells are not part of the validation checks.",
+        "Couples where both spouses are unadvanced 2024 frame age 65 or older. Texas receives unit size 2 as input and falls back to individual budgets (unit 1) under G-6120 when the couple exceeds either couple limit; Delaware derives its own unit; Washington budgets each spouse individually. These cells are not part of the validation checks."
+        + (
+            f" Pooled same-facility self-care cells ({same_sc_records} records each, under 50) are flagged in `validation.json` and omitted from the table below."
+            if same_sc_records < MIN_RECORDS
+            else ""
+        ),
         "",
         "| State | Ownership | Records | Resource test | Both |",
         "|---|---|---:|---:|---:|",
@@ -315,9 +396,18 @@ def render(summary, validation) -> str:
     if all(tx_fb.values()):
         lines += [
             "",
-            f"Texas G-6120 fallback to individual budgets (unit 1): {pct(tx_fb['carrier']['share'])} weighted ({tx_fb['carrier']['records']} records evaluated) under carrier, {pct(tx_fb['pooled']['share'])} under pooled.",
+            f"Texas G-6120 fallback to individual budgets (unit 1): {mark(tx_fb['carrier'])} weighted ({tx_fb['carrier']['records']} records evaluated) under carrier, {mark(tx_fb['pooled'])} under pooled.",
         ]
     return "\n".join(lines) + "\n"
+
+
+def _is_nonneg_gap(value: object, bound: float = 0.01) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+        and 0.0 <= float(value) <= bound
+    )
 
 
 def check_hand_checks(hand: dict, pass_hashes: dict[int, str], metas: dict[int, dict]) -> dict:
@@ -326,39 +416,68 @@ def check_hand_checks(hand: dict, pass_hashes: dict[int, str], metas: dict[int, 
         expected = {"npz_sha256": pass_hashes[n], "finished_utc": metas[n]["finished_utc"]}
         if checked != expected:
             raise RuntimeError(f"hand_checks.json checked a different pass {n}; rerun the hand checks")
-    cells = hand.get("by_state_and_ownership", {})
+    cells = hand.get("by_state_and_ownership")
     expected_cells = {f"{s}:{o}" for s in STATES for o in OWNERSHIP}
-    cells_ok = set(cells) == expected_cells and all(
-        cells[c].get("checks") == HAND_CHECKS_PER_CELL and cells[c].get("all_match") == HAND_CHECKS_PER_CELL
+    cells_ok = isinstance(cells, dict) and set(cells) == expected_cells and all(
+        isinstance(cells[c], dict)
+        and type(cells[c].get("checks")) is int
+        and type(cells[c].get("all_match")) is int
+        and cells[c]["checks"] == HAND_CHECKS_PER_CELL
+        and cells[c]["all_match"] == HAND_CHECKS_PER_CELL
         for c in expected_cells
     )
-    mismatches = hand.get("mismatches_by_field", {})
-    fields_ok = set(mismatches) == set(REQUIRED_HAND_FIELDS) and all(v == 0 for v in mismatches.values())
-    unit_ok = hand.get("unit_size_mismatches", 0) == 0
-    income_gap_ok = hand.get("max_countable_income_abs_gap", float("inf")) <= 0.01
-    resource_gap_ok = hand.get("max_resource_abs_gap", float("inf")) <= 0.01
-    snapshot_gap_ok = hand.get("max_snapshot_abs_gap", float("inf")) <= 0.01
+    mismatches = hand.get("mismatches_by_field")
+    fields_ok = isinstance(mismatches, dict) and set(mismatches) == set(REQUIRED_HAND_FIELDS) and all(
+        type(v) is int and v == 0 for v in mismatches.values()
+    )
+    unit_val = hand.get("unit_size_mismatches")
+    unit_ok = type(unit_val) is int and unit_val == 0
+    income_gap_ok = _is_nonneg_gap(hand.get("max_countable_income_abs_gap"))
+    resource_gap_ok = _is_nonneg_gap(hand.get("max_resource_abs_gap"))
+    snapshot_gap_ok = _is_nonneg_gap(hand.get("max_snapshot_abs_gap"))
+    all_match_ok = type(hand.get("all_match")) is bool and hand["all_match"] is True
+    age_match_ok = (
+        type(hand.get("independent_age_matches_h5")) is bool
+        and hand["independent_age_matches_h5"] is True
+    )
+    cases_ok = type(hand.get("cases")) is int and hand["cases"] == HAND_CHECK_CASES
+    checks_ok = type(hand.get("checks")) is int and hand["checks"] == HAND_CHECKS_TOTAL
+    finished_dt = parse_utc_timestamp(hand.get("finished_utc"))
     passes = (
-        bool(hand.get("all_match"))
-        and hand.get("cases") == HAND_CHECK_CASES
-        and hand.get("checks") == HAND_CHECKS_TOTAL
+        all_match_ok
+        and cases_ok
+        and checks_ok
         and cells_ok
         and fields_ok
         and unit_ok
         and income_gap_ok
         and resource_gap_ok
         and snapshot_gap_ok
-        and bool(hand.get("independent_age_matches_h5"))
+        and age_match_ok
+        and finished_dt is not None
     )
     return {
         "passes": passes,
         "cases": hand.get("cases"),
         "checks": hand.get("checks"),
-        "mismatches_by_field": mismatches,
+        "mismatches_by_field": mismatches if isinstance(mismatches, dict) else {},
         "cells_complete": cells_ok,
-        "unit_size_mismatches": hand.get("unit_size_mismatches", 0),
+        "unit_size_mismatches": unit_val,
         "finished_utc": hand.get("finished_utc"),
     }
+
+
+def _recompute_pass_disagreements(saved: dict[str, np.ndarray], run_names: list[str]) -> dict[str, dict[str, int]]:
+    recomputed = {}
+    for name in run_names:
+        recomputed[name] = pop.gap_disagreements(
+            saved[f"{name}:{PATHWAY}"],
+            saved[f"{name}:income_gap"],
+            saved[f"{name}:{INCOME}"],
+            saved[f"{name}:resource_gap"],
+            saved[f"{name}:{RESOURCE}"],
+        )
+    return recomputed
 
 
 def main() -> int:
@@ -372,6 +491,8 @@ def main() -> int:
     for n in (1, 2):
         passes[n], pass_hashes[n] = load_npz_checked(d / f"pass{n}.npz")
         metas[n] = json.loads((d / f"pass{n}.json").read_text())
+        if metas[n].get("npz_sha256") != pass_hashes[n]:
+            raise RuntimeError(f"pass{n}.json npz_sha256 does not match pass{n}.npz bytes")
     for key in ("person_id", "age", "assets", "weight", "state", "self_care", "model:ssi_unearned_income"):
         if key in passes[1] and key in passes[2]:
             if passes[1][key].dtype.kind == "f":
@@ -390,17 +511,33 @@ def main() -> int:
     for n in (1, 2):
         excluded_indices.update(int(x) for x in metas[n].get("monotonicity_exception_indices", []))
 
-    disagreements = {
-        f"pass{n}:{run}": counts
-        for n in (1, 2)
-        for run, counts in metas[n]["gap_disagreements"].items()
-        if any(counts.values())
-    }
+    # Verify manifest gap_disagreements covers every expected run AND matches
+    # recomputed disagreements from the saved pass arrays.
+    disagreements = {}
+    for n in (1, 2):
+        expected_runs = EXPECTED_PASS_RUNS[n]
+        manifest_disag = metas[n].get("gap_disagreements")
+        if not isinstance(manifest_disag, dict) or set(manifest_disag) != set(expected_runs):
+            raise RuntimeError(f"pass {n} gap_disagreements missing required runs")
+        recomputed = _recompute_pass_disagreements(passes[n], expected_runs)
+        for run_name in expected_runs:
+            m_counts = manifest_disag[run_name]
+            r_counts = recomputed[run_name]
+            if m_counts != r_counts:
+                disagreements[f"pass{n}:{run_name}"] = {
+                    "manifest": m_counts,
+                    "recomputed": r_counts,
+                    "manifest_mismatch": True,
+                }
+            elif any(r_counts.values()):
+                disagreements[f"pass{n}:{run_name}"] = r_counts
     suppress_gaps = bool(disagreements)
 
     summary = {"headline": {}, "washington": {}, "same_facility": {}}
     runs = {}
+    full_runs = {}
     for own in OWNERSHIP:
+        full_runs[own] = Run(passes, "alone", own, "headline", excluded_indices=None)
         runs[own] = Run(passes, "alone", own, "headline", excluded_indices=excluded_indices)
         summary["headline"][own] = summarize_run(runs[own], suppress_gaps=suppress_gaps)
         summary["washington"][own] = {}
@@ -428,22 +565,43 @@ def main() -> int:
     hand_check = check_hand_checks(hand, pass_hashes, metas)
     tests = junit(d / "property_tests.xml")
 
+    # Check 3 uses the FULL headline target population (unexcluded) and checks
+    # per-pass reason coverage so exclusions cannot hide unmodeled records and
+    # one pass's reason cannot overwrite the other's.
     unmodeled_by = {}
-    unmodeled_reasons = {}
-    for n in (1, 2):
-        unmodeled_reasons.update(metas[n].get("unmodeled_reasons", {}))
     for own in OWNERSHIP:
         for state in STATES:
-            cell_u = summary["headline"][own]["by_state"][state]["unmodeled"]
+            full_mask = full_runs[own].state == state
+            cell_u = cell(full_runs[own][PATHWAY][full_mask] == "UNMODELED", full_runs[own].weight[full_mask])
             unmodeled_count = int(
-                np.sum(
-                    (runs[own].state == state) & (runs[own][PATHWAY] == "UNMODELED")
-                )
+                np.sum((full_runs[own].state == state) & (full_runs[own][PATHWAY] == "UNMODELED"))
             )
+            pass_coverage = {}
+            all_passes_explained = True
+            for n in (1, 2):
+                rname = f"alone:{own}:headline"
+                idx_n = passes[n][f"{rname}:index"]
+                st_n = passes[1]["state"][idx_n].astype(str)
+                pw_n = passes[n][f"{rname}:{PATHWAY}"].astype(str)
+                u_n = int(np.sum((st_n == state) & (pw_n == "UNMODELED")))
+                reason_entry = metas[n].get("unmodeled_reasons", {}).get(f"{own}:{state}")
+                covered = 0
+                if isinstance(reason_entry, dict) and type(reason_entry.get("count")) is int and bool(reason_entry.get("reason")):
+                    covered = reason_entry["count"]
+                elif isinstance(reason_entry, list):
+                    covered = sum(
+                        e["count"]
+                        for e in reason_entry
+                        if isinstance(e, dict) and type(e.get("count")) is int and e["count"] > 0 and bool(e.get("reason"))
+                    )
+                explained_n = (u_n == 0) or (covered >= u_n)
+                all_passes_explained = all_passes_explained and explained_n
+                pass_coverage[f"pass{n}"] = {"unmodeled_records": u_n, "explained_records": covered, "explained": explained_n}
             unmodeled_by[f"{own}:{state}"] = {
                 **cell_u,
                 "unmodeled_records": unmodeled_count,
-                "explained": (unmodeled_count == 0) or bool(unmodeled_reasons.get(f"{own}:{state}")),
+                "by_pass": pass_coverage,
+                "explained": (unmodeled_count == 0) or all_passes_explained,
             }
 
     # Check 0: verify unrounded counts directly from arrays and both pass manifests.
@@ -467,19 +625,31 @@ def main() -> int:
     income_ok = (
         INCOME_MEDIAN_BAND[0] <= raw_median <= INCOME_MEDIAN_BAND[1]
         and raw_zero_share < INCOME_ZERO_SHARE_MAX
-        and bool(metas[1]["input_checks"].get("income_check_passes"))
-        and bool(metas[2]["input_checks"].get("income_check_passes"))
+        and type(metas[1]["input_checks"].get("income_check_passes")) is bool
+        and metas[1]["input_checks"]["income_check_passes"] is True
+        and type(metas[2]["input_checks"].get("income_check_passes")) is bool
+        and metas[2]["input_checks"]["income_check_passes"] is True
     )
 
-    # Check 5: timestamps for all required work.
-    timestamps = [
-        metas[1].get("finished_utc", ""),
-        metas[2].get("finished_utc", ""),
-        hand.get("finished_utc", "") or metas[2].get("finished_utc", ""),
-        tests.get("timestamp_utc", "") or metas[1].get("finished_utc", ""),
-    ]
-    finished = max(timestamps)
-    deadline_ok = all(bool(ts) and ts[:10] <= DEADLINE for ts in timestamps)
+    # Check 5: strict parsed UTC completion times for all four required activities (no fallbacks).
+    raw_timestamps = {
+        "pass1": metas[1].get("finished_utc"),
+        "pass2": metas[2].get("finished_utc"),
+        "hand_checks": hand.get("finished_utc"),
+        "property_tests": tests.get("timestamp_utc"),
+    }
+    parsed_timestamps = {k: parse_utc_timestamp(v) for k, v in raw_timestamps.items()}
+    all_parsed = all(dt is not None for dt in parsed_timestamps.values())
+    deadline_ok = all_parsed and all(dt <= DEADLINE_UTC for dt in parsed_timestamps.values() if dt is not None)
+    finished = (
+        max(dt for dt in parsed_timestamps.values() if dt is not None).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if all_parsed
+        else ""
+    )
+    timestamps = {
+        k: (dt.strftime("%Y-%m-%dT%H:%M:%SZ") if dt is not None else None)
+        for k, dt in parsed_timestamps.items()
+    }
 
     checks = {
         "0_target_counts_match_rule": {

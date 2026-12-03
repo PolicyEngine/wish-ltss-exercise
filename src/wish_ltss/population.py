@@ -48,6 +48,8 @@ OUTPUT_VARIABLES = (
     "medicaid_ltss_countable_resources",
     "medicaid_ltss_community_spouse_countable_resources",
     "medicaid_ltss_csra",
+    "medicaid_ltss_couple_countable_resources_at_first_institutionalization",
+    "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization",
     "medicaid_ltss_csra_resource_eligible",
     "medicaid_ltss_home_equity_eligible",
     "is_medicaid_ltss_financial_threshold_eligible",

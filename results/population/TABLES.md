@@ -1,19 +1,19 @@
 # Piece B: the 65+ population through the Medicaid LTSS screen
 
-`scripts/summarize_population.py` builds these tables from both passes. The screen runs for July 2026 on every person of frame age 65 or older in Texas, Delaware, and Washington households of the pinned population file, modeling each person as a nursing-facility applicant with any spouse at home. Shares use person weights; `Records` gives unweighted record counts, and any cell marked `†` rests on fewer than 50 unweighted records and is withheld from claims. Self-care difficulty means CPS `PEDISDRS == 1` (difficulty dressing or bathing). "Both" reports the composite Medicaid long-term services and supports (LTSS) financial screen; everyone passes the home-equity test because the file holds no home values, so home-equity gaps are omitted. Retirement accounts also count as zero. Washington headline figures assume $9,000 a month cost of care, $0 medical expenses.
+`scripts/summarize_population.py` builds these tables from both passes. The screen runs for July 2026 on every person of unadvanced 2024 frame age 65 or older in Texas, Delaware, and Washington households of the pinned population file, modeling each person as a nursing-facility applicant with any spouse at home. Shares use person weights; `Records` gives unweighted record counts, and any cell marked `†` rests on fewer than 50 unweighted records and is withheld from claims. Self-care difficulty means CPS `PEDISDRS == 1` (difficulty dressing or bathing). "Both" reports the composite Medicaid long-term services and supports (LTSS) financial screen; everyone passes the home-equity test because the file holds no home values, so home-equity gaps are omitted. Retirement accounts also count as zero. Washington headline figures assume $9,000 a month cost of care, $0 medical expenses.
 
 **Validated: yes.** **Population figures may be cited: no.** See `validation.json`.
 
 ## Shares passing, by state and ownership scenario
 
-| State | Ownership | Records | Income test | Resource test | Both | Unmodeled |
+| State | Ownership | Records | Income test | Resource test | Both | Unmodeled (records) |
 |---|---|---:|---:|---:|---:|---:|
-| TX | carrier | 636 | 51.6% | 64.5% | 39.0% | 0.0% |
-| TX | pooled | 636 | 51.6% | 59.9% | 36.8% | 0.0% |
-| DE | carrier | 558 | 31.8% | 51.4% | 22.7% | 0.0% |
-| DE | pooled | 558 | 31.8% | 47.6% | 20.5% | 0.0% |
-| WA | carrier | 543 | 85.4% | 68.6% | 60.2% | 0.0% |
-| WA | pooled | 543 | 85.4% | 67.2% | 58.8% | 0.0% |
+| TX | carrier | 636 | 51.6% | 64.5% | 39.0% | 0.0% (0) |
+| TX | pooled | 636 | 51.6% | 59.9% | 36.8% | 0.0% (0) |
+| DE | carrier | 558 | 31.8% | 51.4% | 22.7% | 0.0% (0) |
+| DE | pooled | 558 | 31.8% | 47.6% | 20.5% | 0.0% (0) |
+| WA | carrier | 543 | 85.4% (conditional on cost) | 68.6% | 60.2% (conditional on cost) | 0.0% (0) |
+| WA | pooled | 543 | 85.4% (conditional on cost) | 67.2% | 58.8% (conditional on cost) | 0.0% (0) |
 | Self-care, pooled | carrier | 93 | 74.3% | 75.8% | 61.7% | |
 | Self-care, pooled | pooled | 93 | 74.3% | 62.3% | 48.2% | |
 
@@ -60,7 +60,7 @@ Threshold less value, $ a month for income and $ for resources; negative means t
 
 ## Sensitivity: both spouses in the same facility
 
-Couples where both spouses are frame age 65 or older. Texas receives unit size 2 as input and falls back to individual budgets (unit 1) under G-6120 when the couple exceeds either couple limit; Delaware derives its own unit; Washington budgets each spouse individually. These cells are not part of the validation checks.
+Couples where both spouses are unadvanced 2024 frame age 65 or older. Texas receives unit size 2 as input and falls back to individual budgets (unit 1) under G-6120 when the couple exceeds either couple limit; Delaware derives its own unit; Washington budgets each spouse individually. These cells are not part of the validation checks. Pooled same-facility self-care cells (44 records each, under 50) are flagged in `validation.json` and omitted from the table below.
 
 | State | Ownership | Records | Resource test | Both |
 |---|---|---:|---:|---:|

@@ -13,7 +13,7 @@
       "cases": 30,
       "cells_complete": true,
       "checks": 60,
-      "finished_utc": "2026-12-03T15:12:42Z",
+      "finished_utc": "2026-12-03T19:09:54Z",
       "mismatches_by_field": {
         "is_medicaid_ltss_financial_threshold_eligible": 0,
         "is_medicaid_ltss_income_eligible": 0,
@@ -29,15 +29,29 @@
       "failed_or_skipped_cases": [],
       "failures": 0,
       "missing_required_tests": [],
-      "named_testcases": 77,
+      "named_testcases": 82,
       "passes": true,
       "skipped": 0,
-      "tests": 77,
-      "timestamp_utc": "2026-12-03T10:08:45.118157-05:00"
+      "suite_counts_match": true,
+      "tests": 82,
+      "timestamp_utc": "2026-12-03T19:07:01Z",
+      "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
       "by_ownership_and_state": {
         "carrier:DE": {
+          "by_pass": {
+            "pass1": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            },
+            "pass2": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            }
+          },
           "explained": true,
           "records": 558,
           "share": 0.0,
@@ -45,6 +59,18 @@
           "unmodeled_records": 0
         },
         "carrier:TX": {
+          "by_pass": {
+            "pass1": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            },
+            "pass2": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            }
+          },
           "explained": true,
           "records": 636,
           "share": 0.0,
@@ -52,6 +78,18 @@
           "unmodeled_records": 0
         },
         "carrier:WA": {
+          "by_pass": {
+            "pass1": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            },
+            "pass2": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            }
+          },
           "explained": true,
           "records": 543,
           "share": 0.0,
@@ -59,6 +97,18 @@
           "unmodeled_records": 0
         },
         "pooled:DE": {
+          "by_pass": {
+            "pass1": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            },
+            "pass2": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            }
+          },
           "explained": true,
           "records": 558,
           "share": 0.0,
@@ -66,6 +116,18 @@
           "unmodeled_records": 0
         },
         "pooled:TX": {
+          "by_pass": {
+            "pass1": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            },
+            "pass2": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            }
+          },
           "explained": true,
           "records": 636,
           "share": 0.0,
@@ -73,6 +135,18 @@
           "unmodeled_records": 0
         },
         "pooled:WA": {
+          "by_pass": {
+            "pass1": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            },
+            "pass2": {
+              "explained": true,
+              "explained_records": 0,
+              "unmodeled_records": 0
+            }
+          },
           "explained": true,
           "records": 543,
           "share": 0.0,
@@ -90,13 +164,13 @@
       "passes": true
     },
     "5_done_by_16_december": {
-      "all_timestamps": [
-        "2026-12-03T15:11:19Z",
-        "2026-12-03T15:11:35Z",
-        "2026-12-03T15:12:42Z",
-        "2026-12-03T10:08:45.118157-05:00"
-      ],
-      "finished_utc": "2026-12-03T15:12:42Z",
+      "all_timestamps": {
+        "hand_checks": "2026-12-03T19:09:54Z",
+        "pass1": "2026-12-03T19:09:24Z",
+        "pass2": "2026-12-03T19:09:38Z",
+        "property_tests": "2026-12-03T19:07:01Z"
+      },
+      "finished_utc": "2026-12-03T19:09:54Z",
       "passes": true
     }
   },
@@ -189,5 +263,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-03T15:12:43Z"
+  "written_utc": "2026-12-03T19:09:56Z"
 }

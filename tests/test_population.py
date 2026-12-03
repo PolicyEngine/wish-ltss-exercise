@@ -282,6 +282,50 @@ def test_the_screens_limits_order_as_expected(state):
     assert community_couple(state, 10_000, 10_000)["passes"][0]
     # Past the $162,660 CSRA cap + $2,000 ($164,660) fails even with max allowance.
     assert not community_couple(state, 100_000, 100_000)["resource"][0]
+    # Fixed $400,000 onset snapshot and $180,000 current resources distinguishes capped
+    # ($162,660 + $2,000 = $164,660 -> fails) from uncapped ($200,000 + $2,000 -> would pass).
+    capped_sit = {
+        "people": {
+            "a": {
+                "age": {pop.YEAR: 75},
+                "social_security_retirement": {pop.YEAR: 18_000},
+                "medicaid_ltss_setting": {pop.MONTH: "INSTITUTIONAL"},
+                "medicaid_ltss_waiver": {pop.MONTH: "NONE"},
+                "medicaid_ltss_is_initial_eligibility_determination": {pop.MONTH: True},
+                "medicaid_ltss_individual_countable_resources": {pop.MONTH: 90_000.0},
+                "medicaid_ltss_has_community_spouse": {pop.MONTH: True},
+                "medicaid_ltss_non_delaware_assistance_unit_size": {pop.MONTH: 1},
+                "medicaid_ltss_couple_countable_resources_at_first_institutionalization": {
+                    pop.MONTH: 400_000.0
+                },
+                "wa_medicaid_ltss_couple_countable_resources_at_most_recent_institutionalization": {
+                    pop.MONTH: 400_000.0
+                },
+                "wa_medicaid_ltss_most_recent_institutionalization_start_year": {pop.MONTH: 2026},
+                "wa_medicaid_ltss_most_recent_institutionalization_start_month": {pop.MONTH: 5},
+                "medicaid_ltss_cost_of_care": {pop.MONTH: 9_000.0 if state == "WA" else 0.0},
+            },
+            "s": {
+                "age": {pop.YEAR: 73},
+                "medicaid_ltss_setting": {pop.MONTH: "UNKNOWN"},
+                "medicaid_ltss_waiver": {pop.MONTH: "NONE"},
+                "medicaid_ltss_is_initial_eligibility_determination": {pop.MONTH: True},
+                "medicaid_ltss_individual_countable_resources": {pop.MONTH: 90_000.0},
+                "medicaid_ltss_has_community_spouse": {pop.MONTH: False},
+                "medicaid_ltss_non_delaware_assistance_unit_size": {pop.MONTH: 1},
+            },
+        },
+        "marital_units": {"u": {"members": ["a", "s"]}},
+        "tax_units": {"t": {"members": ["a", "s"]}},
+        "spm_units": {"sp": {"members": ["a", "s"]}},
+        "families": {"f": {"members": ["a", "s"]}},
+        "households": {"h": {"members": ["a", "s"], "state_code": {pop.YEAR: state}}},
+    }
+    from policyengine_us import Simulation
+
+    capped_sim = Simulation(situation=capped_sit)
+    assert not bool(arr(capped_sim.calculate("medicaid_ltss_csra_resource_eligible", pop.MONTH))[0])
+    assert float(arr(capped_sim.calculate("medicaid_ltss_csra", pop.MONTH))[0]) == pytest.approx(162_660.0)
 
 
 def test_gap_disagreements_catches_nonfinite_and_exact_ties():

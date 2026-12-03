@@ -1,0 +1,24 @@
+{
+  "cases": [
+    "itemizing_retiree_middle",
+    "itemizing_retiree_high",
+    "modest_retiree_snap_min",
+    "modest_retiree_snap_hud_full",
+    "couple_both_in_effect_arc",
+    "couple_financing_only_arc"
+  ],
+  "finished_utc": "2026-12-03T19:11:09Z",
+  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
+  "rows": 40,
+  "states": [
+    "TX",
+    "DE",
+    "WA",
+    "NJ"
+  ],
+  "versions": {
+    "policyengine-core": "3.38.0",
+    "policyengine-us": "2.154.3"
+  },
+  "year": 2026
+}

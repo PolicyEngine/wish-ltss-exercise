@@ -14,6 +14,7 @@ from wish_ltss.decompose import household_changes, leaf_values
 from wish_ltss.scenarios import (
     ARC,
     ARC_ALL_WORKERS,
+    ARC_EXEMPT_59,
     ARC_EXEMPT_60,
     ARC_EXEMPT_62,
     HR4289,
@@ -142,8 +143,15 @@ def test_exempt_people_pay_nothing_and_keep_their_income():
 
 
 def test_cutoff_falls_at_stated_exempt_age():
+    assert ARC_EXEMPT_59.exempt_age == 59
     assert ARC_EXEMPT_60.exempt_age == 60
     assert ARC_EXEMPT_62.exempt_age == 62
+    sim59 = Simulation(
+        situation=population_situation([("h", "TX", 58, 50_000, 0), ("h", "TX", 59, 50_000, 0)]),
+        reform=structural_reform(ARC_EXEMPT_59),
+    )
+    parts59 = surcharge(sim59, ARC_EXEMPT_59, YEAR)
+    assert parts59["employee"][0] > 0 and parts59["employee"][1] == 0
     sim60 = Simulation(
         situation=population_situation([("h", "TX", 59, 50_000, 0), ("h", "TX", 60, 50_000, 0)]),
         reform=structural_reform(ARC_EXEMPT_60),

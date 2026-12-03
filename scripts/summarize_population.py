@@ -214,17 +214,20 @@ def junit(path: Path) -> dict:
     )
     suite_nonneg = False
     if attrs_complete:
-        try:
-            per_suite = [
-                {k: int(s.get(k, "-1")) for k in ("tests", "failures", "errors", "skipped")}
-                for s in suites
-            ]
-            suite_nonneg = all(
-                all(v >= 0 for v in row.values()) for row in per_suite
-            )
-        except ValueError:
-            per_suite = []
-            suite_nonneg = False
+        per_suite = []
+        suite_nonneg = True
+        for s in suites:
+            row = {}
+            for k in ("tests", "failures", "errors", "skipped"):
+                raw = s.get(k, "")
+                if not raw.isascii() or not raw.isdigit():
+                    suite_nonneg = False
+                    break
+                row[k] = int(raw)
+            if not suite_nonneg:
+                per_suite = []
+                break
+            per_suite.append(row)
     else:
         per_suite = []
     totals = {
@@ -419,13 +422,13 @@ def render(summary, validation) -> str:
     if validation["gap_figures"]["reported"]:
         for state in STATES:
             q = summary["headline"]["carrier"]["gap_quartiles"][state]
-            modeled_n = (
-                summary["headline"]["carrier"]["by_state"][state]["both"]["records"]
-                - summary["headline"]["carrier"]["by_state"][state]["unmodeled"]["records"]
-                if "unmodeled_records" not in summary["headline"]["carrier"]["by_state"][state]
-                else summary["headline"]["carrier"]["by_state"][state]["both"]["records"]
-                - summary["headline"]["carrier"]["by_state"][state]["unmodeled_records"]
+            st = summary["headline"]["carrier"]["by_state"][state]
+            unmodeled_n = (
+                st["unmodeled_records"]
+                if "unmodeled_records" in st
+                else round(st["unmodeled"]["share"] * st["unmodeled"]["records"])
             )
+            modeled_n = st["both"]["records"] - unmodeled_n
             u50 = " †" if modeled_n < MIN_RECORDS else ""
             fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs) + u50
             lines.append(f"| {state} | {fmt(q['income_gap'])} | {fmt(q['resource_gap'])} |")
@@ -858,6 +861,8 @@ def main() -> int:
         "population_figures_may_be_cited": validated and ownership_ok,
         "written_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+    summary["validated"] = validation["validated"]
+    summary["population_figures_may_be_cited"] = validation["population_figures_may_be_cited"]
     (d / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
     (d / "validation.json").write_text(json.dumps(validation, indent=2, sort_keys=True))
     (d / "TABLES.md").write_text(render(summary, validation))

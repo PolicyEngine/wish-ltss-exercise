@@ -471,6 +471,7 @@
       }
     }
   },
+  "population_figures_may_be_cited": false,
   "same_facility": {
     "carrier": {
       "all_three_states": {
@@ -953,6 +954,7 @@
       }
     }
   },
+  "validated": true,
   "washington": {
     "carrier": {
       "cost_12000": {

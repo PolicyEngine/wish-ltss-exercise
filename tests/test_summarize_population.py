@@ -373,12 +373,18 @@ def test_typed_evidence_gate_rejects_missing_or_malformed_fields(tmp_path, monke
         + "".join(f'<testcase name="{n}"/>' for n in summ.REQUIRED_PROPERTY_TESTS[1:])
         + '</testsuite></testsuites>'
     )
+    underscore_xml = (
+        '<testsuite tests="9" failures="0_0" errors="0" skipped="0" time="0.1" timestamp="2026-12-03T00:00:00Z">'
+        + "".join(f'<testcase name="{n}"/>' for n in summ.REQUIRED_PROPERTY_TESTS)
+        + '</testsuite>'
+    )
     for bad_xml in (
         make_xml(timestamp=""),
         make_xml(timestamp="2026-12-03T12:00:00"),
         make_xml(timestamp="2026-12-03T12:00:00+00:60"),
         make_xml(elapsed=None),
         canceling_xml,
+        underscore_xml,
     ):
         (tmp_path / "property_tests.xml").write_text(bad_xml)
         _, validation = run_main(tmp_path, monkeypatch)

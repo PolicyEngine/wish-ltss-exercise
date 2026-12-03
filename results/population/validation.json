@@ -34,7 +34,7 @@
       "skipped": 0,
       "suite_counts_match": true,
       "tests": 82,
-      "timestamp_utc": "2026-12-03T20:24:27Z",
+      "timestamp_utc": "2026-12-03T20:31:10Z",
       "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
@@ -168,9 +168,9 @@
         "hand_checks": "2026-12-03T19:41:44Z",
         "pass1": "2026-12-03T19:09:24Z",
         "pass2": "2026-12-03T19:09:38Z",
-        "property_tests": "2026-12-03T20:24:27Z"
+        "property_tests": "2026-12-03T20:31:10Z"
       },
-      "finished_utc": "2026-12-03T20:24:27Z",
+      "finished_utc": "2026-12-03T20:31:10Z",
       "passes": true
     }
   },
@@ -311,5 +311,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-03T20:24:29Z"
+  "written_utc": "2026-12-03T20:31:13Z"
 }

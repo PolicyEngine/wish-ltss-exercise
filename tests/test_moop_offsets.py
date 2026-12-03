@@ -61,9 +61,9 @@ def test_modest_retiree_snap_and_hud_decline_when_moop_falls(state):
         "WA": (3_600.0, 291.0, -3_309.0, 5_631.0),
         "NJ": (2_496.0, 1_140.0, -1_356.0, 7_584.0),
     }[state]
-    assert snap_hud["base_snap"] == pytest.approx(expected_snap[0], abs=5.0)
-    assert snap_hud["ref_snap"] == pytest.approx(expected_snap[1], abs=5.0)
-    assert snap_hud["snap_change"] == pytest.approx(expected_snap[2], abs=5.0)
+    assert snap_hud["base_snap"] == expected_snap[0]
+    assert snap_hud["ref_snap"] == expected_snap[1]
+    assert snap_hud["snap_change"] == expected_snap[2]
     assert snap_hud["spm_net_income_change"] == pytest.approx(expected_snap[3], abs=5.0)
     assert snap_hud["tax_benefit_clawback_pct_of_moop"] > 35.0
 

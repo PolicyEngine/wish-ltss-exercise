@@ -327,22 +327,43 @@ def main() -> int:
                     )
                 )[row]
             )
-            snapshot_gap = max(
-                abs(snapshot_first_pop - snapshot_f32_expected),
-                abs(snapshot_recent_pop - snapshot_f32_expected),
-                abs(snapshot_first_pop - snapshot_first_hh),
-                abs(snapshot_recent_pop - snapshot_recent_hh),
+            snapshots_finite = all(
+                np.isfinite(x)
+                for x in (
+                    snapshot_expected,
+                    snapshot_first_pop,
+                    snapshot_recent_pop,
+                    snapshot_first_hh,
+                    snapshot_recent_hh,
+                )
+            )
+            snapshot_gap = (
+                max(
+                    abs(snapshot_first_pop - snapshot_f32_expected),
+                    abs(snapshot_recent_pop - snapshot_f32_expected),
+                    abs(snapshot_first_pop - snapshot_first_hh),
+                    abs(snapshot_recent_pop - snapshot_recent_hh),
+                )
+                if snapshots_finite
+                else float("inf")
             )
             snapshot_f64_tol = max(0.01, float(np.spacing(np.float32(abs(snapshot_expected)))))
-            snapshot_f64_gap = max(
-                abs(snapshot_first_pop - snapshot_expected),
-                abs(snapshot_recent_pop - snapshot_expected),
+            snapshot_f64_gap = (
+                max(
+                    abs(snapshot_first_pop - snapshot_expected),
+                    abs(snapshot_recent_pop - snapshot_expected),
+                )
+                if snapshots_finite
+                else float("inf")
             )
             all_ok = (
                 all(match.values())
                 and unit_match
+                and np.isfinite(income_gap)
                 and income_gap <= 0.01
+                and np.isfinite(max_res_gap)
                 and max_res_gap <= 0.01
+                and snapshots_finite
                 and snapshot_gap <= 0.01
                 and snapshot_f64_gap <= snapshot_f64_tol
             )

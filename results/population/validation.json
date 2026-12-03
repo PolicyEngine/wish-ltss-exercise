@@ -13,7 +13,7 @@
       "cases": 30,
       "cells_complete": true,
       "checks": 60,
-      "finished_utc": "2026-12-03T19:09:54Z",
+      "finished_utc": "2026-12-03T19:41:44Z",
       "mismatches_by_field": {
         "is_medicaid_ltss_financial_threshold_eligible": 0,
         "is_medicaid_ltss_income_eligible": 0,
@@ -34,7 +34,7 @@
       "skipped": 0,
       "suite_counts_match": true,
       "tests": 82,
-      "timestamp_utc": "2026-12-03T19:07:01Z",
+      "timestamp_utc": "2026-12-03T19:41:28Z",
       "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
@@ -165,12 +165,12 @@
     },
     "5_done_by_16_december": {
       "all_timestamps": {
-        "hand_checks": "2026-12-03T19:09:54Z",
+        "hand_checks": "2026-12-03T19:41:44Z",
         "pass1": "2026-12-03T19:09:24Z",
         "pass2": "2026-12-03T19:09:38Z",
-        "property_tests": "2026-12-03T19:07:01Z"
+        "property_tests": "2026-12-03T19:41:28Z"
       },
-      "finished_utc": "2026-12-03T19:09:54Z",
+      "finished_utc": "2026-12-03T19:41:44Z",
       "passes": true
     }
   },
@@ -263,5 +263,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-03T19:09:56Z"
+  "written_utc": "2026-12-03T19:41:45Z"
 }

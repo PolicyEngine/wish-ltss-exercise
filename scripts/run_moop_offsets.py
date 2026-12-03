@@ -32,6 +32,10 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
 
     base = Simulation(situation=base_sit)
     if case.apply_arc_levy:
+        # Matched ARC-in-force baseline (before MOOP cut) to isolate incremental
+        # MOOP-reduction clawback cleanly from levy-induced wage pass-through offsets.
+        base_arc = Simulation(situation=base_sit, reform=reform_for(ARC))
+        base_arc.baseline = base
         ref = Simulation(situation=ref_sit, reform=reform_for(ARC))
         # Ensure employer-incidence module reads the baseline branch for wage pass-through.
         ref.baseline = base
@@ -42,10 +46,11 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
             + levy_parts["self_employment"].sum()
         )
     else:
+        base_arc = base
         ref = Simulation(situation=ref_sit)
         levy_total = 0.0
 
-    # Compare every key tax, transfer, wage, MOOP, and SPM resource variable.
+    # Compare every key tax, transfer, wage, rent, MOOP, and SPM resource variable.
     base_fed = scalar(base, "income_tax")
     ref_fed = scalar(ref, "income_tax")
     base_state = scalar(base, "state_income_tax")
@@ -54,6 +59,8 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
     ref_snap = scalar(ref, "snap")
     base_hud = scalar(base, "housing_assistance")
     ref_hud = scalar(ref, "housing_assistance")
+    base_tenant_rent = scalar(base, "rent")
+    ref_tenant_rent = scalar(ref, "rent")
     base_med_ded = scalar(base, "medical_expense_deduction")
     ref_med_ded = scalar(ref, "medical_expense_deduction")
     base_moop_spm = scalar(base, "spm_unit_medical_out_of_pocket_expenses")
@@ -74,14 +81,10 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
     d_hh_net = ref_hh_net - base_hh_net
     d_spm_net = ref_spm_net - base_spm_net
 
-    # Exact accounting identity check: SPM net income subtracts MOOP, so
-    # d_spm_net - (d_hh_net - d_moop_actual) must match (within rounding/health premium shifts).
-    # Note: d_hh_net reflects tax/benefit/wage changes; -d_moop_actual is the OOP savings.
+    # Incremental MOOP-reduction clawback holds ARC policy fixed (comparing ref vs base_arc).
+    inc_moop_clawback = -(ref_hh_net - scalar(base_arc, "household_net_income"))
     unreimbursed_oop_savings = -d_moop_actual
-    net_clawback = -d_hh_net if not case.apply_arc_levy else (d_fed + d_state - d_snap - d_hud)
-    clawback_pct = (100.0 * net_clawback / delta_moop) if delta_moop > 0 else 0.0
-    # Total disposable gain: OOP savings + net tax/benefit/payroll change (note: new care purchased
-    # beyond OOP savings, i.e. wish_annual - delta_moop, is in-kind care expansion, not cash).
+    clawback_pct = (100.0 * inc_moop_clawback / delta_moop) if delta_moop > 0 else 0.0
     total_spm_gain = d_spm_net
 
     return {
@@ -96,6 +99,12 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
         "remaining_moop": new_moop,
         "arc_surcharge": levy_total,
         "wage_change": d_wages,
+        "base_tenant_rent": base_tenant_rent,
+        "ref_tenant_rent": ref_tenant_rent,
+        "base_snap": base_snap,
+        "ref_snap": ref_snap,
+        "base_hud": base_hud,
+        "ref_hud": ref_hud,
         "base_fed_med_deduction": base_med_ded,
         "ref_fed_med_deduction": ref_med_ded,
         "fed_income_tax_change": d_fed,
@@ -103,6 +112,7 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
         "snap_change": d_snap,
         "hud_assistance_change": d_hud,
         "household_net_income_change": d_hh_net,
+        "incremental_moop_clawback": inc_moop_clawback,
         "spm_moop_change": d_moop_actual,
         "spm_net_income_change": total_spm_gain,
         "oop_savings": unreimbursed_oop_savings,

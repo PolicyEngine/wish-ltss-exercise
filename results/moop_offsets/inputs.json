@@ -1353,7 +1353,7 @@
         "other_medical_expenses": {
           "2026": 12000.0
         },
-        "rent": {
+        "pre_subsidy_rent": {
           "2026": 18000.0
         },
         "social_security_retirement": {
@@ -1433,7 +1433,7 @@
         "other_medical_expenses": {
           "2026": 12000.0
         },
-        "rent": {
+        "pre_subsidy_rent": {
           "2026": 18000.0
         },
         "social_security_retirement": {
@@ -1513,7 +1513,7 @@
         "other_medical_expenses": {
           "2026": 12000.0
         },
-        "rent": {
+        "pre_subsidy_rent": {
           "2026": 18000.0
         },
         "social_security_retirement": {
@@ -1593,7 +1593,7 @@
         "other_medical_expenses": {
           "2026": 12000.0
         },
-        "rent": {
+        "pre_subsidy_rent": {
           "2026": 18000.0
         },
         "social_security_retirement": {

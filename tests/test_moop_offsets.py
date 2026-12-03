@@ -51,25 +51,30 @@ def test_modest_retiree_snap_and_hud_decline_when_moop_falls(state):
     assert snap_only["spm_net_income_change"] > 0.0
 
     snap_hud = runner.eval_case(BY_NAME["modest_retiree_snap_hud_full"], state, 1.0)
-    assert snap_hud["hud_assistance_change"] < -2_500.0
-    if state in ("TX", "DE", "NJ"):
-        assert snap_hud["snap_change"] < -1_000.0
-        assert snap_hud["tax_benefit_clawback_pct_of_moop"] > 35.0
-    else:
-        # In WA, SNAP stays at its ceiling across the HUD rent change, leaving a >25% HUD clawback.
-        assert snap_hud["tax_benefit_clawback_pct_of_moop"] > 25.0
+    # Tenant-paid rent rises dynamically from $2,175 to $5,235 as HUD assistance falls by $3,060.
+    assert snap_hud["base_tenant_rent"] == pytest.approx(2_175.0, abs=5.0)
+    assert snap_hud["ref_tenant_rent"] == pytest.approx(5_235.0, abs=5.0)
+    assert snap_hud["hud_assistance_change"] == pytest.approx(-3_060.0, abs=5.0)
+    assert snap_hud["snap_change"] < -1_000.0
+    assert snap_hud["tax_benefit_clawback_pct_of_moop"] > 35.0
+    if state == "WA":
+        assert snap_hud["snap_change"] == pytest.approx(-3_309.0, abs=15.0)
+        assert snap_hud["spm_net_income_change"] == pytest.approx(5_631.0, abs=15.0)
 
 
 def test_dual_side_couple_winners_vs_losers_under_arc():
     winner = runner.eval_case(BY_NAME["couple_both_in_effect_arc"], "NJ", 1.0)
+    winner_half = runner.eval_case(BY_NAME["couple_both_in_effect_arc"], "NJ", 0.5)
     loser = runner.eval_case(BY_NAME["couple_financing_only_arc"], "NJ", 1.0)
     # Both pay ARC 1.70% on the 58-year-old spouse's $90k wages (~$1,518 surcharge).
     assert winner["arc_surcharge"] == pytest.approx(loser["arc_surcharge"], abs=1.0)
     assert winner["arc_surcharge"] > 1_400.0
     assert winner["wage_change"] < -500.0
-    # Non-beneficiary couple is a pure net loser; beneficiary couple is a huge net SPM winner,
-    # partially offset by §213 federal + NJ state tax clawback.
+    # Non-beneficiary couple is a pure net loser; beneficiary couple is a huge net SPM winner.
     assert loser["spm_net_income_change"] < -1_000.0
     assert winner["spm_net_income_change"] > 30_000.0
     assert winner["fed_income_tax_change"] > 2_000.0
     assert winner["state_income_tax_change"] > 500.0
+    # Matched ARC-in-force incremental MOOP clawback (11.93% full / 13.65% half in NJ).
+    assert winner["tax_benefit_clawback_pct_of_moop"] == pytest.approx(11.93, abs=0.05)
+    assert winner_half["tax_benefit_clawback_pct_of_moop"] == pytest.approx(13.65, abs=0.05)

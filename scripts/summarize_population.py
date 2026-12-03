@@ -199,10 +199,17 @@ def parse_utc_timestamp(
 def junit(path: Path) -> dict:
     root = ET.parse(path).getroot()
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
-    totals = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+    attrs_complete = bool(suites) and all(
+        all(s.get(k) is not None for k in ("tests", "failures", "errors", "skipped", "time", "timestamp"))
+        for s in suites
+    )
+    totals = {
+        k: sum(int(s.get(k, 0)) for s in suites) if attrs_complete else -1
+        for k in ("tests", "failures", "errors", "skipped")
+    }
     cases = list(root.iter("testcase"))
-    suite_counts_match = bool(suites) and all(
-        s.get("tests") is not None and len(s.findall("testcase")) == int(s.get("tests", -1))
+    suite_counts_match = attrs_complete and all(
+        len(s.findall("testcase")) == int(s.get("tests", -1))
         for s in suites
     )
     passed_names: set[str] = set()
@@ -220,15 +227,19 @@ def junit(path: Path) -> dict:
             passed_names.add(base_name)
     missing_required = [name for name in REQUIRED_PROPERTY_TESTS if name not in passed_names]
     completion_times: list[datetime] = []
-    timestamps_valid = bool(suites)
+    timestamps_valid = attrs_complete
     for s in suites:
         raw_ts = s.get("timestamp")
+        raw_time = s.get("time")
+        if raw_time is None:
+            timestamps_valid = False
+            break
         try:
-            elapsed = float(s.get("time", "0.0"))
+            elapsed = float(raw_time)
         except ValueError:
             timestamps_valid = False
             break
-        parsed = parse_utc_timestamp(raw_ts, elapsed_seconds=elapsed, allow_naive=True)
+        parsed = parse_utc_timestamp(raw_ts, elapsed_seconds=elapsed, allow_naive=False)
         if parsed is None:
             timestamps_valid = False
             break
@@ -243,7 +254,8 @@ def junit(path: Path) -> dict:
     totals["failed_or_skipped_cases"] = failed_or_skipped
     totals["timestamp_utc"] = latest_ts
     totals["passes"] = (
-        suite_counts_match
+        attrs_complete
+        and suite_counts_match
         and totals["tests"] > 0
         and len(cases) == totals["tests"]
         and unnamed_cases == 0
@@ -326,8 +338,22 @@ def render(summary, validation) -> str:
     for own in OWNERSHIP:
         for key, s in sorted(summary["headline"][own]["by_state_and_pathway"].items()):
             state, pathway = key.split(":", 1)
+            mn_cond_inc = (
+                " (conditional on cost)"
+                if state == "WA"
+                and pathway == "INSTITUTIONAL_MEDICALLY_NEEDY"
+                and validation["washington_cost_of_care"][f"{own}:income"]["conditional_on_cost_of_care"]
+                else ""
+            )
+            mn_cond_both = (
+                " (conditional on cost)"
+                if state == "WA"
+                and pathway == "INSTITUTIONAL_MEDICALLY_NEEDY"
+                and validation["washington_cost_of_care"][f"{own}:both"]["conditional_on_cost_of_care"]
+                else ""
+            )
             lines.append(
-                f"| {state} | {pathway} | {own} | {s['both']['records']} | {mark(s['share_of_state'])} | {mark(s['income'])} | {mark(s['resource'])} | {mark(s['both'])} |"
+                f"| {state} | {pathway} | {own} | {s['both']['records']} | {mark(s['share_of_state'])} | {mark(s['income'])}{mn_cond_inc} | {mark(s['resource'])} | {mark(s['both'])}{mn_cond_both} |"
             )
     lines += [
         "",
@@ -363,7 +389,13 @@ def render(summary, validation) -> str:
     if validation["gap_figures"]["reported"]:
         for state in STATES:
             q = summary["headline"]["carrier"]["gap_quartiles"][state]
-            u50 = " †" if summary["headline"]["carrier"]["by_state"][state]["both"]["under_50"] else ""
+            modeled_n = (
+                summary["headline"]["carrier"]["by_state"][state]["both"]["records"]
+                - validation["checks"]["3_unmodeled_under_1pct"]["by_ownership_and_state"][
+                    f"carrier:{state}"
+                ]["unmodeled_records"]
+            )
+            u50 = " †" if modeled_n < MIN_RECORDS else ""
             fmt = lambda xs: ", ".join("n/a" if x is None else f"{round(x) + 0:,}" for x in xs) + u50
             lines.append(f"| {state} | {fmt(q['income_gap'])} | {fmt(q['resource_gap'])} |")
     else:
@@ -552,8 +584,14 @@ def main() -> int:
             suppress_gaps=suppress_gaps,
         )
 
-    # Each target (outside any excluded monotonicity exception) applies once across the two passes.
-    expected_indices = np.flatnonzero(target)
+    # Full headline passes must cover every target once each (even if a target
+    # is listed as a monotonicity exception for claim figures), so an omitted
+    # target cannot hide an unmodeled record in Check 3.
+    all_target_indices = np.flatnonzero(target)
+    for own in OWNERSHIP:
+        if not np.array_equal(np.sort(full_runs[own]["index"]), all_target_indices):
+            raise RuntimeError(f"{own}: full passes do not cover every target once each")
+    expected_indices = all_target_indices
     if excluded_indices:
         expected_indices = expected_indices[~np.isin(expected_indices, sorted(excluded_indices))]
     for own in OWNERSHIP:
@@ -566,8 +604,7 @@ def main() -> int:
     tests = junit(d / "property_tests.xml")
 
     # Check 3 uses the FULL headline target population (unexcluded) and checks
-    # per-pass reason coverage so exclusions cannot hide unmodeled records and
-    # one pass's reason cannot overwrite the other's.
+    # exact per-pass reason count coverage with string reasons.
     unmodeled_by = {}
     for own in OWNERSHIP:
         for state in STATES:
@@ -586,15 +623,26 @@ def main() -> int:
                 u_n = int(np.sum((st_n == state) & (pw_n == "UNMODELED")))
                 reason_entry = metas[n].get("unmodeled_reasons", {}).get(f"{own}:{state}")
                 covered = 0
-                if isinstance(reason_entry, dict) and type(reason_entry.get("count")) is int and bool(reason_entry.get("reason")):
+                if (
+                    isinstance(reason_entry, dict)
+                    and type(reason_entry.get("count")) is int
+                    and reason_entry["count"] > 0
+                    and isinstance(reason_entry.get("reason"), str)
+                    and bool(reason_entry["reason"].strip())
+                ):
                     covered = reason_entry["count"]
                 elif isinstance(reason_entry, list):
-                    covered = sum(
+                    valid_items = [
                         e["count"]
                         for e in reason_entry
-                        if isinstance(e, dict) and type(e.get("count")) is int and e["count"] > 0 and bool(e.get("reason"))
-                    )
-                explained_n = (u_n == 0) or (covered >= u_n)
+                        if isinstance(e, dict)
+                        and type(e.get("count")) is int
+                        and e["count"] > 0
+                        and isinstance(e.get("reason"), str)
+                        and bool(e["reason"].strip())
+                    ]
+                    covered = sum(valid_items) if len(valid_items) == len(reason_entry) else -1
+                explained_n = (u_n == 0 and covered == 0) or (u_n > 0 and covered == u_n)
                 all_passes_explained = all_passes_explained and explained_n
                 pass_coverage[f"pass{n}"] = {"unmodeled_records": u_n, "explained_records": covered, "explained": explained_n}
             unmodeled_by[f"{own}:{state}"] = {

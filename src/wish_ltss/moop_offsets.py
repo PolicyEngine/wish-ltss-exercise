@@ -155,9 +155,15 @@ def situation(case: MoopCase, state: str, moop_override: float | None = None) ->
             "taxable_private_pension_income": {YEAR: case.applicant_pension},
             "other_medical_expenses": {YEAR: moop},
             "bank_account_assets": {YEAR: case.applicant_bank},
-            "rent": {YEAR: case.rent},
         }
     }
+    if case.receives_hud:
+        # Use pre_subsidy_rent so policyengine-us computes tenant-paid rent
+        # dynamically as pre_subsidy_rent - housing_assistance (which SNAP's
+        # shelter deduction then reads as tenant-paid rent).
+        people["applicant"]["pre_subsidy_rent"] = {YEAR: case.rent}
+    else:
+        people["applicant"]["rent"] = {YEAR: case.rent}
     members = ["applicant"]
     if case.spouse_age is not None:
         people["spouse"] = {

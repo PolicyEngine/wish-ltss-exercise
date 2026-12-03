@@ -19,7 +19,7 @@ spec.loader.exec_module(summ)
 PATHWAYS = np.array(["SPECIAL_INCOME", "INSTITUTIONAL_MEDICALLY_NEEDY"])
 
 
-def make_xml(tests=None, skipped=0, timestamp="2026-12-03T00:00:00Z") -> str:
+def make_xml(tests=None, skipped=0, timestamp="2026-12-03T00:00:00Z", elapsed="0.500") -> str:
     tests = list(tests if tests is not None else summ.REQUIRED_PROPERTY_TESTS)
     cases = "".join(
         f'<testcase classname="tests.test_population" name="{name}" time="0.01">'
@@ -27,9 +27,10 @@ def make_xml(tests=None, skipped=0, timestamp="2026-12-03T00:00:00Z") -> str:
         + "</testcase>"
         for i, name in enumerate(tests)
     )
+    time_attr = f' time="{elapsed}"' if elapsed is not None else ""
     return (
         f'<testsuites><testsuite tests="{len(tests)}" failures="0" errors="0" '
-        f'skipped="{skipped}" timestamp="{timestamp}">{cases}</testsuite></testsuites>'
+        f'skipped="{skipped}"{time_attr} timestamp="{timestamp}">{cases}</testsuite></testsuites>'
     )
 
 
@@ -361,12 +362,17 @@ def test_typed_evidence_gate_rejects_missing_or_malformed_fields(tmp_path, monke
     _, validation = run_main(tmp_path, monkeypatch)
     assert not validation["checks"]["5_done_by_16_december"]["passes"]
 
-    # 5. Missing XML timestamp is rejected (never falls back to pass1).
+    # 5. Missing XML timestamp, naive XML timestamp, or missing XML duration is rejected.
     write_hand(tmp_path, all_match=True)
-    (tmp_path / "property_tests.xml").write_text(make_xml(timestamp=""))
-    _, validation = run_main(tmp_path, monkeypatch)
-    assert not validation["checks"]["2_property_tests_pass"]["passes"]
-    assert not validation["checks"]["5_done_by_16_december"]["passes"]
+    for bad_xml in (
+        make_xml(timestamp=""),
+        make_xml(timestamp="2026-12-03T12:00:00"),
+        make_xml(elapsed=None),
+    ):
+        (tmp_path / "property_tests.xml").write_text(bad_xml)
+        _, validation = run_main(tmp_path, monkeypatch)
+        assert not validation["checks"]["2_property_tests_pass"]["passes"]
+        assert not validation["checks"]["5_done_by_16_december"]["passes"]
 
     # 6. Stale pass manifest npz_sha256 raises immediately.
     (tmp_path / "property_tests.xml").write_text(make_xml())

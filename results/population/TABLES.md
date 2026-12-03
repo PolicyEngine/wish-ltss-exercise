@@ -23,11 +23,11 @@
 |---|---|---|---:|---:|---:|---:|---:|
 | DE | SPECIAL_INCOME | carrier | 558 | 100.0% | 31.8% | 51.4% | 22.7% |
 | TX | SPECIAL_INCOME | carrier | 636 | 100.0% | 51.6% | 64.5% | 39.0% |
-| WA | INSTITUTIONAL_MEDICALLY_NEEDY | carrier | 330 | 49.4% | 70.4% | 61.7% | 44.7% |
+| WA | INSTITUTIONAL_MEDICALLY_NEEDY | carrier | 330 | 49.4% | 70.4% (conditional on cost) | 61.7% | 44.7% (conditional on cost) |
 | WA | SPECIAL_INCOME | carrier | 213 | 50.6% | 100.0% | 75.3% | 75.3% |
 | DE | SPECIAL_INCOME | pooled | 558 | 100.0% | 31.8% | 47.6% | 20.5% |
 | TX | SPECIAL_INCOME | pooled | 636 | 100.0% | 51.6% | 59.9% | 36.8% |
-| WA | INSTITUTIONAL_MEDICALLY_NEEDY | pooled | 330 | 49.4% | 70.4% | 61.7% | 44.7% |
+| WA | INSTITUTIONAL_MEDICALLY_NEEDY | pooled | 330 | 49.4% | 70.4% (conditional on cost) | 61.7% | 44.7% (conditional on cost) |
 | WA | SPECIAL_INCOME | pooled | 213 | 50.6% | 100.0% | 72.6% | 72.6% |
 
 ## Ownership difference (pooled minus carrier, percentage points)

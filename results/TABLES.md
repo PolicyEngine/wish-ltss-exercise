@@ -803,7 +803,7 @@ Hypothetical: H.R. 2082 sets retirement age (§235(a)(1), 67 for cohorts turning
 
 ## Steady-state beneficiary MOOP-reduction & dual-side interactions (Piece D, 2026)
 
-Constructed steady-state household examples showing cross-program tax and benefit feedbacks when a hypothetical WISH payment ($3,600/mo = $43,200/yr full; $540/mo = $6,480/yr 6/40 minimum) lowers unreimbursed out-of-pocket medical/LTC expenses (`other_medical_expenses`) by either 100% or 50% of the benefit (capped at baseline MOOP), while §235(h) excludes the WISH payment itself from SNAP, HUD, and Medicaid countable income. Potential federal taxation of benefits under IRC §86 is omitted. `NJ` is included alongside `TX`, `DE`, and `WA` to show a state with a 2% gross-income medical-deduction floor (note: in `itemizing_retiree_middle`, NJ's senior pension exclusion shields the $80k pension while `itemizing_retiree_high` and the working-spouse couple show large NJ state tax clawbacks; at pinned `policyengine-us 2.154.3`, `de_itemized_deductions_unit` does not yet include `medical_expense_deduction`). Positive tax changes and negative SNAP/HUD changes are automatic fiscal clawbacks that reduce net federal/state cost; `SPM net income change` combines out-of-pocket savings with all tax, transfer, and (for the ARC couple cases) payroll-levy/wage-pass-through changes.
+Constructed steady-state household examples showing cross-program tax and benefit feedbacks when a hypothetical WISH payment ($3,600/mo = $43,200/yr full; $540/mo = $6,480/yr 6/40 minimum) reduces qualifying unreimbursed out-of-pocket medical/LTC expenses (`other_medical_expenses`) by either 100% or 50% of the benefit (capped at baseline MOOP). Eligibility disregards reflect proposed H.R. 2082 §235(h); award amounts reflect SNAP (7 CFR 273.9) and HUD (24 CFR 5.609/5.611) income and deduction rules—including PolicyEngine US's 10% HOTMA HUD medical-expense floor (omitting phase-in transition relief) and dynamic tenant-paid rent (`pre_subsidy_rent` less `housing_assistance`) feeding SNAP's shelter deduction. Federal itemized deductions apply IRC §213's 7.5% AGI floor; potential IRC §86 federal taxation of WISH cash benefits is omitted. `NJ` is included alongside `TX`, `DE`, and `WA` for its separate 2% gross-income medical-deduction floor (in `itemizing_retiree_middle`, NJ's $75,000 single-filer pension exclusion leaves $5,000 of taxable pension, below NJ's $10,000 filing threshold, while `itemizing_retiree_high` and the working-spouse couple show large NJ state tax clawbacks; at pinned `policyengine-us 2.154.3`, `de_itemized_deductions_unit` omits `medical_expense_deduction`). `Clawback % MOOP` measures the incremental tax/transfer clawback of the MOOP cut holding any ARC levy fixed; `SPM net Δ $` reports modeled SPM resource changes counting capped housing assistance and leaves the disposition of WISH dollars above the MOOP cut ($31,200 in the voucher case) unmodeled.
 
 | Case | State | OOP offset | MOOP cut $ | ARC levy $ | Fed tax Δ $ | State tax Δ $ | SNAP Δ $ | HUD Δ $ | Clawback % MOOP | SPM net Δ $ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -831,18 +831,18 @@ Constructed steady-state household examples showing cross-program tax and benefi
 | modest_retiree_snap_min | WA | 50% | 3,240 | – | 0 | 0 | -1,359 | 0 | 41.9% | 1,881 |
 | modest_retiree_snap_min | NJ | 100% | 6,480 | – | 0 | 0 | -1,290 | 0 | 19.9% | 5,190 |
 | modest_retiree_snap_min | NJ | 50% | 3,240 | – | 0 | 0 | -972 | 0 | 30.0% | 2,268 |
-| modest_retiree_snap_hud_full | TX | 100% | 12,000 | – | 0 | 0 | -1,572 | -3,060 | 38.6% | 7,368 |
-| modest_retiree_snap_hud_full | DE | 100% | 12,000 | – | 0 | 0 | -1,572 | -3,060 | 38.6% | 7,368 |
-| modest_retiree_snap_hud_full | WA | 100% | 12,000 | – | 0 | 0 | 0 | -3,060 | 25.5% | 8,940 |
-| modest_retiree_snap_hud_full | NJ | 100% | 12,000 | – | 0 | 0 | -1,572 | -3,060 | 38.6% | 7,368 |
-| couple_both_in_effect_arc | TX | 100% | 43,200 | 1,518 | 3,971 | 0 | 0 | 0 | 9.2% | 37,819 |
-| couple_both_in_effect_arc | TX | 50% | 21,600 | 1,518 | 2,501 | 0 | 0 | 0 | 11.6% | 17,689 |
-| couple_both_in_effect_arc | DE | 100% | 43,200 | 1,518 | 4,446 | -47 | 0 | 0 | 10.2% | 37,393 |
-| couple_both_in_effect_arc | DE | 50% | 21,600 | 1,518 | 2,507 | -47 | 0 | 0 | 11.4% | 17,733 |
-| couple_both_in_effect_arc | WA | 100% | 43,200 | 1,518 | 4,071 | 0 | 0 | 0 | 9.4% | 37,729 |
-| couple_both_in_effect_arc | WA | 50% | 21,600 | 1,518 | 2,501 | 0 | 0 | 0 | 11.6% | 17,699 |
-| couple_both_in_effect_arc | NJ | 100% | 43,200 | 1,518 | 4,287 | 772 | 0 | 0 | 11.7% | 36,734 |
-| couple_both_in_effect_arc | NJ | 50% | 21,600 | 1,518 | 2,506 | 346 | 0 | 0 | 13.2% | 17,341 |
+| modest_retiree_snap_hud_full | TX | 100% | 12,000 | – | 0 | 0 | -2,205 | -3,060 | 43.9% | 6,735 |
+| modest_retiree_snap_hud_full | DE | 100% | 12,000 | – | 0 | 0 | -2,205 | -3,060 | 43.9% | 6,735 |
+| modest_retiree_snap_hud_full | WA | 100% | 12,000 | – | 0 | 0 | -3,309 | -3,060 | 53.1% | 5,631 |
+| modest_retiree_snap_hud_full | NJ | 100% | 12,000 | – | 0 | 0 | -1,356 | -3,060 | 36.8% | 7,584 |
+| couple_both_in_effect_arc | TX | 100% | 43,200 | 1,518 | 3,971 | 0 | 0 | 0 | 9.4% | 37,819 |
+| couple_both_in_effect_arc | TX | 50% | 21,600 | 1,518 | 2,501 | 0 | 0 | 0 | 12.0% | 17,689 |
+| couple_both_in_effect_arc | DE | 100% | 43,200 | 1,518 | 4,446 | -47 | 0 | 0 | 10.5% | 37,393 |
+| couple_both_in_effect_arc | DE | 50% | 21,600 | 1,518 | 2,507 | -47 | 0 | 0 | 12.0% | 17,733 |
+| couple_both_in_effect_arc | WA | 100% | 43,200 | 1,518 | 4,071 | 0 | 0 | 0 | 9.6% | 37,729 |
+| couple_both_in_effect_arc | WA | 50% | 21,600 | 1,518 | 2,501 | 0 | 0 | 0 | 12.0% | 17,699 |
+| couple_both_in_effect_arc | NJ | 100% | 43,200 | 1,518 | 4,287 | 772 | 0 | 0 | 11.9% | 36,734 |
+| couple_both_in_effect_arc | NJ | 50% | 21,600 | 1,518 | 2,506 | 346 | 0 | 0 | 13.7% | 17,341 |
 | couple_financing_only_arc | TX | 100% | 0 | 1,518 | -85 | 0 | 0 | 0 | – | -1,326 |
 | couple_financing_only_arc | DE | 100% | 0 | 1,518 | -85 | -47 | 0 | 0 | – | -1,276 |
 | couple_financing_only_arc | WA | 100% | 0 | 1,518 | -85 | 0 | 0 | 0 | – | -1,316 |

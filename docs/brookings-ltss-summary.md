@@ -1,5 +1,7 @@
 # WISH Act Financing Incidence, Medicaid LTSS Financial Eligibility, and Tax-Benefit Interactions on a Unified Microsimulation Frame
 
+> **DRAFT — FOR INTERNAL REVIEW ONLY:** Working draft prepared ahead of the 8 January 2027 Batch 1 discussant deadline; not yet reviewed or cleared for external circulation.
+
 **Prepared for:** Brookings Institution / CBO Workshop on Modeling Long-Term Services and Supports (11 February 2027) — Session 1 (Batch 1 Discussant Materials)  
 **Author:** PolicyEngine  
 **Cleared Aggregate Tables:** [results/TABLES.md](https://github.com/PolicyEngine/wish-ltss-exercise/blob/main/results/TABLES.md) and [results/moop_offsets/moop_offsets.csv](https://github.com/PolicyEngine/wish-ltss-exercise/blob/main/results/moop_offsets/moop_offsets.csv)  
@@ -28,7 +30,7 @@ PolicyEngine builds open-source software that computes federal and state tax lia
 
 **Population frame.** National financing estimates run on PolicyEngine US's pinned 2024 microdata file (`populace_us_2024.h5`), which pools 2022–2024 Current Population Survey Annual Social and Economic Supplement (CPS ASEC) records covering 166,321 people in 57,240 households, calibrated to IRS and Census targets and uprated to 2026. The CPS covers the civilian noninstitutional population: it excludes current nursing-facility residents and carries neither home values nor retirement-account balances.
 
-**Open-source dynamic microsimulation (`microcosm-dynamics`).** PolicyEngine is also developing an open-source person-period dynamic microsimulation model anchored on Panel Study of Income Dynamics (PSID) histories and Social Security Administration demographic and earnings benchmarks. Its demographic and Social Security core—earnings trajectories, marriage, divorce, fertility, differential mortality, claiming, statutory OASDI worker/auxiliary/survivor formulas, and a case-by-case test oracle built from SSA's public `ANYPIA` C++ calculator—runs today; care-need transitions, dynamic LTSS spend-down, and caregiver spillovers are designed for post-workshop development (Section 7).
+**Open-source dynamic microsimulation.** PolicyEngine is also developing an open-source dynamic microsimulation model; care-need transitions, dynamic LTSS spend-down, payer waterfalls, and caregiver spillovers are designed for post-workshop development (Section 7).
 
 ---
 
@@ -115,7 +117,7 @@ No one vests for WISH benefits in 2026 because H.R. 2082 §235(c) counts quarter
 
 ### Population Wealth-Attribution Sensitivity (Why Population Pass Rates Are Withheld)
 
-Before reporting population-level Medicaid LTSS pass rates across Texas, Delaware, and Washington (1,737 unweighted records aged 65+, including 93 pooled records with CPS self-care difficulty `PEDISDRS == 1`), we pre-registered a validation and stability threshold (`docs/piece-b-validation-rule.md`). On PolicyEngine's current blended wealth imputation (`PolicyEngine/microcosm#1215`), each household's liquid assets (`bank_account_assets`, `stock_assets`, `bond_assets`) sit on one carrier person rather than individual spouses or members. Comparing *carrier* ownership against *pooled* ownership (splitting household liquid assets equally across older marital units and spouses) shifted pass shares among the pooled self-care group by **more than 5 percentage points**, breaching our pre-registered threshold. Because the CPS frame also omits nursing-facility residents, home values, and retirement balances, we withhold population Medicaid pass rates from this summary until person-level wealth attribution lands (`microcosm#1215`) and ground Question 1 in stated household cases.
+Before reporting population-level Medicaid LTSS pass rates across Texas, Delaware, and Washington (1,737 unweighted records aged 65+, including 93 pooled records with CPS self-care difficulty `PEDISDRS == 1`), we pre-registered a validation and stability threshold (`docs/piece-b-validation-rule.md`). On PolicyEngine's current blended wealth imputation, each household's liquid assets (`bank_account_assets`, `stock_assets`, `bond_assets`) sit on one carrier person rather than individual spouses or members. Comparing *carrier* ownership against *pooled* ownership (splitting household liquid assets equally across older marital units and spouses) shifted pass shares among the pooled self-care group by **more than 5 percentage points**, breaching our pre-registered threshold. Because the CPS frame also omits nursing-facility residents, home values, and retirement balances, we withhold population Medicaid pass rates from this summary until person-level wealth attribution lands and ground Question 1 in stated household cases.
 
 ---
 
@@ -148,14 +150,14 @@ When WISH payments replace qualifying unreimbursed long-term care out-of-pocket 
 
 | Workshop Question | Modeled Today (Batch 1) | Workshop Target (Feb 11, 2027) | Dynamic Microsimulation Design (Post-Workshop) |
 |---|---|---|---|
-| **1. Eligibility & take-up** | Monthly institutional Medicaid LTSS financial rules in **TX, DE, WA** + §235(h) on stated households | **All 50 states + DC** institutional financial rules + household MOOP and Medically Needy interactions *(+ cross-sectional sensitivity if `microcosm#1215` lands)* | Functional/ADL triggers, multi-month asset spend-down, 60-month transfer look-back, and empirical Medicaid and WISH take-up |
+| **1. Eligibility & take-up** | Monthly institutional Medicaid LTSS financial rules in **TX, DE, WA** + §235(h) on stated households | **All 50 states + DC** institutional financial rules + household MOOP and Medically Needy interactions *(+ cross-sectional sensitivity once person-level wealth attribution lands)* | Functional/ADL triggers, multi-month asset spend-down, 60-month transfer look-back, and empirical Medicaid and WISH take-up |
 | **2. Use & mix of care** | Not yet modeled | Design specification and empirical parameter priorities | HRS/NHATS-estimated ADL and cognitive onset, duration, mortality, and care-setting transitions (unpaid family, paid home, residential, nursing facility) |
 | **3. Payers** | National WISH financing (`H.R. 4289` and `ARC`) + static household MOOP offsets | Financing + household MOOP offsets across expanded states + OASDI-linked monthly waterfall design | Monthly episode waterfall: Medicare post-acute → private wraparound / OOP during waiting period → WISH (from panel QCs and AIME) → remaining LTCI/OOP → state Medicaid net of patient liability |
 | **4. Spillovers** | **Mechanical tax-benefit spillovers on payroll financing and household MOOP cuts:** $12.8B–$30.8B direct financing offsets + §213, NJ 2%, SNAP, HUD, and SPM offsets | Same across expanded state screens + explicit empirical elasticity map for discussants | Linked spouse and adult-child caregiver labor-supply responses feeding directly into caregivers' own Social Security accrual, taxes, and transfers, plus private LTCI crowd-out/crowd-in |
 
-### Designing Questions 2–4 on `microcosm-dynamics`
+### Designing Questions 2–4 on an Open-Source Dynamic Microsimulation Model
 
-Because H.R. 2082 derives WISH vesting (6–40 quarters of coverage from 2026), waiting periods (12–60 months by AIME percentile), and prorated benefit amounts from Social Security earnings histories, `microcosm-dynamics` integrates naturally with WISH rules:
+Because H.R. 2082 derives WISH vesting (6–40 quarters of coverage from 2026), waiting periods (12–60 months by AIME percentile), and prorated benefit amounts from Social Security earnings histories, an open-source dynamic microsimulation model integrates naturally with WISH rules:
 
 1. **Care-need transitions (2–3 months, local-only HRS/NHATS workflow):** Estimate onset, severity (2+ ADLs and cognitive impairment), duration, and mortality hazards conditional on age, sex, marital history, earnings history, and prior disability, calibrated to published LTSS prevalence. Existing PSID work-limitation hazards do not substitute for ADL need.
 2. **Care setting and WISH filing:** Model annual care setting (unpaid family only, paid home, mixed, residential, nursing facility, unmet need) as a function of family structure (using the panel's marriage and fertility histories), wealth, and state HCBS availability, alongside explicit WISH application and practitioner-certification take-up lags.
@@ -188,7 +190,7 @@ Table 8 separates the behavioral assumptions currently active in our static runs
 | **Benefit benchmark** | $4,000/mo indexed to LTSS costs | $3,600/mo (2025$), age 65 start, 6–40 QC proration | Evaluates ARC's unindexed $3,600/mo full & $540/mo minimum (2025$) on static screens & MOOP offsets under 2026 rules |
 | **Tax & transfer offsets** | Proprietary retirement simulator (no federal/state budget offsets) | Aggregate OASDI-style wage base | Full federal/state income tax (§213, NJ 2%), OASDI/HI, ACA PTC, SNAP, HUD, SSI, SPM |
 | **Medicaid baseline** | Counts net home equity in spend-down; 50% CSRA; 300% SSI HCBS; no unpaid care | Reductions in Medicaid LTSS beneficiary counts attributable to lower asset spend-down (3%/8%/6%/1% by lifetime income after 2060) | Statutory monthly institutional screens in TX, DE, WA (50-state + DC expansion targeted for Feb 11) |
-| **Primary data** | HRS health-state transitions + Morningstar retirement model | RAND HRS, NHIS, NHATS, OASDI Trustees projections | Pooled CPS ASEC 2022–2024 calibrated to IRS/Census (`populace_us_2024.h5`); PSID/SSA dynamic core in progress |
+| **Primary data** | HRS health-state transitions + Morningstar retirement model | RAND HRS, NHIS, NHATS, OASDI Trustees projections | Pooled CPS ASEC 2022–2024 calibrated to IRS/Census (`populace_us_2024.h5`); open-source dynamic microsimulation extension planned |
 
 ---
 
@@ -197,7 +199,7 @@ Table 8 separates the behavioral assumptions currently active in our static runs
 ### Key Limits
 - **Static labor supply and 2026 financing horizon:** Piece A models 2026 financing incidence alone (`Health costs = $0.00B` because no cohort vests under §235(c) in 2026) and holds hours, earnings before employer pass-through, and self-employment fixed.
 - **Frame age reference:** `populace_us_2024.h5` carries unadvanced 2022–2024 CPS `A_AGE` into 2026, so ARC's exemption is presented across five parallel fixed frame-age sensitivities (`59+` through `63+`).
-- **Household universe and financial-only screens:** The CPS file omits nursing-facility residents, home values, and retirement balances. We withhold population Medicaid pass rates from this summary because carrier-versus-pooled spousal asset attribution shifts pooled self-care pass shares by more than 5 percentage points (`microcosm#1215`). The Medicaid screen models monthly financial eligibility only (no functional/ADL criteria, dynamic spend-down, 60-month look-back, patient liability, or take-up).
+- **Household universe and financial-only screens:** The CPS file omits nursing-facility residents, home values, and retirement balances. We withhold population Medicaid pass rates from this summary because carrier-versus-pooled spousal asset attribution shifts pooled self-care pass shares by more than 5 percentage points. The Medicaid screen models monthly financial eligibility only (no functional/ADL criteria, dynamic spend-down, 60-month look-back, patient liability, or take-up).
 - **Omitted benefit taxation and state tax gap:** Federal taxation of WISH benefits under IRC §86 is omitted pending statutory confirmation. At pinned `policyengine-us 2.154.3`, `de_itemized_deductions_unit` omits `medical_expense_deduction`.
 
 ### Reproducing Every Number

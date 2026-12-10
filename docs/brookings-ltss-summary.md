@@ -15,10 +15,10 @@ Two assumptions shape these results: how much of the employer's share of the lev
 ## The workshop's four questions
 
 | Question | What these results cover | What we plan |
-|---|---|---|
+|--------------|--------------------------------------------------|------------------------------------|
 | 1. Eligibility and take-up | Medicaid's monthly financial tests (income, resources, home equity and spousal allowances) for illustrative nursing-facility applicants in Texas, Delaware and Washington, with and without the WISH disregard. We set each applicant's care needs and don't model take-up or spend-down. | The same tests in more states, and take-up and spend-down over time |
 | 2. Use and mix of care | Not modeled. Our examples set each household's care setting and costs. | When care needs begin, how long they last, and the mix of paid and unpaid care |
-| 3. Payers | Our examples set what households spend out of pocket. WISH payments replace some of that spending, and the Medicaid screen shows who could qualify financially. Separately, we estimate who bears a payroll levy that funds WISH. | Payers month by month over each care episode |
+| 3. Payers | Our examples set what households spend out of pocket. WISH payments replace some of that spending, and the Medicaid screen shows who could qualify financially. | Payers month by month over each care episode |
 | 4. Spillovers | Not yet for caregivers, other health costs or private insurance. We estimate spillovers to income and payroll taxes, ACA premium tax credits and means-tested benefits. | Caregivers' earnings, taxes, benefits and Social Security; private long-term care insurance |
 
 ## The model and data
@@ -41,7 +41,7 @@ H.R. 2082 would appropriate $12 million a year in fiscal years 2026 to 2028 to s
 We hold each employer's federal payroll cost per worker fixed. Employers therefore cut wages by their share of the levy, less the existing payroll taxes they save on the lower wages. With lower wages, workers owe less in existing payroll and income taxes, and some qualify for more benefits. Hours, employment and self-employment income stay where they are. ARC exempts people 61 or older on 30 July 2025, but the population file keeps each person's age from a 2022 to 2024 survey year. We therefore run the exemption at every survey-age cutoff from 59 and older to 63 and older, and the table shows both ends and the middle.
 
 | 2026, change from current law, $ billions unless noted | H.R. 4289, 0.6% | ARC 1.70%, survey age 59+ exempt | ARC 1.70%, survey age 61+ exempt | ARC 1.70%, survey age 63+ exempt |
-|---|---:|---:|---:|---:|
+|--------------------------------|-----------------:|-----------------:|-----------------:|-----------------:|
 | Workers subject to the levy, millions | 189.7 | 151.3 | 159.1 | 165.4 |
 | Levy, including self-employment | 75.82 | 166.25 | 176.59 | 185.83 |
 | Household net income | −61.09 | −134.41 | −142.74 | −150.18 |
@@ -64,7 +64,7 @@ ARC's Appendix B.1 projects contributions of $184 billion for the program year f
 We ran illustrative households through PolicyEngine US's monthly screen for July 2026. Each applicant has spent at least 30 days in a nursing facility and has no qualified income trust. Texas and Washington compare income with $2,982 a month, 300% of the SSI federal benefit rate. Delaware deducts $20 from income and compares the rest with $2,485, 250% of the rate. Texas and Delaware cap home equity at $752,000, the federal minimum, and Washington at $1,130,000, the federal maximum.
 
 | July 2026 nursing-facility financial screen | Texas | Delaware | Washington |
-|---|---|---|---|
+|----------------------------------------|--------------------|--------------------|--------------------|
 | Single, 80, $1,600 a month of Social Security, $1,500 of savings | Passes | Passes | Passes |
 | Same, with $2,700 a month | Passes | Fails income test by $195 | Passes |
 | Same, with $3,300 a month | Fails income test by $318 | Fails income test by $795 | Passes as medically needy, with care assumed to cost $9,000 a month |
@@ -84,7 +84,7 @@ No one could draw a WISH benefit in 2026, because quarters of coverage start cou
 When households use WISH payments in place of their own money for care, they can deduct less medical spending in the income tax, SNAP and housing assistance. We ran five households in a future steady state under 2026 rules, with ARC's $3,600 a month ($43,200 a year) or $540 a month ($6,480 a year). Each household uses either all or half of the payment in place of out-of-pocket spending, up to what it spends. Section 235(h) bars counting WISH when agencies decide eligibility; we also leave the payments out when we compute SNAP and housing benefit amounts, which the bill doesn't address. We leave them out of federal taxable income as well, since H.R. 2082 is silent on their tax treatment. The table shows annual results when the whole payment replaces spending, in three states: Texas, which has no income tax; New Jersey, whose income tax has its own medical deduction; and Washington, where the SNAP households start with larger benefits.
 
 | Household, annual | State | Out-of-pocket cut, $ | Higher taxes or lower benefits, $ | Share of the cut | Change in SPM resources, $ |
-|---|---|---:|---|---:|---:|
+|------------------------------|------------|----------:|---------------------|----------:|-------------:|
 | Retiree, $160,000 pension and $36,000 Social Security, $108,000 of nursing-facility costs, itemizes | Texas | 43,200 | Federal income tax 10,042 | 23% | +33,158 |
 | Same | New Jersey | 43,200 | Federal 9,866; state 2,514 | 29% | +30,820 |
 | Retiree, $80,000 pension and $24,000 Social Security, $72,000 of costs, itemizes | Texas | 43,200 | Federal income tax 7,271 | 17% | +35,929 |
@@ -94,22 +94,19 @@ When households use WISH payments in place of their own money for care, they can
 
 Census subtracts out-of-pocket medical spending when it measures SPM resources, so a cut in spending raises them. We count each payment only through the spending it replaces; for the voucher household, we leave the other $31,200 of its $43,200 payment out of the calculation. For the couple, we hold ARC's levy in place in both runs: the spouse's wages fall $705, and the combined employer and employee levy comes to $1,518. With no care costs at all, the levy alone would lower this couple's SPM resources by $1,326 in Texas and $1,283 in New Jersey.
 
-Itemizers can deduct medical spending above 7.5% of adjusted gross income from federal taxable income. Replacing $43,200 of nursing-facility costs raises the higher-income retiree's federal income tax by $10,042 in Texas, 23% of the cut. New Jersey lets them deduct spending above 2% of state gross income, so the same cut adds $2,514 of state tax there. When WISH replaces half as much, $21,600, the retiree's federal income tax rises $4,858 in Texas, and federal and state income taxes rise $5,945 in New Jersey, close to the same shares.
+Itemizers can deduct medical spending above 7.5% of adjusted gross income from federal taxable income, and New Jersey lets them deduct spending above 2% of state gross income. When WISH replaces half as much, $21,600, the higher-income retiree's federal income tax rises $4,858 in Texas, and federal and state income taxes rise $5,945 in New Jersey, close to the shares in the table.
 
 Lower-income households lose SNAP and housing assistance. SNAP lets older and disabled people deduct medical spending above $35 a month, so ending $12,000 a year of home-care spending removes $11,580 of deductions. Housing agencies deduct medical spending above 10% of income, the threshold the Housing Opportunity Through Modernization Act set; we treat every family as a new admission, without the phase-in relief for families who already claim the deduction. The voucher holder's assistance falls by $3,060, and their rent rises from $2,175 to $5,235 a year. Across the three states, the household loses 37% to 53% of the cut in SNAP and housing assistance, and New Jersey's $95 monthly minimum SNAP allotment holds its loss lowest.
 
 ## Assumptions and evidence that would help
 
-Once we set a household's circumstances, tax and benefit law determines most of the figures above. Three modeling choices go beyond the law today, and the dynamic work adds three more.
+Once we set a household's circumstances, tax and benefit law determines most of the figures above. Three modeling choices go beyond the law.
 
 | Assumption | How it enters | Evidence that would help |
-|---|---|---|
+|----------------------|-------------------------------------------|-----------------------------------|
 | Employer pass-through | We hold employers' federal payroll cost per worker fixed, so wages fall by nearly the full employer levy: $33 billion to $82 billion across the designs and cutoffs. With less pass-through, wages fall less, and so do the tax and benefit offsets. | How uncapped payroll levies divide among wages, other compensation and employers, including for older workers near an age cutoff |
 | How much of a WISH payment replaces out-of-pocket spending | We run all and half of each payment, up to what the household spends, and leave the rest out. | Causal estimates of how cash LTSS benefits divide among out-of-pocket spending, unpaid care and additional paid care |
 | Which household member owns its savings | The population file records a household's bank, stock and bond assets on one person. We screened everyone 65 or older in the three states as if each had entered a nursing facility. Spreading those assets across household members moved pass rates among people with a self-care difficulty by more than 5 percentage points, so we report illustrative households instead. | Ways to attribute assets to individual spouses, and to add home equity and retirement accounts to survey-based files |
-| Medicaid take-up and spend-down | Dynamic model | Take-up among financially eligible older people, and how spend-down and asset transfers respond to a public catastrophic benefit |
-| Private long-term care insurance | Dynamic model | Demand for one- to five-year policies that cover WISH's waiting period |
-| Family caregivers | Dynamic model | How spouses' and adult children's work responds to a parent's care needs and to paid-care benefits |
 
 ## How we plan to answer questions 2 to 4
 
@@ -119,6 +116,8 @@ Under H.R. 2082, vesting, the waiting period and the benefit all depend on Socia
 2. We would estimate the setting and mix of care, including combinations of unpaid family care, paid home care, residential care and nursing facilities, and unmet need. These would depend on family structure, wealth and each state's home and community-based services. We would also estimate when eligible people apply for WISH and how long certification takes.
 3. We would track payers month by month: Medicare's skilled-nursing coverage after a hospital stay, then private insurance, household spending and Medicaid during the WISH waiting period. Once WISH payments begin, we would estimate how they change household spending and other payers' costs, with PolicyEngine's state screens deciding Medicaid eligibility each month and patient liability added to them.
 4. We would link each person who needs care to spouses and adult children in the same simulation, so that changes in unpaid care hours move caregivers' earnings, taxes, benefits and future Social Security benefits.
+
+Evidence on three questions would help this work: take-up among financially eligible older people, and how spend-down and asset transfers respond to a public catastrophic benefit; demand for one- to five-year private policies that cover WISH's waiting period; and how spouses' and adult children's work responds to a parent's care needs and to paid-care benefits.
 
 ## Reproducing the results
 

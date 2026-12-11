@@ -30,7 +30,7 @@ The Secretary of Health and Human Services would estimate the median US cost of 
 
 Under H.R. 2082, Congress would appropriate $12 million a year in fiscal years 2026 to 2028 and $50 million for public education, and anyone could give or bequeath money to the trust fund. The bill says nothing about taxing benefits, while H.R. 4289 would have excluded them from gross income. In our reading, beneficiaries could owe income tax on part of a WISH benefit under section 86, as on other title II monthly benefits, but our runs leave section 86 out.
 
-Representative Suozzi introduced H.R. 4289, under the same short title, on 30 June 2021. We model its levy as a second design, not as H.R. 2082's financing. It proposed 0.3% of covered wages on workers and 0.3% on employers, with no wage cap, and 0.6% of self-employment income. Its levy would also have covered railroad workers, government workers outside Social Security, and certain state and local workers exempt from Medicare tax because they have worked continuously since before April 1986. ARC applies its 1.70% to uncapped wages and self-employment income, and it exempts people 61 or older on 30 July 2025, when its 75-year projection starts, from both paying and receiving benefits. It gives no employer-worker split, so we charge each 0.85% and the self-employed 1.70%.
+Representative Suozzi introduced H.R. 4289, under the same short title, on 30 June 2021. We model its levy as a second design, not as H.R. 2082's financing. It proposed 0.3% of covered wages on workers and 0.3% on employers, with no wage cap, and 0.6% of self-employment income. Its levy would also have covered railroad workers, government workers outside Social Security, and state and local workers exempt from Medicare tax because they have worked continuously since before April 1986. ARC applies its 1.70% to uncapped wages and self-employment income, and it exempts people 61 or older on 30 July 2025, when its 75-year projection starts, from both paying and receiving benefits. It gives no employer-worker split, so we charge each 0.85% and the self-employed 1.70%.
 
 ## Who would pay
 
@@ -115,7 +115,7 @@ For example, the itemizing retiree with $104,000 would deduct $43,200 less in me
 
 ## Where research would help most
 
-We drew on the Joint Committee on Taxation's benchmark for employer incidence and on ARC's benefit amount and rate, and we see four gaps where research would help most:
+We drew on the Joint Committee on Taxation's benchmark for employer incidence and on ARC's benefit amount and rate, and we most need evidence on four questions:
 
 1. How much of a new employer payroll levy reaches workers' wages, and how fast. We assume all of it, and every incidence figure we report depends on that assumption.
 2. Whether WISH leads people to drop private long-term care insurance or to buy coverage alongside it. ARC leaves out of its projections any change in morbidity from new private insurance.

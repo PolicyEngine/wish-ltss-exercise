@@ -1,124 +1,141 @@
-# WISH Act financing, Medicaid financial eligibility and tax-benefit interactions
+# The WISH Act in PolicyEngine: financing, Medicaid eligibility and out-of-pocket costs
 
 PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027
 
 > Draft for discussion, not for circulation.
 
-We use PolicyEngine US, an open-source microsimulation model of federal and state taxes and benefits, to analyze the Well-Being Insurance for Seniors to be at Home (WISH) Act, H.R. 2082. We estimate who would bear two ways of financing WISH and how hypothetical WISH payments would change older households' taxes and benefits, and we test whether illustrative nursing-facility applicants pass three states' Medicaid financial tests. We address part of the workshop's first question, on eligibility, and part of its third, on payers.
+## What we found
 
-We estimate that a 0.6% payroll levy, the rate in the 117th Congress's version of the bill, would raise $75.8 billion in 2026 and lower household net income by $61.1 billion, or 81% of the levy. In aggregate, households owe less in existing taxes and receive more benefits, which covers most of the difference. Household net income falls by the same 81% under the 1.70% rate that Actuarial Research Corporation (ARC), Oliver Wyman and GCG estimate would fund WISH with a maximum benefit of $3,600 a month.
+Under H.R. 2082, the WISH Act, Social Security would pay a monthly cash benefit to people at or past retirement age with serious long-term care needs, but the bill sets no ongoing source of financing. We estimate what two payroll levies would cost households in 2026. Actuarial Research Corporation (ARC), Oliver Wyman and GCG found that a 1.70% rate on pay would fund their model of H.R. 2082 over 75 years. H.R. 4289, an earlier version of the bill, proposed a levy of 0.6% of pay.
 
-States treat the same Medicaid applicant differently. For example, an 80-year-old in a nursing facility with $2,700 a month of Social Security and $1,500 in savings passes the financial screen in Texas and Washington and fails Delaware's income test.
+We estimate that employers, workers and the self-employed would pay $75.8 billion in 2026 under H.R. 4289's levy, and $166 billion to $186 billion under ARC's rate, depending on the age cutoff we use for ARC's exemption. Household net income would fall by about four-fifths of each levy. Employers would save on existing payroll taxes as they cut wages, and households would owe less in existing taxes and receive slightly more in benefits. H.R. 4289's levy would average $1,165 per worker in the top decile of household income, against $100 in the bottom decile. ARC exempts older people, so workers 62 and older would pay nothing in our main ARC case, while H.R. 4289's levy would average $361 for workers 65 and older.
 
-When WISH payments replace out-of-pocket care spending, beneficiaries can deduct less medical spending in the income tax, SNAP and housing assistance. If WISH covers $12,000 a year of home care for a Texas renter on SNAP with a housing voucher, the renter loses $2,205 of SNAP and $3,060 of housing assistance. Net of those losses, their resources under the Supplemental Poverty Measure (SPM) rise by $6,735.
+Each state sets its own financial test for Medicaid long-term care. For example, among our constructed cases, a single 80-year-old in a nursing facility with $2,700 a month of Social Security passes in Texas and Washington and fails in Delaware. Under H.R. 2082, states couldn't count WISH payments in that test. If a state counted ARC's $3,600 monthly benefit to each applicant as income, every Texas and Delaware applicant in our examples who now passes would fail.
 
-Our results depend on two assumptions: how much of the employer's share of the levy reaches wages, and how much of a WISH payment replaces out-of-pocket spending.
+In five constructed households, families who use WISH payments to cut out-of-pocket care spending would lose 9% to 53% of that saving to higher income taxes and lower SNAP and housing assistance. Through an open-source dynamic microsimulation model, we plan to add care episodes, the order in which payers cover care, and effects on family caregivers.
 
-## The workshop's four questions
+## Our model, now and next
 
-| Question | What these results cover | What we plan to model next |
-|--------------|--------------------------------------------------|------------------------------------|
-| 1. Eligibility and take-up | Medicaid's financial tests for illustrative nursing-facility applicants in Texas, Delaware and Washington, with and without the WISH disregard. We set each applicant's care needs and don't model take-up or spend-down. | The same tests in more states, and take-up and spend-down over time |
-| 2. Use and mix of care | We set each household's care needs, setting and costs. | When care needs begin, how long they last, and the mix of paid and unpaid care |
-| 3. Payers | We set what households spend out of pocket and how much of it they pay with WISH instead. The Medicaid screen shows who could qualify financially. | Payers month by month over each care episode |
-| 4. Spillovers | We estimate changes in income and payroll taxes, ACA premium tax credits and means-tested benefits. We don't yet estimate effects on unpaid caregivers, non-LTSS health care costs or private long-term care insurance. | Caregivers' earnings, taxes, benefits and Social Security; private long-term care insurance |
+We build PolicyEngine, an open-source microsimulation model of US taxes and benefits, and we're adding dynamic microsimulation that would carry each person forward year by year. With it, we could show in a single run who pays for a long-term care program, who draws on it, and how it interacts with Medicaid, the tax code and family care.
 
-## The model and data
+For the national runs we use PolicyEngine's 2024 population file (`populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`), which we built from household survey records for 2022 to 2024 to represent the US household population. We simulate 2026 without advancing anyone's age, and the file has no one in nursing facilities, no home values and no retirement-account balances.
 
-PolicyEngine US computes federal income and payroll taxes, state income taxes, ACA premium tax credits, SNAP, housing assistance, SSI and SPM resources for each household. It also includes a monthly financial screen for Medicaid long-term services and supports (LTSS), which tests income, resources, home equity and spousal allowances. The screen doesn't test functional need, model spend-down across months, apply the five-year transfer look-back or compute patient liability, and it doesn't predict take-up. We use its Texas, Delaware and Washington rules in the release we pin, 2.154.3; release 2.201.4 has LTSS financial parameters for 30 states.
+We've also added to PolicyEngine US a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), and policyengine-us 2.201.4 holds its financial parameters for 30 states. Here we use the Texas, Delaware and Washington rules as of policyengine-us 2.154.3.
 
-For national figures in 2026, we run PolicyEngine's 2024 population file, which we built from the 2022 to 2024 Current Population Survey Annual Social and Economic Supplement. The survey covers people living in households, so the file has no one in a nursing facility, and it records neither home values nor retirement-account balances.
+## What H.R. 2082 sets and leaves open
 
-## The WISH Act and two financing designs
+Representative Suozzi, with Representative Moolenaar, introduced H.R. 2082 on 11 March 2025. To draw its benefit, a person would need to reach retirement age and, when applying, hold six quarters of coverage earned from 2026 on. They would also need a continual serious functional disability. The bill requires chronic illness under the tax code's long-term care test (26 U.S.C. 7702B(c)(2)) and adds its own test, an expected duration of at least a year or until death. Before applying, they would need to have had that disability throughout a waiting period. The bill sets that period at 12 months, plus a month for each 1.25 percentiles of average indexed earnings from 2026 on above the 40th percentile, up to 60 months. Social Security credits each worker with at most four quarters of coverage a year, so nobody could draw a benefit in 2026.
 
-Representative Suozzi, with Representative Moolenaar, introduced H.R. 2082 on 11 March 2025. It would add a long-term care benefit to Title II of the Social Security Act. To qualify, a person would have to reach Social Security's retirement age and apply after earning six quarters of coverage from 2026 on. When they apply, they would have to be chronically ill as the tax code defines it (26 U.S.C. 7702B(c)(2)), which takes a licensed health care practitioner's certification. Their illness would need an expected duration of at least a year or until death, and they would need to have had it throughout a waiting period before applying. The waiting period runs 12 months for people whose average indexed monthly earnings for long-term care, which the bill bases on earnings from 2026 on, rank at or below the 40th percentile in a yearly Social Security Administration table. It grows by a month for each 1.25-percentile step above that, up to 60 months. The Secretary of Health and Human Services, in consultation with the Department of Labor, would set the full benefit at an estimate of the national median cost of six hours a day of paid personal assistance, indexed to long-term care wages. People with 40 or more of those quarters would get the full benefit, and others one-fortieth of it per quarter. Under section 235(h), agencies that run federal and federally funded programs could not count the payments as income or resources when they decide whether the recipient, or the recipient's spouse or family, is eligible.
+The Secretary of Health and Human Services would estimate the median US cost of six hours a day of paid personal assistance, indexed to long-term care wages. Each beneficiary would receive one-fortieth of that amount for each quarter of coverage earned from 2026 on, up to the full amount. Under section 235(h), federal programs, and state or local programs using federal funds, couldn't count a payment as income or a resource when they decide whether the recipient, or the recipient's spouse or family, qualifies. The disregard covers eligibility only, and we chose to leave payments out of SNAP and housing benefit amounts and out of taxable income as well.
 
-H.R. 2082 would appropriate $12 million a year in fiscal years 2026 to 2028 to set up the program and pay benefits, but it includes no tax. We model two financing designs:
+Under H.R. 2082, Congress would appropriate $12 million a year in fiscal years 2026 to 2028 and $50 million for public education, and anyone could give or bequeath money to the trust fund. The bill says nothing about taxing benefits, while H.R. 4289 would have excluded them from gross income. In our reading, beneficiaries could owe income tax on part of a WISH benefit under section 86, as on other title II monthly benefits, but our runs leave section 86 out.
 
-- **H.R. 4289 (117th Congress), section 5:** 0.3% on employees and 0.3% on employers, on covered wages, and 0.6% on self-employment income, with no cap. The bill also covers government workers who pay Medicare's hospital insurance tax but not Social Security tax, state and local employees whom Medicare's tax exempts because they have worked for the same employer since before April 1986, and railroad workers. We approximate its base with the model's payroll tax bases. It would have excluded the benefits from gross income in a new section 86A of the tax code.
-- **ARC, Oliver Wyman and GCG (26 June 2026):** a 1.70% rate on uncapped wages and self-employment income, which they estimate would fund their modeled benefits over a 75-year projection. They assume no one draws benefits before 65, and they cap the benefit at $3,600 a month in 2025 dollars, indexed to wage growth. They chose $3,600 to match earlier analyses of the bill. It falls below the $6,300 a month they cite for six hours a day of paid care, from the 2025 CareScout Cost of Care Survey, and a higher benefit would need more financing. People 61 or older at the program's start on 30 July 2025 neither pay nor receive benefits. ARC doesn't split the rate, so we apply 0.85% each to employees and employers and 1.70% to self-employment income.
+Representative Suozzi introduced H.R. 4289, under the same short title, on 30 June 2021. We model its levy as a second design, not as H.R. 2082's financing. It proposed 0.3% of covered wages on workers and 0.3% on employers, with no wage cap, and 0.6% of self-employment income. Its levy would also have covered railroad workers, government workers outside Social Security, and state and local workers exempt from Medicare tax because they have worked for the same employer since before April 1986. ARC applies its 1.70% to uncapped wages and self-employment income, and it exempts people 61 or older on 30 July 2025, when its 75-year projection starts, from both paying and receiving benefits. It gives no employer-worker split, so we charge each 0.85% and the self-employed 1.70%.
 
-## Who pays in 2026
+## Who would pay
 
-We hold each employer's federal payroll cost per worker fixed, so employers cut wages by their share of the levy, less the existing payroll taxes they save on the lower wages. We hold hours, employment and self-employment income where they are. ARC exempts people 61 or older on 30 July 2025, but the population file records each person's age in a 2022 to 2024 survey year. We therefore run the exemption at every survey-age cutoff from 59 and older to 63 and older, and the table shows both ends and the middle.
+In our runs, employers cut wages until their total federal payroll cost, levy included, returns to its earlier level, following the Joint Committee on Taxation's benchmark of full pass-through. We hold hours, earnings and self-employment fixed apart from that wage change. We apply each levy to the model's Medicare wage base and taxable self-employment income, and we exempt workers at or above the cutoff from ARC's rate. Because we don't advance ages from 2024 to 2026, we report ARC's exemption at cutoffs from 59 to 63, and for a single main case we exempt workers 62 and older.
 
-| 2026, change from current law, $ billions unless noted | H.R. 4289, 0.6% | ARC 1.70%, survey age 59+ exempt | ARC 1.70%, survey age 61+ exempt | ARC 1.70%, survey age 63+ exempt |
-|--------------------------------|-----------------:|-----------------:|-----------------:|-----------------:|
-| Workers subject to the levy, millions | 189.7 | 151.3 | 159.1 | 165.4 |
-| Levy, including self-employment | 75.82 | 166.25 | 176.59 | 185.83 |
-| Household net income | −61.09 | −134.41 | −142.74 | −150.18 |
-| Wages | −33.21 | −73.36 | −77.95 | −81.99 |
-| Employee and self-employment levy | −40.71 | −88.50 | −94.01 | −99.01 |
-| Lower existing payroll taxes | +2.45 | +5.46 | +5.77 | +6.05 |
-| Lower federal income tax | +7.98 | +16.79 | +17.96 | +19.06 |
-| Lower state and local income tax | +1.67 | +3.62 | +3.86 | +4.06 |
-| Higher premium tax credits and benefits | +0.71 | +1.59 | +1.63 | +1.66 |
-| Net burden per worker subject to the levy, $ | 322 | 888 | 897 | 908 |
+| $ billions, 2026 | H.R. 4289 | ARC, 59+ | ARC, 62+ | ARC, 63+ | ARC, none exempt |
+|---|---:|---:|---:|---:|---:|
+| Levy collected | 75.82 | 166.25 | 182.00 | 185.83 | 213.70 |
+| Wages | −33.21 | −73.36 | −80.44 | −81.99 | −93.61 |
+| Worker and self-employment levy | −40.71 | −88.50 | −96.82 | −99.01 | −114.72 |
+| Lower federal income tax | +7.98 | +16.79 | +18.63 | +19.06 | +22.48 |
+| Lower payroll and state and local income taxes | +4.12 | +9.07 | +9.92 | +10.11 | +11.64 |
+| Higher benefits and premium tax credit | +0.71 | +1.59 | +1.65 | +1.66 | +1.72 |
+| Household net income | −61.09 | −134.41 | −147.07 | −150.18 | −172.49 |
+| Share of levy offset | 19.4% | 19.2% | 19.2% | 19.2% | 19.3% |
 
-Under H.R. 4289, lower taxes and higher benefits offset $12.82 billion of the $75.82 billion levy. Employers save $1.91 billion of existing payroll taxes on the lower wages, so they cut wages by that much less than their share of the levy, and household net income falls by 81% of the levy. Under ARC's rate, lower taxes and higher benefits offset 16.5% to 16.6% of the levy at every cutoff.
+Rows from wages to benefits sum to the change in household net income, up to rounding. Employers cut wages by less than their half of the levy, since they save on existing payroll taxes as wages fall, and the fall in federal income tax alone equals about a tenth of each levy.
 
-We estimate that net burden per worker rises from $86 in the lowest decile of current-law household income to $913 in the highest under H.R. 4289. Under ARC with survey ages 61 and older exempt, it rises from $200 to $1,928, counting exempt workers in each decile. Across states, H.R. 4289's net burden per worker runs from $229 in Mississippi to $450 in the District of Columbia.
+| Income decile | H.R. 4289 levy | H.R. 4289 net cost | ARC levy | ARC net cost |
+|---|---:|---:|---:|---:|
+| 1 | 100 | 86 | 243 | 207 |
+| 2 | 169 | 140 | 431 | 344 |
+| 3 | 195 | 161 | 485 | 396 |
+| 4 | 239 | 199 | 608 | 502 |
+| 5 | 263 | 218 | 654 | 545 |
+| 6 | 309 | 256 | 782 | 637 |
+| 7 | 383 | 299 | 949 | 769 |
+| 8 | 418 | 340 | 1,020 | 832 |
+| 9 | 527 | 429 | 1,322 | 1,076 |
+| 10 | 1,165 | 913 | 2,576 | 2,025 |
 
-In Appendix B.1, ARC projects contributions of $184 billion for the program year from July 2025 and $195 billion for the year from July 2026. Depending on how we weight the two years, we put calendar 2026 contributions at $188.6 billion to $189.5 billion. Our levy estimates fall short of that by $2.8 billion to $23.3 billion across the cutoffs, and by $12.0 billion to $12.9 billion with survey ages 61 and older exempt. Four differences could account for the gap: survey-year ages, ARC's wage projections, the smaller wage base after employers pass on their share, and our approximation of the covered base.
+Dollars per worker in 2026, by current-law household income decile: each decile's whole levy, employer half included, divided by all its workers. We group households with negative income separately and leave them out. In the ARC columns, we exempt workers 62 and older but keep them in the count.
+
+By each worker's age in the population file, the levy would average $516 a year for workers aged 45 to 54 under H.R. 4289 and $1,454 under ARC's rate. Under H.R. 4289's levy, net cost per worker would run from $229 in Mississippi to $450 in the District of Columbia, and under ARC's rate from $545 to $1,085 in the same places.
 
 ## Medicaid financial eligibility in three states
 
-We ran illustrative households through PolicyEngine US's monthly screen for July 2026. Each applicant has spent at least 30 days in a nursing facility and has no qualified income trust. For an applicant tested alone, Texas and Washington compare income with $2,982 a month, 300% of the SSI federal benefit rate. Delaware deducts $20 from income and compares the rest with $2,485, 250% of the rate. Texas and Delaware cap home equity at $752,000, the federal minimum, and Washington at $1,130,000, the federal maximum.
+We built nine household types for July 2026, each with an applicant who has lived in a nursing facility for 30 days or more. The model gives each person their own bank, stock and bond assets. When we changed how we divided those assets among household members, the screen's answer moved by more than 5 percentage points, so we report illustrative households.
 
-| July 2026 nursing-facility financial screen | Texas | Delaware | Washington |
-|----------------------------------------|--------------------|--------------------|--------------------|
-| Single, 80, $1,600 a month of Social Security, $1,500 of savings | Passes | Passes | Passes |
-| Same, with $2,700 a month | Passes | Fails income test by $195 | Passes |
-| Same, with $3,300 a month | Fails income test by $318 | Fails income test by $795 | Passes as medically needy if care costs $9,000 a month |
-| $1,600 a month, with $12,000 of savings | Fails resource test | Fails resource test | Fails resource test |
-| $1,600 a month, owns a $900,000 home outright that nobody lives in | Fails home-equity test | Fails home-equity test | Passes |
-| 70, $1,500 a month; spouse at home earning $48,000 a year; $60,000 of combined savings; $350,000 home | Fails resource test by $25,468 | Fails resource test by $25,468 | Passes |
-| Couple, both 85, in the same facility for three months, $1,400 and $900 a month, $1,200 of savings each | Both pass | Both pass | Both pass |
+For a single applicant, Texas and Washington set a special income limit of $2,982 a month, three times the SSI federal benefit rate. Delaware sets one of $2,485, two and a half times that rate, and disregards $20 of income first. All three states cap a single applicant's resources at $2,000, and none of our applicants has a qualified income trust. Texas and Delaware cap home equity at $752,000, and Washington at $1,130,000.
 
-Washington moves applicants above its income limit to a medically needy pathway, where it compares their income, net of medical expenses, with the cost of care. The $3,300 applicant passes if we set care costs at $9,000 a month and fails at $3,000. For the couple with a spouse at home, all three states exempt the home. Texas and Delaware let this spouse keep $32,532 of savings, the federal minimum allowance, on top of the applicant's $2,000, while Washington lets them keep $72,529, so the applicant passes only in Washington. For the same-facility couple, the model uses one joint budget in Texas and Delaware and two individual budgets in Washington.
+| Household | Texas | Delaware | Washington |
+|---|---|---|---|
+| Single, $1,600 income | Passes, $1,382 under | Passes, $905 under | Passes, $1,382 under |
+| Single, $2,700 income | Passes, $282 under | Fails, $195 over | Passes, $282 under |
+| Single, $3,300 income | Fails, $318 over | Fails, $795 over | Passes as medically needy |
+| Single, $12,000 saved | Fails, $10,000 over | Fails, $10,000 over | Fails, $10,000 over |
+| Single, $900,000 home | Fails, $148,000 over | Fails, $148,000 over | Passes, $230,000 under |
+| Single, $1,250,000 home | Fails, $498,000 over | Fails, $498,000 over | Fails, $120,000 over |
+| Couple, spouse at home | Fails, $25,468 over | Fails, $25,468 over | Passes, $14,529 under |
 
-For these July 2026 households, we apply ARC's exemption to people 62 and older. On the wages of a 58-year-old spouse who would otherwise earn $48,000, employers and employees together pay $810 of ARC's levy, and on a 63-year-old spouse's wages they pay none. The screen gives the applicant the same result either way.
+Single applicants, all 80, have $1,600 a month of Social Security and $1,500 saved, $500 under the resource limit, unless the row says otherwise. We give each gap on the test we vary in that row, and the couple row covers two types, with a spouse of 58 or 63, that get the same result.
 
-No one could draw a WISH benefit in 2026, because the bill counts quarters of coverage only from that year, and nobody earns six in one year. We ran these households with two hypothetical monthly payments, ARC's benchmark of $3,600 in 2025 dollars and six-fortieths of it, $540, without uprating either to 2026, and held their income, savings and care costs fixed. With section 235(h) in force, states would disregard the payments, so every household would get the same result as without them. If states counted $3,600 a month as income, the $1,600 applicant would fail the income test in Texas and Delaware, and Washington would move them to its medically needy pathway, where they pass at $9,000 of care costs. If Texas counted even $540 a month as income, the $2,700 applicant would go over its limit. If states counted one saved $540 payment as a resource, the $1,600 applicant would have $2,040 of countable resources, over the $2,000 limit in all three. If households spent less on care, medically needy results and spend-down could also change; we hold care costs fixed in these runs.
+In those couples, the 70-year-old applicant has $1,500 a month, the couple holds $60,000, as it did when care began, and the spouse earns $48,000 and lives in their $350,000 home, which all three states exempt. Texas and Delaware let the spouse keep $32,532, the federal minimum allowance, so the couple's $60,000 exceeds their $34,532 threshold by $25,468. Washington sets a state minimum of $72,529, so the same couple passes with $14,529 to spare. Washington also lets the $3,300 applicant qualify as medically needy while their cost of care, which we set at $9,000 a month, exceeds that income. The ninth type, a couple aged 85 in the same facility, passes in all three states, with one joint budget in Texas and Delaware and two individual budgets in Washington.
 
-## Taxes and benefits when out-of-pocket spending falls
+Counting both halves, H.R. 4289's levy on a spouse who would otherwise earn $48,000 comes to $287 a year, and ARC's to $810 for a 58-year-old spouse and nothing for a 63-year-old. With the screen's other inputs fixed, every result stays the same under either levy, because the spouse's wages fall outside the applicant's income test.
 
-We ran five households in a future steady state under 2026 rules, with ARC's $3,600 a month ($43,200 a year) or $540 a month ($6,480 a year). Each household uses either all or half of the payment in place of out-of-pocket spending, up to what it spends. Under section 235(h), agencies could not count WISH when they decide eligibility; we also leave the payments out when we compute SNAP and housing benefit amounts, which the bill doesn't address. We leave them out of federal taxable income as well, since H.R. 2082 says nothing about their tax treatment. The table compares each household with and without WISH when it uses as much of the payment as it can in place of spending; the working couple pays ARC's levy in both cases. The table shows three states: Texas, which has no income tax; New Jersey, whose income tax has its own medical deduction; and Washington, where the SNAP households start with larger benefits.
+Under section 235(h), states couldn't count WISH payments in these tests, so with other inputs fixed, every result would hold with a benefit. If a state counted ARC's $3,600 a month to each applicant as income, every Texas and Delaware applicant who now passes would fail, while every Washington applicant who now passes would still pass as medically needy. If a state counted the six-quarter benefit as income, six-fortieths of $3,600 or $540 a month, only the Texas applicant with $2,700 would newly fail, and Washington's would still pass as medically needy. If a state counted one month's saved $540 as a resource, every unmarried applicant who now passes would fail, since $1,500 plus $540 exceeds the $2,000 limit.
 
-| Household, annual | State | Out-of-pocket cut, $ | Higher taxes or lower benefits, $ | As a share of the cut | Change in SPM resources, $ |
-|------------------------------|------------|----------:|---------------------|----------:|-------------:|
-| Retiree, $160,000 pension and $36,000 Social Security, $108,000 of nursing-facility costs, itemizes | Texas | 43,200 | Federal income tax 10,042 | 23% | +33,158 |
-| Same | New Jersey | 43,200 | Federal 9,866; state 2,514 | 29% | +30,820 |
-| Retiree, $80,000 pension and $24,000 Social Security, $72,000 of costs, itemizes | Texas | 43,200 | Federal income tax 7,271 | 17% | +35,929 |
-| Retiree on SNAP, $18,000 Social Security, $12,000 of home care, $540 a month of WISH | Texas / Washington / New Jersey | 6,480 | SNAP 1,944 / 2,820 / 1,290 | 30% / 44% / 20% | +4,536 / +3,660 / +5,190 |
-| Renter on SNAP with a housing voucher, $18,000 Social Security, $18,000 gross rent, $12,000 of home care, $3,600 a month of WISH | Texas / Washington / New Jersey | 12,000 | Housing 3,060; SNAP 2,205 / 3,309 / 1,356 | 44% / 53% / 37% | +6,735 / +5,631 / +7,584 |
-| Couple paying ARC's levy: beneficiary, 72, $18,000 Social Security and $72,000 of care costs; spouse, 58, earning $90,000 before the levy | Texas / New Jersey | 43,200 | Income taxes 4,062 / 5,154 | 9% / 12% | +39,138 / +38,046 |
+## When WISH lowers out-of-pocket costs
 
-Census subtracts out-of-pocket medical spending when it measures SPM resources, so when households spend less, their SPM resources rise. We count each payment only through the spending it replaces; for the voucher household, we leave the other $31,200 of its $43,200 payment out of the calculation. The couple pays more income tax and loses no benefits, so their SPM resources rise by $43,200 less the added tax. Under the levy, the spouse's wages fall $705, and the combined employer and employee levy comes to $1,518.
+We also built five hypothetical households in which families use a WISH payment to cut out-of-pocket spending on care. We ran them in Texas, Delaware, Washington and New Jersey, which has a 2% income floor on its state medical deduction. We hold any levy fixed. The table gives the share of the cut each household would lose to taxes and benefits when families cut spending by the full payment, up to what they spend.
 
-Itemizers can deduct medical spending above 7.5% of adjusted gross income from federal taxable income, and New Jersey lets them deduct spending above 2% of state gross income. When the higher-income retiree uses WISH to replace half as much spending, $21,600, their federal income tax rises $4,858 in Texas, 22% of the cut. In New Jersey, their federal and state income taxes rise $5,945, or 28%.
+| Household | Texas | Delaware | Washington | New Jersey |
+|---|---:|---:|---:|---:|
+| Retiree, $104,000 income, itemizes | 16.8% | 15.8% | 16.7% | 16.1% |
+| Retiree, $196,000 income, itemizes | 23.2% | 22.8% | 23.2% | 28.7% |
+| Retiree on SNAP, $540 payment | 30.0% | 30.0% | 43.5% | 19.9% |
+| Retiree on SNAP with a voucher | 43.9% | 43.9% | 53.1% | 36.8% |
+| Couple, spouse pays ARC's levy | 9.4% | 10.5% | 9.6% | 11.9% |
 
-Under SNAP, older and disabled people can deduct medical spending above $35 a month, so when the voucher holder stops spending $12,000 a year on home care, they lose $11,580 of deductions. Housing agencies deduct medical spending above 10% of income, the threshold Congress set in the Housing Opportunity Through Modernization Act; we treat every family as a new admission, without the phase-in relief for families who already claim the deduction. The voucher holder's assistance falls by $3,060, and their rent rises from $2,175 to $5,235 a year, which we count in their SNAP shelter deduction. Because New Jersey pays every eligible SNAP household at least $95 a month, the voucher holder loses the least there.
+The four retirees, all single and 78, receive a $3,600 monthly payment except in the first SNAP case. In the couple, ARC's levy on a 58-year-old spouse who would earn $90,000 before the levy comes to $1,518 a year, both halves included, with or without the payment. The couple loses its share of the cut only to income taxes.
 
-## Assumptions and evidence that would help
+For example, the itemizing retiree with $104,000 would deduct $43,200 less in medical expenses and owe $7,271 more federal income tax in Texas. The retiree on SNAP would use the $540 payment to cut out-of-pocket costs by $6,480 a year, and SNAP would fall by $1,944 in Texas and Delaware. New Jersey pays at least $95 a month, so that household would keep $1,140 a year of SNAP there. With a voucher as well, the retiree would use $12,000 of the $43,200 in payments to cover all out-of-pocket costs. In Texas and Delaware, SNAP would fall by $2,205, and the retiree's share of rent would rise from $2,175 to $5,235 a year, since the model applies HUD's medical-expense rules for new admissions to every family. Resources under the Supplemental Poverty Measure would still rise by $6,735, and we don't model what the household does with the other $31,200.
 
-| Assumption | How it enters | Evidence that would help |
-|----------------------|-------------------------------------------|-----------------------------------|
-| Employer pass-through | We hold employers' federal payroll cost per worker fixed, so wages fall by nearly the full employer levy: $33 billion to $82 billion across the designs and cutoffs. With less pass-through, wages fall less, and so do the tax and benefit offsets. | How uncapped payroll levies divide among wages, other compensation and employers, including for older workers near an age cutoff |
-| How much of a WISH payment replaces out-of-pocket spending | We replace spending with all or half of each payment, up to what the household spends, and leave the rest out. | Causal estimates of how cash LTSS benefits divide among out-of-pocket spending, unpaid care and additional paid care |
-| Which household member owns its savings | The model gives each person their own bank, stock and bond assets. When we ran Medicaid's financial tests on the file, the result depended by more than 5 percentage points on how we divided those assets among household members, so we report illustrative households instead. | Ways to attribute assets to individual spouses, and to add home equity and retirement accounts to survey-based files |
+## The four questions: what we model now and what we plan
 
-## What we plan to model next
+1. We model financial eligibility for Medicaid long-term care one month at a time, through the screen of income, resources and home equity. We don't model functional eligibility, take-up, spend-down over time, the 60-month look-back on asset transfers, patient liability, enrollment or WISH's own eligibility tests. We plan to add H.R. 2082's eligibility tests, take-up and spend-down in the dynamic model, and to extend the screen to more states.
+2. We don't determine utilization or the mix of care, since we fix the setting and Washington's cost of care in the household examples. We plan to simulate care episodes, from onset to recovery or death, and their mix of paid and unpaid, home and institutional care.
+3. We don't determine the payer. The screen shows whether a household passes Medicaid's financial test, and in the out-of-pocket examples we set how much of a WISH payment replaces out-of-pocket spending. We plan to route each month of care through a payer waterfall across WISH, Medicare, Medicaid, private insurance and family spending. As a person spends down, the screen would tell us when they meet Medicaid's financial test.
+4. We don't model spillovers on unpaid caregivers, non-LTSS health care costs or private long-term care insurance. In the financing runs and out-of-pocket examples, we trace a different channel, through income and payroll taxes, premium tax credits and benefits such as SNAP and housing assistance. We plan to model caregivers' time and earnings, including the minimum-wage and withholding laws that section 235(i) would require beneficiaries to follow when they hire an employee from outside the family to provide personal care.
 
-Under H.R. 2082, vesting, the waiting period and the benefit all depend on Social Security earnings records. We plan to use an open-source dynamic microsimulation model that simulates those records. With them, we can count each person's quarters of coverage, compare their average indexed monthly earnings for long-term care with the bill's yearly thresholds, and compute their waiting period and benefit. We would add four things:
+## Where research would help most
 
-1. We would estimate when care needs begin, how severe they become (two or more limitations in activities of daily living, or severe cognitive impairment) and how long they last, by age, sex, marital history, earnings and prior disability. We would draw these from longitudinal surveys of older adults and calibrate them to published prevalence.
-2. We would estimate the setting and mix of care, including combinations of unpaid family care, paid home care, residential care and nursing facilities, and unmet need. These would depend on family structure, wealth and each state's home and community-based services. We would also estimate when eligible people apply for WISH and how long certification takes.
-3. We would track who pays for care each month, including Medicare's skilled-nursing coverage after a hospital stay, private insurance, household spending and Medicaid, before and after WISH payments begin. We would use PolicyEngine's state screens to test Medicaid financial eligibility each month, and extend them to patient liability so we can estimate what Medicaid pays.
-4. We would link each person who needs care to spouses and adult children in the same simulation, so that changes in unpaid care hours move caregivers' earnings, taxes, benefits and future Social Security benefits.
+1. How much of a new employer payroll levy reaches workers' wages, and how fast. We assume all of it, and every incidence figure we report depends on that assumption.
+2. Whether WISH leads people to drop private long-term care insurance or to buy coverage alongside it. ARC leaves out of its projections any change in morbidity from new private insurance.
+3. How far a cash benefit replaces unpaid family care, and what that does to caregivers' work and earnings.
+4. How many people who qualify take up WISH, and how its payments change take-up of Medicaid long-term care.
 
-We would need evidence on Medicaid take-up and spend-down among financially eligible older people, on demand for private policies that cover WISH's waiting period, and on how spouses' and adult children's work responds to a parent's care needs.
+## Our assumptions beside ARC's
 
-## Reproducing the results
+| Assumption | H.R. 2082 | ARC | Our runs |
+|---|---|---|---|
+| Benefit age | Retirement age, 67 for those turning 62 after 2021 | 65 | No payments in 2026 |
+| Disability test | Chronically ill, expected for a year or until death | Expected to need substantial help with at least 2 of 6 daily activities for at least 90 days, or substantial supervision for severe cognitive impairment | Not modeled |
+| Benefit | HHS's estimate of six hours of daily care, times one-fortieth per quarter of coverage from 2026, up to the full amount | $3,600 a month in 2025, indexed to wages | ARC's $3,600 and $540 |
+| Financing | No ongoing source | 1.70% of uncapped pay; 61+ at start exempt | H.R. 4289's levy; ARC's rate at cutoffs 59 to 63 |
+| Medicaid | Programs would disregard payments in eligibility tests | WISH would pay before Medicaid, the payer of last resort; fewer beneficiaries from less spend-down | State rules in three states, one month |
 
-We publish the code, inputs, tests and tables at https://github.com/PolicyEngine/wish-ltss-exercise, with the commands in its README. We ran `policyengine-us` 2.154.3 and `policyengine-core` 3.38.0 on `populace_us_2024.h5` at revision `populace-us-2024-spm-20260909`. We cite the texts of [H.R. 2082](https://www.congress.gov/bill/119th-congress/house-bill/2082/text) (119th Congress) and [H.R. 4289](https://www.congress.gov/bill/117th-congress/house-bill/4289/text) (117th Congress), and Exhibits 1.1 and 3.1 and Appendix B.1 of ARC, Oliver Wyman and GCG's actuarial report, *Analysis of the Well-Being Insurance for Seniors to be at Home ("WISH") Act*, 26 June 2026.
+ARC chose $3,600 for consistency with earlier analyses. It notes that six hours a day of paid personal care cost a median $6,300 a month in 2025 survey data, and that a higher benefit would raise the financing requirement. ARC also assumes that the incidence of long-term care needs doesn't vary with lifetime income, that beneficiaries use the full cash benefit, and, for a universal and mandatory program, no adverse selection.
+
+ARC projects contributions of $184 billion for the program year starting in July 2025 and $195 billion for the year after. We put calendar 2026 at about $188.6 billion to $189.5 billion, depending on how we weight the two years. Our ARC levy for 2026 falls short of that by $2.8 billion to $3.7 billion at the 63 cutoff and $22.3 billion to $23.3 billion at the 59 cutoff. Our fixed ages, even split and self-employment treatment, ARC's wage projection and definition of covered earnings, and coverage of public-sector and railroad workers could each contribute to these gaps.
+
+## Limits and reproduction
+
+The screen covers Texas's and Delaware's institutional pathways and Washington's institutional pathway and three home and community-based waiver pathways. We keep the illustrative benefits, ARC's $3,600 and six-fortieths of it, in 2025 dollars, and the pinned policyengine-us 2.154.3 leaves out Delaware's state medical expense deduction.
+
+We cite the texts of H.R. 2082 (119th Congress) and H.R. 4289 (117th Congress), and ARC, Oliver Wyman and GCG's actuarial report, *Analysis of the Well-Being Insurance for Seniors to be at Home ("WISH") Act*, 26 June 2026. We publish the code, inputs, tests and tables at https://github.com/PolicyEngine/wish-ltss-exercise. We ran our estimates with policyengine-us 2.154.3 and policyengine-core 3.38.0, and the national runs on the population file revision above. The repository's README lists the commands that verify the pins, run the tests and rebuild each table.

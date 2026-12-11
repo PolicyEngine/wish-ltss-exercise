@@ -37,7 +37,7 @@ Representative Suozzi introduced H.R. 4289, under the same short title, on 30 Ju
 In our runs, employers cut wages until their total federal payroll cost, levy included, returns to its earlier level, following the Joint Committee on Taxation's benchmark of full pass-through. We hold hours, earnings and self-employment fixed apart from that wage change. We apply each levy to the model's Medicare wage base and taxable self-employment income, and we exempt workers at or above the cutoff from ARC's rate. Because we don't advance ages from 2024 to 2026, we report ARC's exemption at cutoffs from 59 to 63, and for a single main case we exempt workers 62 and older.
 
 | $ billions, 2026 | H.R. 4289 | ARC, 59+ | ARC, 62+ | ARC, 63+ | ARC, none exempt |
-|---|---:|---:|---:|---:|---:|
+|-----------------------------------|------------:|------------:|------------:|------------:|------------:|
 | Levy collected | 75.82 | 166.25 | 182.00 | 185.83 | 213.70 |
 | Wages | −33.21 | −73.36 | −80.44 | −81.99 | −93.61 |
 | Worker and self-employment levy | −40.71 | −88.50 | −96.82 | −99.01 | −114.72 |
@@ -125,7 +125,7 @@ We drew on the Joint Committee on Taxation's benchmark for employer incidence an
 ## Our assumptions beside ARC's
 
 | Assumption | H.R. 2082 | ARC | Our runs |
-|---|---|---|---|
+|----------------|----------------------------|----------------------------|----------------------------|
 | Benefit age | Retirement age, 67 for those turning 62 after 2021 | 65 | No payments in 2026 |
 | Disability test | Chronically ill, expected for a year or until death | Expected to need substantial help with at least 2 of 6 daily activities for at least 90 days, or substantial supervision for severe cognitive impairment | Not modeled |
 | Benefit | HHS's estimate of six hours of daily care, times one-fortieth per quarter of coverage from 2026, up to the full amount | $3,600 a month in 2025, indexed to wages | ARC's $3,600 and $540 |

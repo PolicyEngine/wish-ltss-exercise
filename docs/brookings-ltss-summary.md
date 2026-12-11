@@ -18,7 +18,7 @@ In five constructed households, families who use WISH payments to cut out-of-poc
 
 We build PolicyEngine, an open-source microsimulation model of US taxes and benefits, and we're adding dynamic microsimulation that would carry each person forward year by year. With it, we could show in a single run who pays for a long-term care program, who draws on it, and how it interacts with Medicaid, the tax code and family care.
 
-For the national runs we use PolicyEngine's 2024 population file (`populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`), which we built from household survey records for 2022 to 2024 to represent the US household population. We simulate 2026 without advancing anyone's age, and the file has no one in nursing facilities, no home values and no retirement-account balances.
+For the national runs we use PolicyEngine's 2024 population file (`populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`), which we built from household survey records for 2022 to 2024 to represent the US household population. We simulate 2026 without advancing anyone's age, and the file has no one in nursing facilities, no home values and no retirement-account balances. We compare each levy with current law for the same households.
 
 We've also added to PolicyEngine US a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), and policyengine-us 2.201.4 holds its financial parameters for 30 states. Here we use the Texas, Delaware and Washington rules as of policyengine-us 2.154.3.
 
@@ -30,7 +30,7 @@ The Secretary of Health and Human Services would estimate the median US cost of 
 
 Under H.R. 2082, Congress would appropriate $12 million a year in fiscal years 2026 to 2028 and $50 million for public education, and anyone could give or bequeath money to the trust fund. The bill says nothing about taxing benefits, while H.R. 4289 would have excluded them from gross income. In our reading, beneficiaries could owe income tax on part of a WISH benefit under section 86, as on other title II monthly benefits, but our runs leave section 86 out.
 
-Representative Suozzi introduced H.R. 4289, under the same short title, on 30 June 2021. We model its levy as a second design, not as H.R. 2082's financing. It proposed 0.3% of covered wages on workers and 0.3% on employers, with no wage cap, and 0.6% of self-employment income. Its levy would also have covered railroad workers, government workers outside Social Security, and state and local workers exempt from Medicare tax because they have worked for the same employer since before April 1986. ARC applies its 1.70% to uncapped wages and self-employment income, and it exempts people 61 or older on 30 July 2025, when its 75-year projection starts, from both paying and receiving benefits. It gives no employer-worker split, so we charge each 0.85% and the self-employed 1.70%.
+Representative Suozzi introduced H.R. 4289, under the same short title, on 30 June 2021. We model its levy as a second design, not as H.R. 2082's financing. It proposed 0.3% of covered wages on workers and 0.3% on employers, with no wage cap, and 0.6% of self-employment income. Its levy would also have covered railroad workers, government workers outside Social Security, and certain state and local workers exempt from Medicare tax because they have worked continuously since before April 1986. ARC applies its 1.70% to uncapped wages and self-employment income, and it exempts people 61 or older on 30 July 2025, when its 75-year projection starts, from both paying and receiving benefits. It gives no employer-worker split, so we charge each 0.85% and the self-employed 1.70%.
 
 ## Who would pay
 
@@ -64,7 +64,7 @@ Rows from wages to benefits sum to the change in household net income, up to rou
 
 Dollars per worker in 2026, by current-law household income decile: each decile's whole levy, employer half included, divided by all its workers. We group households with negative income separately and leave them out. In the ARC columns, we exempt workers 62 and older but keep them in the count.
 
-By each worker's age in the population file, the levy would average $516 a year for workers aged 45 to 54 under H.R. 4289 and $1,454 under ARC's rate. Under H.R. 4289's levy, net cost per worker would run from $229 in Mississippi to $450 in the District of Columbia, and under ARC's rate from $545 to $1,085 in the same places.
+By each worker's age in the population file, the levy would average $516 a year for workers aged 45 to 54 under H.R. 4289 and $1,454 under ARC's rate. With the 62 cutoff, households headed by someone 65 or older would still bear $217 per worker in net cost under ARC's rate, through younger workers in those households. Under H.R. 4289's levy, net cost per worker would run from $229 in Mississippi to $450 in the District of Columbia, and under ARC's rate from $545 to $1,085 in the same places.
 
 ## Medicaid financial eligibility in three states
 
@@ -114,6 +114,8 @@ For example, the itemizing retiree with $104,000 would deduct $43,200 less in me
 4. We don't model spillovers on unpaid caregivers, non-LTSS health care costs or private long-term care insurance. In the financing runs and out-of-pocket examples, we trace a different channel, through income and payroll taxes, premium tax credits and benefits such as SNAP and housing assistance. We plan to model caregivers' time and earnings, including the minimum-wage and withholding laws that section 235(i) would require beneficiaries to follow when they hire an employee from outside the family to provide personal care.
 
 ## Where research would help most
+
+We drew on the Joint Committee on Taxation's benchmark for employer incidence and on ARC's benefit amount and rate, and we see four gaps where research would help most:
 
 1. How much of a new employer payroll levy reaches workers' wages, and how fast. We assume all of it, and every incidence figure we report depends on that assumption.
 2. Whether WISH leads people to drop private long-term care insurance or to buy coverage alongside it. ARC leaves out of its projections any change in morbidity from new private insurance.

@@ -2,8 +2,6 @@
 
 PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027
 
-> Draft for discussion, not for circulation.
-
 ## What we found
 
 Under H.R. 2082, the WISH Act, Social Security would pay a monthly cash benefit to people at or past retirement age with serious long-term care needs, but the bill sets no ongoing source of financing. We estimate what two payroll levies would cost households in 2026. Actuarial Research Corporation (ARC), Oliver Wyman and GCG Consultants found that a 1.70% rate on pay would fund the H.R. 2082 benefits they modeled over 75 years. In H.R. 4289, an earlier version of the bill, Representative Suozzi proposed a levy of 0.6% of pay.

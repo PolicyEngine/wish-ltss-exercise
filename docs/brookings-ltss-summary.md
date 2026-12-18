@@ -1,6 +1,7 @@
 # The WISH Act in PolicyEngine: financing, Medicaid eligibility and out-of-pocket costs
 
-PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027
+PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027\
+Figures as of 3 December 2026, from policyengine-us 2.154.3
 
 ## What we found
 

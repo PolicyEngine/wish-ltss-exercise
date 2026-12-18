@@ -34,6 +34,7 @@ structural reform reproduces the parameter reform on the ten tested outputs.
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass
 
 import numpy as np
@@ -49,6 +50,20 @@ from policyengine_us.model_api import (
 from policyengine_us.variables.gov.simulation.employer_payroll_tax_incidence import (
     employer_payroll_tax_fixed_employer_cost_change as incidence,
 )
+
+
+def fica_pre_tax_totals(person, period, baseline):
+    """The incidence module's (baseline, reform) FICA pre-tax totals.
+
+    policyengine-us 2.238.13 (PolicyEngine/policyengine-us#12576) dropped the
+    ``baseline`` argument: the function now reads the simulation's current-law
+    simulation, which policyengine-core returns as the ``baseline`` assigned
+    to it. So the pinned 2.154.3 gets ``baseline`` and later versions don't.
+    """
+    if len(inspect.signature(incidence.fica_pre_tax_totals).parameters) == 3:
+        return incidence.fica_pre_tax_totals(person, period, baseline)
+    return incidence.fica_pre_tax_totals(person, period)
+
 
 START = "2026-01-01"
 STOP = "2100-12-31"
@@ -307,9 +322,7 @@ def structural_reform(levy: Levy) -> type[Reform]:
                 period,
                 person.household("state_code", period),
             )
-            baseline_fica, reform_fica = incidence.fica_pre_tax_totals(
-                person, period, baseline
-            )
+            baseline_fica, reform_fica = fica_pre_tax_totals(person, period, baseline)
             baseline_exclusions = incidence.payroll_wage_exclusions(
                 person,
                 period,

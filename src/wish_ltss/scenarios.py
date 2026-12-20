@@ -25,10 +25,12 @@ The structural reform replaces ``employee_medicare_tax``,
 ``taxable_self_employment_income``, ``self_employment_medicare_tax``, and
 ``employer_payroll_tax_fixed_employer_cost_change`` (adding
 ``wish_employer_levy`` as an uncapped employer component for liable workers).
-At the pinned commit, ``employer_total_medicare_tax``,
-``s770_active_business_income``, and ``tools/social_security/owners_draw.py``
-also read Medicare rate parameters and remain unmodified; none are active on
-the current-law paths reported here. With nobody exempt, tests verify the
+At the pinned commit, ``employer_medicare_tax``,
+``employer_total_medicare_tax``, the two Pell Grant payroll-tax allowances,
+``s770_active_business_income``, ``tools/social_security/owners_draw.py``,
+the LTSS screen's self-employment netting factor and Oklahoma's prior-year
+EITC earned income also read Medicare rate parameters and remain unmodified;
+none changes a result reported here (the README lists why). With nobody exempt, tests verify the
 structural reform reproduces the parameter reform on the ten tested outputs.
 """
 

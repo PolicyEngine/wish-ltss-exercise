@@ -16,8 +16,9 @@ Reported groups:
   and self-employment Medicare leaves.
 - ``existing_payroll_taxes``: every other change in employee and
   self-employment payroll taxes, mostly existing taxes on the lower wages.
-- ``federal_income_tax``: income_tax_before_refundable_credits less
-  income_tax_refundable_credits_in_force, the federal return's tax after
+- ``federal_income_tax``: income_tax_before_refundable_credits, plus
+  dependents' tax on their own returns (dependent_income_tax), less
+  income_tax_refundable_credits_in_force: federal income tax after
   refundable credits (so EITC and refundable CTC count here). The premium
   tax credit is reported on its own.
 - ``state_local_income_tax``: state and local taxes before refundable
@@ -41,7 +42,11 @@ SELF_EMPLOYMENT = [
     "self_employment_social_security_tax",
     "self_employment_medicare_tax",
 ]
-FEDERAL_INCOME_TAX_BEFORE = ["income_tax_before_refundable_credits", "flat_tax"]
+FEDERAL_INCOME_TAX_BEFORE = [
+    "income_tax_before_refundable_credits",
+    "dependent_income_tax",
+    "flat_tax",
+]
 FEDERAL_REFUNDABLE = ["income_tax_refundable_credits_in_force"]
 PREMIUM_TAX_CREDIT = ["premium_tax_credit_in_force"]
 STATE_LOCAL_BEFORE = [
@@ -101,6 +106,7 @@ def check_tree(system, period) -> None:
                 "employee_payroll_tax",
                 "self_employment_tax",
                 "income_tax_before_refundable_credits",
+                "dependent_income_tax",
                 "flat_tax",
                 "household_state_tax_before_refundable_credits",
                 "local_income_tax_before_refundable_credits",

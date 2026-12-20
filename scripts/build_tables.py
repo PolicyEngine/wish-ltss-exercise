@@ -290,7 +290,7 @@ def residual_section(run) -> str:
         "The 28 November smoke test left about $4.3 billion of the change in household "
         "net income unexplained by wages, the two Medicare taxes and federal income tax. "
         "The run below walks household net income to its leaves and lists every other "
-        "leaf's change; all 62 non-excluded leaves are in `results/financing/hr4289/leaves.csv`.\n\n"
+        f"leaf's change; all {len(rest)} non-excluded leaves are in `results/financing/hr4289/leaves.csv`.\n\n"
         + lead
         + "\n\nThe residual, leaf by leaf (household net income sign: positive comes back "
         "to households):\n\n"

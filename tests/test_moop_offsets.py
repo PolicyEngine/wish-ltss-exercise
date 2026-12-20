@@ -30,10 +30,16 @@ def test_itemizing_retiree_loses_medical_deduction_and_pays_more_tax(state):
     assert full["spm_net_income_change"] == pytest.approx(
         full["household_net_income_change"] + full["oop_savings"], abs=1.0
     )
-    # At $80k pension (under NJ's senior pension exclusion / $100k gross threshold)
-    # and in no-income-tax TX/WA (and DE where pinned policyengine-us omits medical
-    # expenses from de_itemized_deductions_unit), state tax change is zero.
-    assert full["state_income_tax_change"] == pytest.approx(0.0, abs=0.01)
+    if state == "DE":
+        # Delaware itemizes medical expenses above the federal floor
+        # (30 Del. C. 1109(a)), so losing part of the deduction raises
+        # Delaware tax, by at most the 6.6% top rate on the deduction lost.
+        lost = full["base_fed_med_deduction"] - full["ref_fed_med_deduction"]
+        assert 0 < full["state_income_tax_change"] <= 0.066 * lost + 0.01
+    else:
+        # At $80k pension (under NJ's senior pension exclusion / $100k gross
+        # threshold) and in no-income-tax TX/WA, state tax change is zero.
+        assert full["state_income_tax_change"] == pytest.approx(0.0, abs=0.01)
 
 
 def test_nj_2pct_floor_creates_large_state_clawback():

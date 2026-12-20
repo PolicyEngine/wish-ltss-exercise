@@ -30,9 +30,13 @@ WA_VARIANTS = {
 }
 ASSET_VARIABLES = ("bank_account_assets", "stock_assets", "bond_assets")
 # Model values the screen reads outside its own folder (and that the hand
-# checks pass through as given).
+# checks pass through as given). ssi_unearned_income leaves out interest and
+# dividends, which SSI excludes from July 2004 (20 CFR 416.1124(c)(22));
+# ssi_gross_unearned_income adds them back, as the screen's own gross
+# unearned income does.
 INCOME_VARIABLES = (
     "ssi_unearned_income",
+    "ssi_gross_unearned_income",
     "ssi_earned_income",
     "interest_income",
     "dividend_income",

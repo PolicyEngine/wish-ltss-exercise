@@ -60,6 +60,7 @@ RESOURCE_FIELDS = (
 ASSET_COMPONENTS = ("bank_account_assets", "stock_assets", "bond_assets")
 INCOME_VARIABLES = (
     "ssi_unearned_income",
+    "ssi_gross_unearned_income",
     "ssi_earned_income",
     "interest_income",
     "dividend_income",
@@ -114,7 +115,10 @@ def case_situation(state, applicant, spouse, values, resources):
             "age": {YEAR: float(values["age"][i])},
             **{s: {YEAR: bool(values[f"status:{s}"][i])} for s in STATUS},
             "medicaid_ltss_reported_gross_unearned_income": {
-                MONTH: max(float(values["model:ssi_unearned_income"][i]) / 12, 0.0)
+                # Reported gross unearned income includes the interest and
+                # dividends reported below, so it is SSI's unearned income
+                # before SSI's interest and dividend exclusion.
+                MONTH: max(float(values["model:ssi_gross_unearned_income"][i]) / 12, 0.0)
             },
             "medicaid_ltss_reported_gross_earned_income": {
                 MONTH: max(float(values["model:ssi_earned_income"][i]) / 12, 0.0)

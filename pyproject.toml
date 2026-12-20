@@ -5,10 +5,10 @@ description = "Who would pay to finance the WISH Act under named scenarios, and 
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    # Pinned to the wheel built from policyengine-us commit fa8c98f4
+    # Pinned to the wheel built from policyengine-us commit 61671ded
     # (scripts/verify_pins.py checks the installed tree against that commit).
-    "policyengine-us==2.154.3",
-    "policyengine-core==3.38.0",
+    "policyengine-us==2.239.12",
+    "policyengine-core==3.49.31",
 ]
 
 [dependency-groups]

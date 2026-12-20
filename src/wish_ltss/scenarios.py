@@ -34,7 +34,6 @@ structural reform reproduces the parameter reform on the ten tested outputs.
 
 from __future__ import annotations
 
-import inspect
 from dataclasses import dataclass
 
 import numpy as np
@@ -50,19 +49,6 @@ from policyengine_us.model_api import (
 from policyengine_us.variables.gov.simulation.employer_payroll_tax_incidence import (
     employer_payroll_tax_fixed_employer_cost_change as incidence,
 )
-
-
-def fica_pre_tax_totals(person, period, baseline):
-    """The incidence module's (baseline, reform) FICA pre-tax totals.
-
-    policyengine-us 2.238.13 (PolicyEngine/policyengine-us#12576) dropped the
-    ``baseline`` argument: the function now reads the simulation's current-law
-    simulation, which policyengine-core returns as the ``baseline`` assigned
-    to it. So the pinned 2.154.3 gets ``baseline`` and later versions don't.
-    """
-    if len(inspect.signature(incidence.fica_pre_tax_totals).parameters) == 3:
-        return incidence.fica_pre_tax_totals(person, period, baseline)
-    return incidence.fica_pre_tax_totals(person, period)
 
 
 START = "2026-01-01"
@@ -261,7 +247,7 @@ def structural_reform(levy: Levy) -> type[Reform]:
         label = "Taxable self-employment income"
         definition_period = YEAR
         unit = USD
-        reference = "https://www.law.cornell.edu/uscode/text/26/1402#a"
+        reference = "https://uscode.house.gov/us/usc/t26/s1402/#a"
 
         def formula(person, period, parameters):
             SEI_SOURCES = [
@@ -287,7 +273,7 @@ def structural_reform(levy: Levy) -> type[Reform]:
         label = "Self-employment Medicare tax"
         definition_period = YEAR
         unit = USD
-        reference = "https://www.law.cornell.edu/uscode/text/26/1401#b_1"
+        reference = "https://uscode.house.gov/us/usc/t26/s1401/#b-1"
 
         def formula(person, period, parameters):
             p = parameters(period).gov.irs.self_employment.rate
@@ -313,27 +299,28 @@ def structural_reform(levy: Levy) -> type[Reform]:
             share = parameters(
                 period
             ).gov.simulation.employer_payroll_tax_incidence.employee_share
-            baseline = person.simulation.baseline
-            if share == 0 or baseline is None:
+            simulation = person.simulation
+            if share == 0 or not simulation.compares_with_current_law:
                 return 0
+            current_law_system = simulation.current_law_system
             baseline_schedule, reform_schedule = incidence.employer_cost_schedules(
-                baseline.tax_benefit_system,
-                person.simulation.tax_benefit_system,
+                current_law_system,
+                simulation.tax_benefit_system,
                 period,
                 person.household("state_code", period),
             )
-            baseline_fica, reform_fica = fica_pre_tax_totals(person, period, baseline)
+            baseline_fica, reform_fica = incidence.fica_pre_tax_totals(person, period)
             baseline_exclusions = incidence.payroll_wage_exclusions(
                 person,
                 period,
-                baseline.tax_benefit_system,
+                current_law_system,
                 baseline_schedule.wage_rule,
                 baseline_fica,
             )
             reform_exclusions = incidence.payroll_wage_exclusions(
                 person,
                 period,
-                person.simulation.tax_benefit_system,
+                simulation.tax_benefit_system,
                 reform_schedule.wage_rule,
                 reform_fica,
             )

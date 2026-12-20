@@ -271,22 +271,3 @@ def test_decomposition_accounts_for_every_dollar(levy):
     )
     assert groups["wages"].sum() < 0
 
-
-def test_fica_totals_pass_the_baseline_only_to_engines_that_take_it(monkeypatch):
-    from wish_ltss import scenarios
-
-    calls = []
-
-    def takes_baseline(person, period, baseline):
-        calls.append((person, period, baseline))
-        return "with baseline"
-
-    def reads_its_own(person, period):
-        calls.append((person, period))
-        return "without"
-
-    monkeypatch.setattr(scenarios.incidence, "fica_pre_tax_totals", takes_baseline)
-    assert scenarios.fica_pre_tax_totals("p", 2026, "b") == "with baseline"
-    monkeypatch.setattr(scenarios.incidence, "fica_pre_tax_totals", reads_its_own)
-    assert scenarios.fica_pre_tax_totals("p", 2026, "b") == "without"
-    assert calls == [("p", 2026, "b"), ("p", 2026)]

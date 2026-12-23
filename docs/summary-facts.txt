@@ -14,7 +14,8 @@ runs we use PolicyEngine's 2024 population file, which we
 household survey records for 2022 to 2024 to represent the US
 We simulate 2026 without advancing anyone's age,
 and supports, or LTSS (policyengine-us#9184), with financial parameters for 30 states.
-We also ran the screen on everyone 65 or older in the file's Texas, Delaware and Washington households,
+We ran the screen on everyone 65 or older in its Texas, Delaware and Washington households,
+and to run these examples in more of the screen's 30 states.
 introduced H.R. 2082 on 11 March 2025. To draw its benefit,
 of coverage earned from 2026 on.
 the tax code's long-term care test (26 U.S.C. 7702B(c)(2)), and the bill adds

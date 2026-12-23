@@ -26,6 +26,7 @@ def metas():
     found = {name: copy.deepcopy(stamp) for name in (*build.SCENARIOS, "households", "moop_offsets")}
     for name in build.SCENARIOS:
         found[name]["dataset_sha256_checked"] = pins.DATASET_SHA256
+        found[name]["slices"] = {"count": 10, "striped": False}
     return found
 
 
@@ -47,6 +48,14 @@ def test_a_scenario_must_name_the_pinned_data(name):
     found = metas()
     del found[name]["dataset_sha256_checked"]
     with pytest.raises(RuntimeError, match=f"{name} has dataset"):
+        build.check_sources(found)
+
+
+@pytest.mark.parametrize("slices", [None, {}, {"count": 13, "striped": True}])
+def test_a_run_made_only_to_check_the_slices_stays_out_of_the_tables(slices):
+    found = metas()
+    found["arc_exempt_61"]["slices"] = slices or {}
+    with pytest.raises(RuntimeError, match="isn't an ordinary scenario run"):
         build.check_sources(found)
 
 

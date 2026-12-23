@@ -31,7 +31,7 @@ import pandas as pd
 
 from wish_ltss import arr, decompose, pins
 from wish_ltss.scenarios import LEVIES, reform_for, surcharge
-from wish_ltss.slices import SlicedYear
+from wish_ltss.slices import SlicedYear, slice_labels
 
 YEAR = pins.YEAR
 
@@ -196,46 +196,101 @@ def household_rows(sim) -> dict[str, np.ndarray]:
     return found
 
 
-def check_slice(sim, saved: dict, person_row, household_row, checks: dict) -> None:
-    """Fail unless a slice's current-law branch matches the saved baseline."""
-    branch = sim.baseline
-    people = person_row.get_indexer(arr(branch.calculate("person_id", YEAR)))
-    homes = household_row.get_indexer(arr(branch.calculate("household_id", YEAR)))
-    if np.any(people < 0) or np.any(homes < 0):
-        raise RuntimeError("a slice holds people or households the saved baseline lacks")
-    is_head = values(branch, "is_household_head")
-    head_age = sum_to_household(branch, values(branch, "age") * is_head)
-    state = arr(branch.calculate("state_code", YEAR, decode_enums=True)).astype(str)
-    found = {}
-    membership = homes[np.asarray(branch.populations["household"].members_entity_id)]
-    same("person_household_membership", membership, saved["row_person"][people], found)
-    same("baseline_branch_is_head", is_head, saved["is_head"][people], found)
-    same("baseline_branch_head_age", head_age, saved["head_age"][homes], found)
-    same("baseline_branch_state", state, saved["state"][homes], found)
-    for name, key in (
-        ("employment_income", "employment_base"),
-        ("payroll_tax_gross_wages", "wages_base"),
-        ("taxable_self_employment_income", "se_base"),
-    ):
-        same(f"baseline_branch_{name}", values(branch, name), saved[key][people], found)
-    for name, gap in found.items():
-        checks[name] = max(checks.get(name, 0.0), gap)
+class SliceCheck:
+    """Compares each slice's current-law branch with the saved baseline.
 
-
-def run_baseline(out: Path) -> int:
-    """Current law, once for every scenario, in its own process.
-
-    Computing current law's and a reform's household-net-income trees in one
-    process passed 20 GB, even after dropping the first tree's arrays, so
-    current law runs alone and saves what the scenario runs need:
-    ``baseline.npz`` (arrays by person and household; not committed) and
-    ``baseline.json`` (national totals, pins, the arrays file's hash).
+    A slice's branch must hold the slice's own people and households, in order
+    and with the same memberships, and match their saved rows. ``finish`` fails
+    unless the slices covered every saved row exactly once.
     """
-    started = time.time()
-    found_versions, dataset_path, Microsimulation = setup()
-    sim = Microsimulation(dataset=str(dataset_path))
-    decompose.check_tree(sim.tax_benefit_system, YEAR)
-    progress("baseline side")
+
+    def __init__(self, saved: dict):
+        self.saved = saved
+        self.index = {entity: pd.Index(saved[f"{entity}_id"]) for entity in ("person", "household")}
+        self.seen = {entity: np.zeros(len(index), dtype=int) for entity, index in self.index.items()}
+        self.gaps = {}
+
+    def __call__(self, sim) -> None:
+        branch, saved, found = sim.baseline, self.saved, {}
+        if branch is None:
+            raise RuntimeError("reform simulation has no baseline branch")
+        rows = {}
+        for entity, index in self.index.items():
+            ids = np.asarray(sim.populations[entity].ids)
+            if not len(ids):
+                raise RuntimeError("a slice is empty")
+            if not np.array_equal(np.asarray(branch.populations[entity].ids), ids):
+                raise RuntimeError(f"a slice's current-law branch holds other {entity} rows than the slice")
+            rows[entity] = index.get_indexer(ids)
+            if np.any(rows[entity] < 0):
+                raise RuntimeError(f"a slice holds a {entity} the saved baseline lacks")
+            np.add.at(self.seen[entity], rows[entity], 1)
+        people, homes = rows["person"], rows["household"]
+        for label, side in (("", sim), ("baseline_branch_", branch)):
+            membership = homes[np.asarray(side.populations["household"].members_entity_id)]
+            same(f"{label}person_household_membership", membership, saved["row_person"][people], found)
+        is_head = values(branch, "is_household_head")
+        head_age = sum_to_household(branch, values(branch, "age") * is_head)
+        state = arr(branch.calculate("state_code", YEAR, decode_enums=True)).astype(str)
+        same("baseline_branch_is_head", is_head, saved["is_head"][people], found)
+        same("baseline_branch_head_age", head_age, saved["head_age"][homes], found)
+        same("baseline_branch_state", state, saved["state"][homes], found)
+        for name, key in (
+            ("employment_income", "employment_base"),
+            ("payroll_tax_gross_wages", "wages_base"),
+            ("taxable_self_employment_income", "se_base"),
+        ):
+            same(f"baseline_branch_{name}", values(branch, name), saved[key][people], found)
+        for name, gap in found.items():
+            self.gaps[name] = max(self.gaps.get(name, 0.0), gap)
+
+    def finish(self) -> dict:
+        for entity, count in self.seen.items():
+            if not np.all(count == 1):
+                raise RuntimeError(
+                    f"the slices missed {int(np.sum(count == 0))} {entity} rows "
+                    f"and repeated {int(np.sum(count > 1))}"
+                )
+        return dict(self.gaps)
+
+
+def run_slices(Microsimulation, dataset, levy, saved: dict, slices: int, striped: bool):
+    """The reform run in household slices, checked against the saved current law.
+
+    Returns the ``SlicedYear``, the leaf variables and each check's largest gap.
+    """
+    from policyengine_us.system import system
+
+    names = decompose.leaf_variables(system, YEAR)
+    check = SliceCheck(saved)
+
+    def make_simulation(part):
+        sim = Microsimulation(dataset=part, reform=reform_for(levy))
+        decompose.check_tree(sim.tax_benefit_system, YEAR)
+        if decompose.leaf_variables(sim.tax_benefit_system, YEAR) != names:
+            raise RuntimeError("the reform changes which variables make up household net income")
+        check(sim)
+        progress(f"slice of {sim.populations['household'].count:,} households")
+        return sim
+
+    reform = SlicedYear(
+        make_simulation,
+        [*REFORM_VARIABLES, *NATIONAL_VARIABLES, *names.values()]
+        + (["wish_employer_levy"] if levy.has_exemption else []),
+        YEAR,
+        dataset,
+        rows={entity: saved[f"row_{entity}"] for entity in ENTITIES},
+        ids={entity: saved[f"{entity}_id"] for entity in ENTITIES},
+        labels=slice_labels(len(saved["household_id"]), slices, striped),
+    )
+    alignment = check.finish()
+    for name in ("person_weight", "household_weight", "age"):
+        same(name, values(reform, name), saved[name], alignment)
+    return reform, names, alignment
+
+
+def baseline_arrays(sim) -> dict[str, np.ndarray]:
+    """What the scenario runs need from current law, by person and household."""
     age = values(sim, "age")
     is_head = values(sim, "is_household_head")
     arrays = {
@@ -258,6 +313,24 @@ def run_baseline(out: Path) -> int:
         raise RuntimeError(f"{int(np.sum(heads != 1))} households lack exactly one head")
     for key, value in decompose.leaf_values(sim, YEAR).items():
         arrays[LEAF_PREFIX + key] = np.asarray(value)
+    return arrays
+
+
+def run_baseline(out: Path) -> int:
+    """Current law, once for every scenario, in its own process.
+
+    Computing current law's and a reform's household-net-income trees in one
+    process passed 20 GB, even after dropping the first tree's arrays, so
+    current law runs alone and saves what the scenario runs need:
+    ``baseline.npz`` (arrays by person and household; not committed) and
+    ``baseline.json`` (national totals, pins, the arrays file's hash).
+    """
+    started = time.time()
+    found_versions, dataset_path, Microsimulation = setup()
+    sim = Microsimulation(dataset=str(dataset_path))
+    decompose.check_tree(sim.tax_benefit_system, YEAR)
+    progress("baseline side")
+    arrays = baseline_arrays(sim)
     national = {v: weighted_total(sim, v) for v in NATIONAL_VARIABLES}
     progress("baseline side done")
 
@@ -373,43 +446,12 @@ def main() -> int:
     base_national = base_meta["national"]
 
     memory = {"baseline_process_gb": base_meta["memory_peak_gb"]}
-    alignment = {}
-    from policyengine_us.system import system
-
-    names = decompose.leaf_variables(system, YEAR)
-    row_of = pd.Index(saved["household_id"])
-    person_row = pd.Index(saved["person_id"])
-
-    def make_simulation(dataset):
-        """One slice's reform simulation, once its current law matches the saved arrays."""
-        sim = Microsimulation(dataset=dataset, reform=reform_for(levy))
-        if sim.baseline is None:
-            raise RuntimeError("reform simulation has no baseline branch")
-        decompose.check_tree(sim.tax_benefit_system, YEAR)
-        if decompose.leaf_variables(sim.tax_benefit_system, YEAR) != names:
-            raise RuntimeError("the reform changes which variables make up household net income")
-        check_slice(sim, saved, person_row, row_of, alignment)
-        progress(f"slice of {sim.populations['household'].count:,} households")
-        return sim
-
     # Every record must be the saved current law's: same people, households,
-    # weights, ages, groups and baseline income and tax bases. Each slice
-    # checks its own current-law branch, and SlicedYear checks the order.
+    # weights, ages, groups and baseline income and tax bases.
     progress(f"reform side, {args.slices} slices")
-    reform = SlicedYear(
-        make_simulation,
-        [*REFORM_VARIABLES, *NATIONAL_VARIABLES, *names.values()]
-        + (["wish_employer_levy"] if levy.has_exemption else []),
-        YEAR,
-        str(dataset_path),
-        rows={entity: saved[f"row_{entity}"] for entity in ENTITIES},
-        ids={entity: saved[f"{entity}_id"] for entity in ENTITIES},
-        slices=args.slices,
-        striped=args.striped,
+    reform, names, alignment = run_slices(
+        Microsimulation, str(dataset_path), levy, saved, args.slices, args.striped
     )
-    same("person_weight", values(reform, "person_weight"), saved["person_weight"], alignment)
-    same("household_weight", values(reform, "household_weight"), saved["household_weight"], alignment)
-    same("age", values(reform, "age"), saved["age"], alignment)
     progress("baseline alignment checked")
 
     person_weight = saved["person_weight"]

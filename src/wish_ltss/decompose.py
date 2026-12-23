@@ -69,19 +69,31 @@ def _as_list(spec, parameters):
     return list(spec)
 
 
+def check_adds_up(variable) -> None:
+    """Fail if a variable's year isn't the sum of its months.
+
+    Asked for a year, the engine adds up a monthly flow but takes a monthly
+    stock's last month.
+    """
+    if variable.definition_period == "month" and variable.quantity_type != "flow":
+        raise RuntimeError(f"{variable.name} is a monthly stock, so its year isn't the sum of its months")
+
+
 def annual(sim, variable, period, map_to=None):
-    """A variable's annual value as a float array, summing months if needed."""
+    """A variable's value for a year as a float64 array.
+
+    The engine adds up a monthly variable's months. A ``SlicedYear`` does the
+    same, so a whole run and a sliced one round in the same places and a
+    household the reform doesn't touch shows no change.
+    """
     if hasattr(sim, "annual"):  # a SlicedYear, which holds the year already
         return sim.annual(variable, map_to)
-    definition = sim.tax_benefit_system.get_variable(variable).definition_period
-    if definition == "month":
-        return sum(
-            arr(sim.calculate(variable, f"{period}-{m:02d}", map_to=map_to)).astype(
-                np.float64
-            )
-            for m in range(1, 13)
-        )
-    return arr(sim.calculate(variable, period, map_to=map_to)).astype(np.float64)
+    definition = sim.tax_benefit_system.get_variable(variable)
+    check_adds_up(definition)
+    values = arr(sim.calculate(variable, period)).astype(np.float64)
+    if map_to in (None, definition.entity.key):
+        return values
+    return np.asarray(sim.map_result(values, definition.entity.key, map_to), dtype=np.float64)
 
 
 def check_tree(system, period) -> None:

@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py
+      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py tests/test_build_tables.py tests/test_same_results.py
 
   small:
     name: Tests, pins and household cases
@@ -152,7 +152,7 @@ jobs:
 
   agree:
     name: Do the two routes agree?
-    needs: [financing, direct]
+    needs: [financing, direct, striped]
     if: ${{ !cancelled() && !startsWith(github.ref_name, 'rerun/check') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -169,6 +169,16 @@ jobs:
           meta=$(find found/financing -path '*hr4289/meta.json'); direct=$(dirname "$(find found/direct -name reform.json)")
           code=0; uv run python scripts/direct_totals.py --check "$meta" --out "$direct" || code=$?
           mkdir -p agree; cp "$direct/check.json" agree/; exit $code
+      - if: ${{ !cancelled() && startsWith(github.ref_name, 'rerun/trial') }}
+        uses: actions/download-artifact@v8
+        with: {name: financing-arc_exempt_61, path: found/plain}
+      - if: ${{ !cancelled() && startsWith(github.ref_name, 'rerun/trial') }}
+        uses: actions/download-artifact@v8
+        with: {name: striped, path: found/striped}
+      - name: Compare the two ways of splitting the households
+        if: ${{ !cancelled() && startsWith(github.ref_name, 'rerun/trial') }}
+        run: |
+          uv run python scripts/same_results.py "$(dirname "$(find found/plain -name by_state.csv)")" "$(dirname "$(find found/striped -name by_state.csv)")"
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: agree, path: agree}

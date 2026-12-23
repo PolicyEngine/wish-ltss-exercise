@@ -111,6 +111,8 @@ def check_sources(metas: dict[str, dict]) -> None:
         wanted = dict(expected)
         if name in SCENARIOS:  # the household cases don't read the data file
             wanted["dataset_sha256_checked"] = pins.DATASET_SHA256
+            if meta.get("slices", {}).get("striped") is not False:
+                raise RuntimeError(f"{name} isn't an ordinary scenario run: its slices are {meta.get('slices')}")
         for key, value in wanted.items():
             if meta.get(key) != value:
                 raise RuntimeError(f"{name} has {key} {meta.get(key)}, but the pin is {value}")

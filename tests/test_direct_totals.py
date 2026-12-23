@@ -32,9 +32,9 @@ def files():
     national["surcharge_total"] = sum(national[name] for name in direct.LEVY_SHARES)
     stamped = lambda when: {"finished_utc": when, **copy.deepcopy(SHARED)}  # noqa: E731
     return (
-        {"scenario": "hr4289", "national": national, **stamped("t1")},
-        {"side": "baseline", "totals": base, **stamped("t2")},
-        {"side": "reform", "totals": {**new, direct.WAGE_CHANGE: -3e9}, **stamped("t3")},
+        {"scenario": "hr4289", "slices": {"count": 10, "striped": False}, "national": national, **stamped("t1")},
+        {"side": "baseline", "slices": direct.SLICES, "totals": base, **stamped("t2")},
+        {"side": "reform", "slices": direct.SLICES, "totals": {**new, direct.WAGE_CHANGE: -3e9}, **stamped("t3")},
     )
 
 
@@ -100,6 +100,17 @@ def test_files_from_different_runs_are_refused(key, which):
     inputs[which][key] = "other"
     with pytest.raises(RuntimeError, match=key):
         direct.compare(*inputs)
+
+
+def test_the_same_split_on_both_routes_is_refused():
+    meta, base, new = files()
+    meta["slices"]["count"] = direct.SLICES
+    with pytest.raises(RuntimeError, match="split"):
+        direct.compare(meta, base, new)
+    meta, base, new = files()
+    new["slices"] = 10
+    with pytest.raises(RuntimeError, match="split"):
+        direct.compare(meta, base, new)
 
 
 def test_swapped_sides_and_other_scenarios_are_refused():

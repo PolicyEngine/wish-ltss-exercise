@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from wish_ltss.decompose import check_adds_up
+
 
 def slice_labels(households: int, slices: int, striped: bool = False) -> np.ndarray:
     """Each household's slice: runs of neighbours or, striped, every nth household.
@@ -29,18 +31,17 @@ class SlicedYear:
     """One year's values for chosen variables, calculated slice by slice.
 
     ``rows`` maps an entity to each of its members' household row, and ``ids``
-    maps it to their ids, both from a simulation of the whole file.
+    maps it to their ids, both from a simulation of the whole file. ``labels``
+    is each household's slice.
     """
 
-    def __init__(self, make_simulation, variables, year, dataset, rows, ids, slices, striped=False):
+    def __init__(self, make_simulation, variables, year, dataset, rows, ids, labels):
         from policyengine_us.system import system
         from policyengine_us.tools.calculate_chunked import calculate_chunked
 
         for name in variables:
-            variable = system.variables.get(name)  # None for one the reform adds
-            # The engine adds up a flow's months over a year, but takes a stock's last month.
-            if variable is not None and variable.definition_period == "month" and variable.quantity_type != "flow":
-                raise RuntimeError(f"{name} is a monthly stock, so its year isn't the sum of its months")
+            if name in system.variables:  # not one the reform adds
+                check_adds_up(system.variables[name])
         self.year = year
         self.households = len(ids["household"])
         self.rows = rows
@@ -48,9 +49,9 @@ class SlicedYear:
             make_simulation,
             list(dict.fromkeys(variables)),
             year,
-            slices,
+            int(labels.max()) + 1,
             dataset=dataset,
-            household_chunks=slice_labels(self.households, slices, striped),
+            household_chunks=labels,
         ).entities
         self.entity = {}
         for entity, table in self.tables.items():

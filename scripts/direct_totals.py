@@ -6,12 +6,15 @@ parameters and lets the engine slice, weight and add. It also works out the levy
 itself, as the bill's share of each Medicare tax. The two answers should agree
 to $0.01 billion.
 
-It checks the weights, the adding up and the rates. It can't catch a fault in
-the engine, the data file or the names of the three parameters, because both
-routes use the same ones.
+It checks the weights, the adding up and the rates, and, for current law, the
+slicing: run_financing.py runs current law over every household at once. It
+can't catch a fault in the engine, the data file, the names of the three
+parameters or the engine's slicing of a reform, because both routes use the
+same ones. tests/test_slices.py compares sliced reforms with whole ones.
 
 It uses 16 household slices where run_financing.py uses 10, so agreement also
-shows that the answer doesn't depend on how the households are split.
+shows that these national totals come out the same from two ways of splitting
+the households.
 
 Usage (one process per side, because each holds a full tree):
   uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
@@ -84,6 +87,7 @@ def compute(side: str, out: Path) -> None:
         json.dumps(
             {
                 "side": side,
+                "slices": SLICES,
                 "versions": versions,
                 "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
                 "dataset_sha256_checked": pins.DATASET_SHA256,
@@ -107,6 +111,8 @@ def compare(meta: dict, baseline: dict, reform: dict) -> dict:
     for key in SAME_RUN:
         if not meta[key] == baseline[key] == reform[key]:
             raise RuntimeError(f"the files differ on {key}")
+    if not baseline["slices"] == reform["slices"] == SLICES or meta["slices"]["count"] == SLICES:
+        raise RuntimeError("the two routes must split the households differently")
     national = meta["national"]
     pairs = {f"baseline_{v}": (national[f"baseline_{v}"], baseline["totals"][v]) for v in VARIABLES}
     pairs |= {f"reform_{v}": (national[f"reform_{v}"], reform["totals"][v]) for v in VARIABLES}
@@ -125,6 +131,7 @@ def compare(meta: dict, baseline: dict, reform: dict) -> dict:
             "direct_baseline": baseline["finished_utc"],
             "direct_reform": reform["finished_utc"],
         },
+        "slices": {"run_financing": meta["slices"]["count"], "direct": SLICES},
         "tolerance_dollars": TOLERANCE,
         "all_agree": all(row["agrees"] for row in rows.values()),
         "totals": rows,

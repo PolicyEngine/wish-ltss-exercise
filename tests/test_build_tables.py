@@ -50,6 +50,20 @@ def test_a_scenario_must_name_the_pinned_data(name):
         build.check_sources(found)
 
 
+def test_the_installed_engine_must_match_the_pinned_commit():
+    report = {
+        "versions": metas()["hr4289"]["versions"],
+        "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
+        "package_matches_commit": True,
+    }
+    build.check_package(report)
+    for change in ({"versions": {}}, {"policyengine_us_commit": "other"}):
+        with pytest.raises(RuntimeError, match="other versions"):
+            build.check_package({**report, **change})
+    with pytest.raises(RuntimeError, match="doesn't match"):
+        build.check_package({**report, "package_matches_commit": False})
+
+
 def test_the_second_route_must_cover_this_run_and_agree():
     meta = {"finished_utc": "t1"}
     check = {"finished_utc": {"run_financing": "t1"}, "all_agree": True}

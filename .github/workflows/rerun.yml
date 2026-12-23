@@ -3,6 +3,7 @@
 # The full file needs more memory than the machine has, so each heavy job adds swap first.
 # Each job that uploads results deletes the committed ones first, so a failed job can't upload old ones as new.
 # Only group totals, run records and memory logs are uploaded: never an .npz, which holds one row per person or household.
+# To take a full rerun's results into the repository, delete results/ first, unpack every artifact, then run build_tables.py.
 name: Rerun results
 on:
   push:
@@ -29,7 +30,8 @@ jobs:
           git -C "$RUNNER_TEMP/engine" fetch -q --depth 1 https://github.com/PolicyEngine/policyengine-us "$commit"
           uv run python scripts/verify_pins.py --repo "$RUNNER_TEMP/engine"
       - run: uv run python scripts/run_households.py --out results/households
-      - run: uv run python scripts/run_moop_offsets.py --out results/moop_offsets
+      - if: ${{ !cancelled() }}
+        run: uv run python scripts/run_moop_offsets.py --out results/moop_offsets
       - name: Tests, last so that a changed answer doesn't lose the results above
         if: ${{ !cancelled() }}
         run: uv run pytest
@@ -58,8 +60,8 @@ jobs:
       - uses: ./.github/actions/setup
         with: {swap: "true"}
       - run: uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
+      - run: mkdir -p "results/financing/$SCENARIO" && cp results/financing/baseline/baseline.json "results/financing/$SCENARIO/"
       - run: uv run python scripts/run_financing.py --scenario "$SCENARIO" --baseline-from results/financing/baseline --out "results/financing/$SCENARIO"
-      - run: cp results/financing/baseline/baseline.json "results/financing/$SCENARIO/"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

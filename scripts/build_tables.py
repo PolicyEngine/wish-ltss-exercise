@@ -116,6 +116,18 @@ def check_sources(metas: dict[str, dict]) -> None:
                 raise RuntimeError(f"{name} has {key} {meta.get(key)}, but the pin is {value}")
 
 
+def check_package(report: dict) -> None:
+    """Fail unless verify_pins.py found the installed engine and the pinned commit identical."""
+    versions = {
+        "policyengine-us": pins.POLICYENGINE_US_VERSION,
+        "policyengine-core": pins.POLICYENGINE_CORE_VERSION,
+    }
+    if report["versions"] != versions or report["policyengine_us_commit"] != pins.POLICYENGINE_US_COMMIT:
+        raise RuntimeError("results/pins.json covers other versions")
+    if report["package_matches_commit"] is not True:
+        raise RuntimeError("the installed engine doesn't match its pinned commit")
+
+
 def check_second_route(meta: dict, check: dict) -> None:
     """Fail unless direct_totals.py compared this very run and agreed with it."""
     if check["finished_utc"]["run_financing"] != meta["finished_utc"]:
@@ -641,6 +653,7 @@ def main() -> int:
     for folder in ("households", "moop_offsets"):
         metas[folder] = json.loads((RESULTS / folder / "meta.json").read_text())
     check_sources(metas)
+    check_package(json.loads((RESULTS / "pins.json").read_text()))
     if "hr4289" in runs:
         check = json.loads((RESULTS / "direct_totals" / "check.json").read_text())
         check_second_route(runs["hr4289"]["meta"], check)

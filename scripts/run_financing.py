@@ -476,7 +476,11 @@ def main() -> int:
     if wish_employer_levy is not None:
         national["reform_wish_employer_levy"] = total(wish_employer_levy, person_weight)
     national["employer_cost_gap"] = employer_cost_gap(national)
-    check_employer_cost(national)
+    try:
+        check_employer_cost(national)
+    except RuntimeError:
+        print(json.dumps(national, indent=1))  # the totals show which part moved
+        raise
 
     unexplained = abs(national["group_unexplained"])
     abs_unexplained = national["group_abs_unexplained"]

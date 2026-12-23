@@ -1,7 +1,8 @@
 """Household examples against PolicyEngine US's monthly Medicaid LTSS screen.
 
-Every input the screen reads is set explicitly; nothing relies on the
-screen's fail-closed defaults. Each case is a person 65 or older who has
+Each case sets its income, resources, home, marriage and facility stay
+explicitly. Inputs it has no use for, such as income trusts, keep the screen's
+defaults. Each case is a person 65 or older who has
 been in a nursing facility for at least 30 consecutive days in July 2026
 (``medicaid_ltss_setting = INSTITUTIONAL``), as a counterfactual. The screen
 is financial only: it says nothing about functional eligibility, take-up,

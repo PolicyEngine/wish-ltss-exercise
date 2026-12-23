@@ -25,11 +25,12 @@ COPIED = {
     "variables/gov/simulation/employer_payroll_tax_incidence/employer_payroll_tax_fixed_employer_cost_change.py": "1544c17e9c27264bff3c2e01cd48dac88ac4afa7c9b5bbb448153aebabbfd427",
 }
 
-# Every file that names Medicare and reads a rate. The README says why none of
-# them changes a reported result.
+# Every file that names Medicare and reads some rate. The README covers those
+# that read the three rates the levy raises; the rest read other rates, such as
+# the Additional Medicare Tax's.
 RATE_READERS = set((ROOT / "tests/data/medicare_rate_readers.txt").read_text().split())
 
-# The screen's inputs that no code here sets, leaving out other states' own.
+# The inputs piece B leaves at the screen's defaults, without other states' own.
 INPUTS_AT_DEFAULT = set((ROOT / "tests/data/screen_inputs_at_default.txt").read_text().split())
 
 
@@ -43,7 +44,7 @@ def rate_readers() -> set[str]:
 
 
 def inputs_at_default() -> set[str]:
-    source = "".join((ROOT / "src/wish_ltss" / f).read_text() for f in ("population.py", "households.py"))
+    source = (ROOT / "src/wish_ltss/population.py").read_text()
     return {
         name
         for name, variable in system.variables.items()

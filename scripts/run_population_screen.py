@@ -128,10 +128,14 @@ def default_against_gross(default, gross, sources) -> dict:
     """
     floored = sum(np.maximum(v, 0.0) for v in sources.values()) / 12
     has_loss = np.any([v < 0 for v in sources.values()], axis=0)
-    differs = np.abs(default - gross / 12) > 0.01
+    gap = np.abs(default - gross / 12)
+    differs = gap > 0.01
+    share = np.divide(gap, np.abs(default), out=np.where(gap > 0, np.inf, 0.0), where=default != 0)
     return {
         "records_that_differ": int(differs.sum()),
         "records_that_differ_without_a_loss": int(np.sum(differs & ~has_loss)),
+        "largest_gap_without_a_loss": float(np.max(gap[~has_loss], initial=0.0)),
+        "largest_share_among_those_without_a_loss": float(np.max(share[differs & ~has_loss], initial=0.0)),
         "largest_gap_from_floored_sources": float(np.max(np.abs(default - floored), initial=0.0)),
         "records_with_a_loss_by_source": {k: int(np.sum(v < 0)) for k, v in sources.items() if np.any(v < 0)},
     }

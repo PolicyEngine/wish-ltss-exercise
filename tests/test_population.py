@@ -359,12 +359,16 @@ def test_only_losses_may_separate_the_screens_default_from_ssi_gross_income():
     assert report == {
         "records_that_differ": 2,
         "records_that_differ_without_a_loss": 0,
+        "largest_gap_without_a_loss": 0.0,
+        "largest_share_among_those_without_a_loss": 0.0,
         "largest_gap_from_floored_sources": 0.0,
         "records_with_a_loss_by_source": {"rental_income": 2},
     }
     unexplained = run.default_against_gross(floored + np.array([5.0, 0.0, 0.0]), gross, sources)
     assert unexplained["records_that_differ_without_a_loss"] == 1
     assert unexplained["largest_gap_from_floored_sources"] == 5.0
+    assert unexplained["largest_gap_without_a_loss"] == 5.0
+    assert unexplained["largest_share_among_those_without_a_loss"] == 5.0 / 2_005.0
 
 
 def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():

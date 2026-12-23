@@ -34,6 +34,14 @@ def make_xml(tests=None, skipped=0, timestamp="2026-12-03T00:00:00Z", elapsed="0
     )
 
 
+EXPLAINED = {
+    "largest_gap_from_floored_sources": 0.005,
+    "largest_share_among_those_without_a_loss": 1.5e-7,
+    "largest_share_of_ssi_gross_from_its_sources": 1.5e-7,
+    "records_with_a_missing_amount": 0,
+}
+
+
 def made_up(
     tmp_path: Path,
     seed: int = 0,
@@ -168,6 +176,7 @@ def made_up(
                         "income_default_weighted_share_zero": 0.05,
                         "target_records_by_state": per_state,
                         "self_care_records_pooled": 93,
+                        "screen_default_against_ssi_gross": EXPLAINED,
                     },
                 }
             )
@@ -221,7 +230,7 @@ def run_main(tmp_path, monkeypatch):
     needed = [c["passes"] for name, c in validation["checks"].items() if name[0] in "01234"]
     assert len(needed) == 5
     assert validation["checks_0_to_4_pass"] == all(needed)
-    assert code == (0 if all(needed) else 1)
+    assert code == (0 if all(needed) and validation["results_may_be_published"] else 1)
     return summary, validation
 
 
@@ -250,25 +259,29 @@ def test_unmodeled_over_one_percent_or_unexplained_fails_check_3(tmp_path, monke
 
 
 def test_the_income_difference_is_explained_only_by_losses_and_rounding(tmp_path, monkeypatch):
-    fine = {"largest_share_among_those_without_a_loss": 1.5e-7, "largest_gap_from_floored_sources": 0.005}
+    fine = EXPLAINED
 
     def explained(first, second):
         made_up(tmp_path)
         for number, report in ((1, first), (2, second)):
             path = tmp_path / f"pass{number}.json"
             meta = json.loads(path.read_text())
-            if report is not None:
-                meta["input_checks"]["screen_default_against_ssi_gross"] = report
+            meta["input_checks"]["screen_default_against_ssi_gross"] = report
             path.write_text(json.dumps(meta))
         _, validation = run_main(tmp_path, monkeypatch)
         answer = validation["checks"]["4_income_default_plausible"]["screen_default_difference_explained"]
         assert f"SSI's gross income: {'yes' if answer else 'no'}." in (tmp_path / "TABLES.md").read_text()
+        assert validation["validated"]  # not one of the rule's checks
+        assert validation["results_may_be_published"] == validation["population_figures_may_be_cited"] == answer
         return answer
 
     assert explained(fine, fine)
     assert not explained(fine, None)
     assert not explained({**fine, "largest_share_among_those_without_a_loss": 1e-6}, fine)
     assert not explained(fine, {**fine, "largest_gap_from_floored_sources": 0.01})
+    assert not explained(fine, {**fine, "largest_share_of_ssi_gross_from_its_sources": float("nan")})
+    assert not explained(fine, {**fine, "records_with_a_missing_amount": 1})
+    assert not explained(fine, {k: v for k, v in fine.items() if k != "largest_share_of_ssi_gross_from_its_sources"})
 
 
 def test_a_large_ownership_gap_blocks_citation_but_not_validation(tmp_path, monkeypatch):

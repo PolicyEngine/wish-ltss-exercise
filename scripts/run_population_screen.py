@@ -124,12 +124,19 @@ def screen_default_income(sim) -> np.ndarray:
 
 
 def default_against_gross(default, gross, sources) -> dict:
-    """Whether losses explain every gap between the screen's default and SSI's gross income.
+    """What `pop.income_difference_explained` needs to tell whether losses explain
+    every gap between the screen's default and SSI's gross income.
 
     The screen floors each source at zero before adding them up; SSI's gross
-    income adds losses in. `default` is monthly; `gross` and `sources` are annual.
+    income adds losses in. So the default must match the floored sources, and
+    gross income the sources as they are, for every person: then the losses'
+    own dollars are the whole difference. `default` is monthly; `gross` and
+    `sources` are annual.
     """
     floored = sum(np.maximum(v, 0.0) for v in sources.values()) / 12
+    size = sum(np.abs(v) for v in sources.values()) / 12
+    off = np.abs(gross - sum(sources.values())) / 12
+    off_share = np.divide(off, size, out=np.where(off > 0, np.inf, off), where=size > 0)
     has_loss = np.any([v < 0 for v in sources.values()], axis=0)
     gap = np.abs(default - gross / 12)
     differs = gap > 0.01
@@ -140,6 +147,9 @@ def default_against_gross(default, gross, sources) -> dict:
         "largest_gap_without_a_loss": float(np.max(gap[~has_loss], initial=0.0)),
         "largest_share_among_those_without_a_loss": float(np.max(share[differs & ~has_loss], initial=0.0)),
         "largest_gap_from_floored_sources": float(np.max(np.abs(default - floored), initial=0.0)),
+        "largest_gap_of_ssi_gross_from_its_sources": float(np.max(off, initial=0.0)),
+        "largest_share_of_ssi_gross_from_its_sources": float(np.max(off_share, initial=0.0)),
+        "records_with_a_missing_amount": int(np.sum(~np.isfinite(default + gross + size))),
         "records_with_a_loss_by_source": {k: int(np.sum(v < 0)) for k, v in sources.items() if np.any(v < 0)},
     }
 

@@ -2,6 +2,7 @@
 
 import copy
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -73,11 +74,49 @@ def test_the_installed_engine_must_match_the_pinned_commit():
         build.check_package({**report, "package_matches_commit": False})
 
 
-def test_the_second_route_must_cover_this_run_and_agree():
-    meta = {"finished_utc": "t1"}
-    check = {"finished_utc": {"run_financing": "t1"}, "all_agree": True}
-    build.check_second_route(meta, check)
-    with pytest.raises(RuntimeError, match="another hr4289 run"):
-        build.check_second_route({"finished_utc": "t2"}, check)
-    with pytest.raises(RuntimeError, match="disagrees"):
-        build.check_second_route(meta, {**check, "all_agree": False})
+def committed(*names):
+    if not (SCRIPT.parents[1] / "results" / "TABLES.md").exists():
+        pytest.skip("results/ was deleted for a rerun")
+    return [json.loads((SCRIPT.parents[1] / "results" / name).read_text()) for name in names]
+
+
+def test_the_second_route_is_compared_again():
+    files = committed("financing/hr4289/meta.json", *(f"direct_totals/{f}.json" for f in ("baseline", "reform", "check")))
+    build.check_second_route(*files)
+    meta, baseline, reform, check = files
+    for name in ("surcharge_total", "reform_income_tax"):
+        moved = copy.deepcopy(meta)
+        moved["national"][name] += 1e9
+        with pytest.raises(RuntimeError, match="disagrees"):
+            build.check_second_route(moved, baseline, reform, check)
+    for other in ({**check, "finished_utc": {}}, {**check, "all_agree": False}):
+        with pytest.raises(RuntimeError, match="isn't the comparison"):
+            build.check_second_route(meta, baseline, reform, other)
+
+
+@pytest.mark.parametrize(("key", "value"), [("exempt_age", 61), ("scenario", "hr4289"), ("rates", {"employee": 0.0085})])
+def test_a_scenario_must_run_as_labeled(key, value):
+    found = dict(zip(build.SCENARIOS, committed(*(f"financing/{name}/meta.json" for name in build.SCENARIOS)), strict=True))
+    build.check_scenarios(found)
+    found["arc_exempt_62"][key] = value
+    with pytest.raises(RuntimeError, match="arc_exempt_62 ran as"):
+        build.check_scenarios(found)
+
+
+def test_piece_b_is_refused_unless_its_rule_lets_it_be_published():
+    report = {
+        "largest_gap_from_floored_sources": 0.005,
+        "largest_share_among_those_without_a_loss": 1.5e-7,
+        "largest_share_of_ssi_gross_from_its_sources": 1.5e-7,
+        "records_with_a_missing_amount": 0,
+    }
+    stamp = {key: metas()["households"][key] for key in ("versions", "policyengine_us_commit")}
+    good = {**stamp, "input_checks": {"screen_default_against_ssi_gross": report}}
+    build.check_population([good, good], {"results_may_be_published": True})
+    with pytest.raises(RuntimeError, match="validation.json says"):
+        build.check_population([good, good], {"results_may_be_published": False})
+    for bad in ({"input_checks": {}}, {"input_checks": {"screen_default_against_ssi_gross": {**report, "records_with_a_missing_amount": 1}}}):
+        with pytest.raises(RuntimeError, match="don't explain"):
+            build.check_population([good, {**good, **bad}], {"results_may_be_published": True})
+    with pytest.raises(RuntimeError, match="population pass ran on"):
+        build.check_population([{**good, "policyengine_us_commit": "other"}, good], {"results_may_be_published": True})

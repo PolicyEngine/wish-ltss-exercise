@@ -362,13 +362,29 @@ def test_only_losses_may_separate_the_screens_default_from_ssi_gross_income():
         "largest_gap_without_a_loss": 0.0,
         "largest_share_among_those_without_a_loss": 0.0,
         "largest_gap_from_floored_sources": 0.0,
+        "largest_gap_of_ssi_gross_from_its_sources": 0.0,
+        "largest_share_of_ssi_gross_from_its_sources": 0.0,
+        "records_with_a_missing_amount": 0,
         "records_with_a_loss_by_source": {"rental_income": 2},
     }
+    assert pop.income_difference_explained(report)
     unexplained = run.default_against_gross(floored + np.array([5.0, 0.0, 0.0]), gross, sources)
     assert unexplained["records_that_differ_without_a_loss"] == 1
     assert unexplained["largest_gap_from_floored_sources"] == 5.0
     assert unexplained["largest_gap_without_a_loss"] == 5.0
     assert unexplained["largest_share_among_those_without_a_loss"] == 5.0 / 2_005.0
+    assert not pop.income_difference_explained(unexplained)
+
+
+@pytest.mark.parametrize("gross", [0.0, 23_900.0, 24_000.0, float("nan"), float("inf")])
+def test_a_loss_explains_only_its_own_dollars(gross):
+    """A $12 rental loss can't account for a $24,000 difference."""
+    run = screen_script()
+    sources = {"pension": np.array([24_000.0]), "rental_income": np.array([-12.0])}
+    default = np.array([2_000.0])
+    assert pop.income_difference_explained(run.default_against_gross(default, np.array([23_988.0]), sources))
+    assert not pop.income_difference_explained(run.default_against_gross(default, np.array([gross]), sources))
+    assert not pop.income_difference_explained(run.default_against_gross(default, np.array([23_988.0]), {**sources, "rental_income": np.array([np.nan])}))
 
 
 def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():

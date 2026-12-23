@@ -120,6 +120,8 @@ def case_situation(state, applicant, spouse, values, resources):
                 # before SSI's interest and dividend exclusion.
                 MONTH: max(float(values["model:ssi_gross_unearned_income"][i]) / 12, 0.0)
             },
+            # The screen's own default also takes off other pretax payroll contributions, such
+            # as to a health savings account, which ssi_earned_income leaves in.
             "medicaid_ltss_reported_gross_earned_income": {
                 MONTH: max(float(values["model:ssi_earned_income"][i]) / 12, 0.0)
             },

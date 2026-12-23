@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py tests/test_build_tables.py tests/test_same_results.py tests/test_check_summary_figures.py
+      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py tests/test_build_tables.py tests/test_same_results.py tests/test_check_summary_figures.py tests/test_summary_against_results.py tests/test_population.py tests/test_summarize_population.py
 
   small:
     name: Tests, pins and household cases

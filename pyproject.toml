@@ -29,4 +29,5 @@ packages = ["src/wish_ltss"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 addopts = "-q"

@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from wish_ltss import pins
+import direct_totals
+from wish_ltss import pins, population
 from wish_ltss.scenarios import LEVIES
 
 RESULTS = Path("results")
@@ -130,12 +131,36 @@ def check_package(report: dict) -> None:
         raise RuntimeError("the installed engine doesn't match its pinned commit")
 
 
-def check_second_route(meta: dict, check: dict) -> None:
-    """Fail unless direct_totals.py compared this very run and agreed with it."""
-    if check["finished_utc"]["run_financing"] != meta["finished_utc"]:
-        raise RuntimeError("results/direct_totals/check.json covers another hr4289 run")
-    if check["all_agree"] is not True:
+def check_scenarios(metas: dict[str, dict]) -> None:
+    """Fail unless each run used the cutoff and rates its label promises."""
+    for name, meta in metas.items():
+        levy = LEVIES[name]
+        rates = {"employee": levy.employee, "employer": levy.employer, "self_employment": levy.self_employment}
+        cutoff = levy.exempt_age if levy.has_exemption else None
+        if (meta["scenario"], meta["exempt_age"], meta["rates"]) != (name, cutoff, rates):
+            raise RuntimeError(f"{name} ran as {meta['scenario']}, exempting {meta['exempt_age']}, at {meta['rates']}")
+
+
+def check_second_route(meta: dict, baseline: dict, reform: dict, check: dict) -> None:
+    """Fail unless direct_totals.py's two sides agree with this very run, compared again here."""
+    again = direct_totals.compare(meta, baseline, reform)
+    if again["all_agree"] is not True:
         raise RuntimeError("the second route disagrees with hr4289's totals")
+    if check != again:
+        raise RuntimeError("results/direct_totals/check.json isn't the comparison of these three files")
+
+
+def check_population(passes: list[dict], validation: dict) -> None:
+    """Fail unless piece B ran on the pins and its rule lets the results be published."""
+    for meta in passes:
+        found = (meta["versions"], meta["policyengine_us_commit"])
+        wanted = {"policyengine-us": pins.POLICYENGINE_US_VERSION, "policyengine-core": pins.POLICYENGINE_CORE_VERSION}
+        if found != (wanted, pins.POLICYENGINE_US_COMMIT):
+            raise RuntimeError(f"a population pass ran on {found}")
+        if not population.income_difference_explained(meta["input_checks"].get("screen_default_against_ssi_gross")):
+            raise RuntimeError("losses and rounding don't explain the screen's default income, so piece B can't be published")
+    if validation["results_may_be_published"] is not True:
+        raise RuntimeError("validation.json says piece B can't be published")
 
 
 DECILE_ORDER = ["negative income"] + [str(d) for d in range(1, 11)]
@@ -657,8 +682,11 @@ def main() -> int:
     check_sources(metas)
     check_package(json.loads((RESULTS / "pins.json").read_text()))
     if "hr4289" in runs:
-        check = json.loads((RESULTS / "direct_totals" / "check.json").read_text())
-        check_second_route(runs["hr4289"]["meta"], check)
+        direct = [json.loads((RESULTS / "direct_totals" / f"{f}.json").read_text()) for f in ("baseline", "reform", "check")]
+        check_second_route(runs["hr4289"]["meta"], *direct)
+    check_scenarios({name: run["meta"] for name, run in runs.items()})
+    piece_b = {f: json.loads((RESULTS / "population" / f"{f}.json").read_text()) for f in ("pass1", "pass2", "validation")}
+    check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["validation"])
     parts = ["# Results\n"]
     if runs:
         first = next(iter(runs.values()))["meta"]

@@ -55,7 +55,6 @@ EXPECTED_STATE_COUNTS = {"TX": 636, "DE": 558, "WA": 543}
 EXPECTED_SELF_CARE = 93
 INCOME_MEDIAN_BAND = (1_000.0, 4_000.0)
 INCOME_ZERO_SHARE_MAX = 0.15
-MAX_ROUNDING_SHARE = 1e-6  # single precision holds about seven digits
 HAND_CHECK_CASES = 30
 HAND_CHECKS_TOTAL = 60
 HAND_CHECKS_PER_CELL = 10
@@ -321,6 +320,7 @@ def render(summary, validation) -> str:
         "",
         f"**Validated: {'yes' if validation['validated'] else 'no'}.** "
         f"**Population figures may be cited: {'yes' if validation['population_figures_may_be_cited'] else 'no'}.** "
+        f"**Results may be published: {'yes' if validation['results_may_be_published'] else 'no'}.** "
         "See `validation.json`. **Losses and rounding explain the gap between the screen's default "
         "income and SSI's gross income: "
         f"{'yes' if validation['checks']['4_income_default_plausible']['screen_default_difference_explained'] else 'no'}.**",
@@ -723,12 +723,7 @@ def main() -> int:
     # Not a check: whether losses and rounding explain why the screen's default income
     # differs from SSI's gross income (the rule's last addition of 23 December 2026).
     differences = {str(n): metas[n]["input_checks"].get("screen_default_against_ssi_gross") for n in (1, 2)}
-    difference_explained = all(
-        d is not None
-        and d["largest_share_among_those_without_a_loss"] < MAX_ROUNDING_SHARE
-        and d["largest_gap_from_floored_sources"] < 0.01
-        for d in differences.values()
-    )
+    difference_explained = all(pop.income_difference_explained(d) for d in differences.values())
 
     # Check 5: strict parsed UTC completion times for all four required activities (no fallbacks).
     raw_timestamps = {
@@ -879,7 +874,10 @@ def main() -> int:
             "reported": not disagreements,
             "runs_where_a_gap_contradicts_the_screen": disagreements,
         },
-        "population_figures_may_be_cited": validated and ownership_ok,
+        # The rule's additions of 23 December 2026: no piece B result from this engine
+        # is published unless losses and rounding explain the income difference.
+        "results_may_be_published": difference_explained,
+        "population_figures_may_be_cited": validated and ownership_ok and difference_explained,
         "written_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     summary["validated"] = validation["validated"]
@@ -887,9 +885,9 @@ def main() -> int:
     (d / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
     (d / "validation.json").write_text(json.dumps(validation, indent=2, sort_keys=True))
     (d / "TABLES.md").write_text(render(summary, validation))
-    print(json.dumps({k: validation[k] for k in ("validated", "population_figures_may_be_cited")}))
+    print(json.dumps({k: validation[k] for k in ("validated", "results_may_be_published", "population_figures_may_be_cited")}))
     print(json.dumps({k: v["passes"] for k, v in checks.items()}))
-    return 0 if rerun_ok else 1
+    return 0 if rerun_ok and difference_explained else 1
 
 
 if __name__ == "__main__":

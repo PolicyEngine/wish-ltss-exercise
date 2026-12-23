@@ -294,3 +294,17 @@ def gap_disagreements(
         "income": count(income_gap, income_eligible),
         "resource": count(resource_gap, resource_eligible),
     }
+
+
+def income_difference_explained(report: dict | None) -> bool:
+    """Whether losses and rounding account for the whole difference between the screen's
+    default income and SSI's gross income, for every person (the rule's additions of
+    23 December 2026). `report` is run_population_screen.py's `default_against_gross`.
+    """
+    limits = {
+        "largest_gap_from_floored_sources": 0.01,  # dollars a month
+        "largest_share_among_those_without_a_loss": 1e-6,  # single precision holds about seven digits
+        "largest_share_of_ssi_gross_from_its_sources": 1e-6,
+        "records_with_a_missing_amount": 1,
+    }
+    return report is not None and all(name in report and 0 <= report[name] < limit for name, limit in limits.items())

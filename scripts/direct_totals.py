@@ -1,9 +1,14 @@
 """H.R. 4289's national totals worked out a second way, to check run_financing.py.
 
-``run_financing.py`` weights its own arrays and builds its reform in
-``wish_ltss.scenarios``. This script uses neither: it writes the bill's three
-rates out as plain parameters and lets the engine weight and add. Both run on
-the same engine and data, so the two answers should agree to $0.01 billion.
+``run_financing.py`` weights its own arrays and takes its rates from
+``wish_ltss.scenarios``. This script writes the bill's three rates out as plain
+parameters and lets the engine weight and add. It also works out the levy
+itself, as the bill's share of each Medicare tax. The two answers should agree
+to $0.01 billion.
+
+It checks the weights, the adding up and the rates. It can't catch a fault in
+the engine, the data file or the names of the three parameters, because both
+routes use the same ones.
 
 Usage (one process per side, because each holds a full tree):
   uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
@@ -38,6 +43,13 @@ RATES = {
     "gov.irs.payroll.medicare.rate.employer": 0.0175,
     "gov.irs.self_employment.rate.medicare": 0.035,
 }
+# The levy's share of each Medicare tax once it is in force.
+LEVY_SHARES = {
+    "surcharge_employee": ("employee_medicare_tax", 0.003 / 0.0175),
+    "surcharge_employer": ("employer_medicare_tax", 0.003 / 0.0175),
+    "surcharge_self_employment": ("self_employment_medicare_tax", 0.006 / 0.035),
+}
+SAME_RUN = ("versions", "policyengine_us_commit", "dataset_sha256_checked", "year")
 TOLERANCE = 0.01e9
 
 
@@ -82,18 +94,27 @@ def compare(meta: dict, baseline: dict, reform: dict) -> dict:
     """
     if meta["scenario"] != "hr4289" or baseline["side"] != "baseline" or reform["side"] != "reform":
         raise RuntimeError("wrong files: needs hr4289's meta.json and the two direct sides")
-    for key in ("versions", "policyengine_us_commit", "dataset_sha256_checked", "year"):
+    for key in SAME_RUN:
         if not meta[key] == baseline[key] == reform[key]:
             raise RuntimeError(f"the files differ on {key}")
     national = meta["national"]
     pairs = {f"baseline_{v}": (national[f"baseline_{v}"], baseline["totals"][v]) for v in VARIABLES}
     pairs |= {f"reform_{v}": (national[f"reform_{v}"], reform["totals"][v]) for v in VARIABLES}
     pairs[WAGE_CHANGE] = (national["pass_through_variable"], reform["totals"][WAGE_CHANGE])
+    levy = {name: reform["totals"][tax] * share for name, (tax, share) in LEVY_SHARES.items()}
+    pairs |= {name: (national[name], value) for name, value in levy.items()}
+    pairs["surcharge_total"] = (national["surcharge_total"], sum(levy.values()))
     rows = {
         name: {"run_financing": ours, "direct": direct, "agrees": abs(ours - direct) < TOLERANCE}
         for name, (ours, direct) in pairs.items()
     }
     return {
+        **{key: meta[key] for key in SAME_RUN},
+        "finished_utc": {
+            "run_financing": meta["finished_utc"],
+            "direct_baseline": baseline["finished_utc"],
+            "direct_reform": reform["finished_utc"],
+        },
         "tolerance_dollars": TOLERANCE,
         "all_agree": all(row["agrees"] for row in rows.values()),
         "totals": rows,

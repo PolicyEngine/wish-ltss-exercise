@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from wish_ltss import pins
 from wish_ltss.scenarios import LEVIES
 
 RESULTS = Path("results")
@@ -91,6 +92,36 @@ def load(name):
         "leaves": pd.read_csv(folder / "leaves.csv", index_col=0)["change"],
         "single_age": read("bases_by_single_age.csv"),
     }
+
+
+def check_sources(metas: dict[str, dict]) -> None:
+    """Fail unless every result came from the pinned engine, data file and year.
+
+    The page prints one engine and data line for everything on it.
+    """
+    expected = {
+        "versions": {
+            "policyengine-us": pins.POLICYENGINE_US_VERSION,
+            "policyengine-core": pins.POLICYENGINE_CORE_VERSION,
+        },
+        "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
+        "year": pins.YEAR,
+    }
+    for name, meta in metas.items():
+        wanted = dict(expected)
+        if name in SCENARIOS:  # the household cases don't read the data file
+            wanted["dataset_sha256_checked"] = pins.DATASET_SHA256
+        for key, value in wanted.items():
+            if meta.get(key) != value:
+                raise RuntimeError(f"{name} has {key} {meta.get(key)}, but the pin is {value}")
+
+
+def check_second_route(meta: dict, check: dict) -> None:
+    """Fail unless direct_totals.py compared this very run and agreed with it."""
+    if check["finished_utc"]["run_financing"] != meta["finished_utc"]:
+        raise RuntimeError("results/direct_totals/check.json covers another hr4289 run")
+    if check["all_agree"] is not True:
+        raise RuntimeError("the second route disagrees with hr4289's totals")
 
 
 DECILE_ORDER = ["negative income"] + [str(d) for d in range(1, 11)]
@@ -606,6 +637,13 @@ def moop_offsets_section() -> str:
 def main() -> int:
     runs = {k: v for k in SCENARIOS if (v := load(k)) is not None}
     missing = [k for k in SCENARIOS if k not in runs]
+    metas = {name: run["meta"] for name, run in runs.items()}
+    for folder in ("households", "moop_offsets"):
+        metas[folder] = json.loads((RESULTS / folder / "meta.json").read_text())
+    check_sources(metas)
+    if "hr4289" in runs:
+        check = json.loads((RESULTS / "direct_totals" / "check.json").read_text())
+        check_second_route(runs["hr4289"]["meta"], check)
     parts = ["# Results\n"]
     if runs:
         first = next(iter(runs.values()))["meta"]

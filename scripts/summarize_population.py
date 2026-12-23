@@ -766,6 +766,9 @@ def main() -> int:
         },
     }
     validated = all(c["passes"] for c in checks.values())
+    # Check 5's deadline has passed, so a rerun is judged on checks 0 to 4
+    # (the rule's addendum of 20 December 2026).
+    rerun_ok = all(c["passes"] for name, c in checks.items() if name != "5_done_by_16_december")
 
     gaps = {}
     for group in (*STATES, "self_care_pooled"):
@@ -849,6 +852,7 @@ def main() -> int:
         "checks": checks,
         "monotonicity_exceptions_excluded": len(excluded_indices),
         "validated": validated,
+        "checks_0_to_4_pass": rerun_ok,
         "close_enough": {
             "ownership": {"passes": ownership_ok, "gaps": gaps},
             "cells_under_50_records": cells_under_50,
@@ -868,7 +872,7 @@ def main() -> int:
     (d / "TABLES.md").write_text(render(summary, validation))
     print(json.dumps({k: validation[k] for k in ("validated", "population_figures_may_be_cited")}))
     print(json.dumps({k: v["passes"] for k, v in checks.items()}))
-    return 0
+    return 0 if rerun_ok else 1
 
 
 if __name__ == "__main__":

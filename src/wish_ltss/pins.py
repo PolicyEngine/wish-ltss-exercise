@@ -1,9 +1,9 @@
 """Pinned versions and the checks that hold them.
 
-The analysis runs on the policyengine-us 2.239.12 wheel. That version's
-version-bump commit on upstream ``main`` is ``61671ded``, and
-``scripts/verify_pins.py`` checks the installed package tree against that
-commit file by file. The population file is checked by the SHA-256 of its
+The analysis runs on the policyengine-us wheel named below. The commit is that
+version's version-bump commit on upstream ``main``, and
+``scripts/verify_pins.py`` checks the installed package tree against it file
+by file. The population file is checked by the SHA-256 of its
 bytes, not by the name of the cache entry that holds it.
 """
 

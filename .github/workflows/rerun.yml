@@ -1,7 +1,7 @@
 # Reruns every result on the pinned engine and data, on GitHub's machines. Pushing a branch named rerun/<anything> starts it;
 # a name starting rerun/trial runs the tests, H.R. 4289 and its second check only.
 # The full file needs more memory than the machine has, so each heavy job adds swap first.
-# Committed results are deleted before each run, so a failed job can't upload old ones as new.
+# Each job that uploads results deletes the committed ones first, so a failed job can't upload old ones as new.
 # Only group totals, run records and memory logs are uploaded: never an .npz, which holds one row per person or household.
 name: Rerun results
 on:
@@ -13,9 +13,6 @@ concurrency:
   group: ${{ github.ref }}
 env:
   UV_FROZEN: "1"
-  DATA_REPO: policyengine/populace-us
-  DATA_FILE: populace_us_2024.h5
-  DATA_TAG: populace-us-2024-spm-20260909
 jobs:
   small:
     name: Tests, pins and household cases
@@ -23,18 +20,19 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
+      - run: rm -rf results
       - uses: ./.github/actions/setup
       - name: Compare the installed engine with the pinned commit
         run: |
           commit=$(uv run python -c "from wish_ltss import pins; print(pins.POLICYENGINE_US_COMMIT)")
           git init -q "$RUNNER_TEMP/engine"
           git -C "$RUNNER_TEMP/engine" fetch -q --depth 1 https://github.com/PolicyEngine/policyengine-us "$commit"
-          rm -f results/pins.json
           uv run python scripts/verify_pins.py --repo "$RUNNER_TEMP/engine"
-      - run: uv run pytest
-      - run: rm -rf results/households results/moop_offsets
       - run: uv run python scripts/run_households.py --out results/households
       - run: uv run python scripts/run_moop_offsets.py --out results/moop_offsets
+      - name: Tests, last so that a changed answer doesn't lose the results above
+        if: ${{ !cancelled() }}
+        run: uv run pytest
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -56,18 +54,18 @@ jobs:
       SCENARIO: ${{ matrix.scenario }}
     steps:
       - uses: actions/checkout@v6
+      - run: rm -rf results
       - uses: ./.github/actions/setup
         with: {swap: "true"}
-      - run: rm -rf results/financing
       - run: uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
       - run: uv run python scripts/run_financing.py --scenario "$SCENARIO" --baseline-from results/financing/baseline --out "results/financing/$SCENARIO"
+      - run: cp results/financing/baseline/baseline.json "results/financing/$SCENARIO/"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: financing-${{ matrix.scenario }}
           path: |
             results/financing/${{ matrix.scenario }}
-            results/financing/baseline/baseline.json
             memory.txt
             !**/*.npz
 
@@ -77,6 +75,7 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v6
+      - run: rm -rf results
       - uses: ./.github/actions/setup
         with: {swap: "true"}
       - run: uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
@@ -96,9 +95,10 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v6
+      - run: rm -rf results
       - uses: ./.github/actions/setup
         with: {swap: "true"}
-      - run: rm -rf results/population && mkdir -p results/population
+      - run: mkdir -p results/population
       - run: uv run pytest tests/test_population.py tests/test_population_branches.py tests/test_screen.py tests/test_summarize_population.py --junitxml=results/population/property_tests.xml
       - run: uv run python scripts/run_population_screen.py --pass 1 --out results/population
       - run: uv run python scripts/run_population_screen.py --pass 2 --out results/population

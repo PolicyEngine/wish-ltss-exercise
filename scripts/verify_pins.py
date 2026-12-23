@@ -1,8 +1,8 @@
 """Check the installed packages and the population file against the pins.
 
 1. policyengine-us and policyengine-core are the pinned versions.
-2. Every file in the installed policyengine_us package matches commit
-   61671ded of upstream policyengine-us, byte for byte (compiled caches
+2. Every file in the installed policyengine_us package matches the
+   pinned commit of upstream policyengine-us, byte for byte (compiled caches
    aside), and no file is missing on either side. Paths that upstream's
    own wheel build leaves out (``[tool.hatch.build.targets.wheel] exclude``
    in that commit's pyproject.toml) are dropped from the commit side first

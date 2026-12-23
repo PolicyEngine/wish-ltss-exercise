@@ -215,11 +215,14 @@ def write_hand(tmp_path, all_match, mismatches=None, checks=60, cells=None):
 
 def run_main(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["summarize_population.py", "--dir", str(tmp_path)])
-    assert summ.main() == 0
-    return (
-        json.loads((tmp_path / "summary.json").read_text()),
-        json.loads((tmp_path / "validation.json").read_text()),
-    )
+    code = summ.main()
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    validation = json.loads((tmp_path / "validation.json").read_text())
+    needed = [c["passes"] for name, c in validation["checks"].items() if name[0] in "01234"]
+    assert len(needed) == 5
+    assert validation["checks_0_to_4_pass"] == all(needed)
+    assert code == (0 if all(needed) else 1)
+    return summary, validation
 
 
 def test_shares_match_a_direct_weighted_mean(tmp_path, monkeypatch):
@@ -292,6 +295,7 @@ def test_post_deadline_timestamp_fails_check_5(tmp_path, monkeypatch):
     _, validation = run_main(tmp_path, monkeypatch)
     assert not validation["checks"]["5_done_by_16_december"]["passes"]
     assert not validation["validated"]
+    assert validation["checks_0_to_4_pass"]
 
 
 def test_washington_span_over_five_points_flags_conditional(tmp_path, monkeypatch):

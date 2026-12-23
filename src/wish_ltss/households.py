@@ -283,6 +283,17 @@ SCREEN_VARIABLES = [
 ]
 
 
+def check_gaps(row: dict) -> None:
+    """Fail if a gap this module works out contradicts the screen's own test."""
+    for test in ("income", "resource", "equity"):
+        gap = row[f"{test}_gap"]
+        if gap is None:  # no home equity, or a spouse living in the home
+            if not row["equity_eligible"]:
+                raise RuntimeError(f"{row['case']} {row['state']}: fails on home equity without a gap")
+        elif abs(gap) > 0.01 and (gap > 0) != row[f"{test}_eligible"]:
+            raise RuntimeError(f"{row['case']} {row['state']}: {test} gap {gap} contradicts the screen")
+
+
 def screen(sim, case: Case) -> list[dict]:
     """The screen's results and gaps for each applicant in ``case``."""
     from wish_ltss import arr
@@ -361,4 +372,5 @@ def screen(sim, case: Case) -> list[dict]:
                 "passes": bool(get["is_medicaid_ltss_financial_threshold_eligible"]),
             }
         )
+        check_gaps(rows[-1])
     return rows

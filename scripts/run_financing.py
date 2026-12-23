@@ -67,6 +67,36 @@ NATIONAL_VARIABLES = [
 ]
 
 
+def employer_cost_gap(national: dict) -> float:
+    """How far wages plus federal employer payroll taxes move, in dollars.
+
+    Employers' total cost is fixed by assumption, so this should be about zero.
+    ``reform_wish_employer_levy`` exists only where the levy is kept apart from
+    ``employer_medicare_tax``.
+    """
+    return (
+        national["change_employment_income"]
+        + national["change_employer_social_security_tax"]
+        + national["change_employer_medicare_tax"]
+        + national["change_employer_federal_unemployment_tax"]
+        + national.get("reform_wish_employer_levy", 0.0)
+    )
+
+
+def check_employer_cost(national: dict) -> None:
+    """Fail unless the levy lowers wages and employers' total cost holds."""
+    if not national["pass_through_variable"] < 0:
+        raise RuntimeError("the employer levy didn't lower wages")
+    if not abs(national["employer_cost_gap"]) <= 1e6:
+        raise RuntimeError(f"employer cost moved by ${national['employer_cost_gap']:,.0f}")
+
+
+def check_ages(age, age_2024) -> None:
+    """The exemption cutoffs are frame ages, which only works if nobody ages."""
+    if not np.array_equal(age, age_2024):
+        raise RuntimeError("ages differ between 2024 and 2026, so the exemption cutoffs change meaning")
+
+
 def weighted_total(sim, variable) -> float:
     """A variable's 2026 total, weighted by its own entity's weight."""
     entity = sim.tax_benefit_system.get_variable(variable).entity.key
@@ -159,6 +189,7 @@ def run_baseline(out: Path) -> int:
         "decile": arr(sim.calculate("household_income_decile", YEAR)).astype(int),
         "head_age": sum_to_household(sim, age * is_head),
     }
+    check_ages(arrays["age"], arrays["age_2024"])
     heads = sum_to_household(sim, is_head)
     if not np.all(heads == 1):
         raise RuntimeError(f"{int(np.sum(heads != 1))} households lack exactly one head")
@@ -444,6 +475,8 @@ def main() -> int:
         national[f"change_{variable}"] = reform_national[variable] - base_national[variable]
     if wish_employer_levy is not None:
         national["reform_wish_employer_levy"] = total(wish_employer_levy, person_weight)
+    national["employer_cost_gap"] = employer_cost_gap(national)
+    check_employer_cost(national)
 
     unexplained = abs(national["group_unexplained"])
     abs_unexplained = national["group_abs_unexplained"]

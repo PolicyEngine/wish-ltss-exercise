@@ -2,6 +2,8 @@
 
 import copy
 import importlib.util
+import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -24,17 +26,57 @@ def files():
     new = {v: 1e9 * (i + 2) for i, v in enumerate(direct.VARIABLES)}
     national = {f"baseline_{v}": x for v, x in base.items()} | {f"reform_{v}": x for v, x in new.items()}
     national["pass_through_variable"] = -3e9
+    national["surcharge_employee"] = 0.3 / 1.75 * new["employee_medicare_tax"]
+    national["surcharge_employer"] = 0.3 / 1.75 * new["employer_medicare_tax"]
+    national["surcharge_self_employment"] = 0.6 / 3.5 * new["self_employment_medicare_tax"]
+    national["surcharge_total"] = sum(national[name] for name in direct.LEVY_SHARES)
+    stamped = lambda when: {"finished_utc": when, **copy.deepcopy(SHARED)}  # noqa: E731
     return (
-        {"scenario": "hr4289", "national": national, **copy.deepcopy(SHARED)},
-        {"side": "baseline", "totals": base, **copy.deepcopy(SHARED)},
-        {"side": "reform", "totals": {**new, direct.WAGE_CHANGE: -3e9}, **copy.deepcopy(SHARED)},
+        {"scenario": "hr4289", "national": national, **stamped("t1")},
+        {"side": "baseline", "totals": base, **stamped("t2")},
+        {"side": "reform", "totals": {**new, direct.WAGE_CHANGE: -3e9}, **stamped("t3")},
     )
 
 
 def test_equal_totals_agree_and_every_total_is_compared():
     result = direct.compare(*files())
     assert result["all_agree"]
-    assert len(result["totals"]) == 2 * len(direct.VARIABLES) + 1
+    assert len(result["totals"]) == 2 * len(direct.VARIABLES) + 1 + 4
+    assert result["finished_utc"] == {"run_financing": "t1", "direct_baseline": "t2", "direct_reform": "t3"}
+    assert {key: result[key] for key in SHARED} == SHARED
+
+
+@pytest.mark.parametrize("name", [*direct.LEVY_SHARES, "surcharge_total"])
+def test_a_gap_in_the_levy_itself_fails(name):
+    inputs = files()
+    inputs[0]["national"][name] += 0.02e9
+    assert not direct.compare(*inputs)["all_agree"]
+
+
+def run_check(folder, monkeypatch, meta, base, new):
+    (folder / "meta.json").write_text(json.dumps(meta))
+    (folder / "baseline.json").write_text(json.dumps(base))
+    if new is not None:
+        (folder / "reform.json").write_text(json.dumps(new))
+    monkeypatch.setattr(
+        sys, "argv", ["direct_totals.py", "--check", str(folder / "meta.json"), "--out", str(folder)]
+    )
+    return direct.main()
+
+
+def test_the_exit_code_follows_the_comparison(tmp_path, monkeypatch):
+    meta, base, new = files()
+    assert run_check(tmp_path, monkeypatch, meta, base, new) == 0
+    assert json.loads((tmp_path / "check.json").read_text())["all_agree"]
+    new["totals"]["income_tax"] += 0.02e9
+    assert run_check(tmp_path, monkeypatch, meta, base, new) == 1
+    assert not json.loads((tmp_path / "check.json").read_text())["all_agree"]
+
+
+def test_a_missing_side_is_an_error(tmp_path, monkeypatch):
+    meta, base, _ = files()
+    with pytest.raises(FileNotFoundError):
+        run_check(tmp_path, monkeypatch, meta, base, None)
 
 
 @pytest.mark.parametrize("side", [1, 2])

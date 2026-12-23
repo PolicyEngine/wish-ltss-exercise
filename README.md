@@ -28,10 +28,15 @@ uv run python scripts/run_financing.py --side baseline --out results/financing/b
 for s in hr4289 arc_exempt_59 arc_exempt_60 arc_exempt_61 arc_exempt_62 arc_exempt_63 arc_all_workers; do
   uv run python scripts/run_financing.py --scenario $s --baseline-from results/financing/baseline --out results/financing/$s
 done
+uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
+uv run python scripts/direct_totals.py --side reform --out results/direct_totals
+uv run python scripts/direct_totals.py --check results/financing/hr4289/meta.json --out results/direct_totals
 uv run python scripts/run_households.py --out results/households
 uv run python scripts/run_moop_offsets.py --out results/moop_offsets
 uv run python scripts/build_tables.py
 ```
+
+`scripts/direct_totals.py` works out H.R. 4289's national totals a second way, and `scripts/build_tables.py` stops unless the two agree to $0.01 billion and every result came from the pinned versions. Pushing a branch named `rerun/<anything>` runs all of this on GitHub's machines (`.github/workflows/rerun.yml`), with swap added for the heavy jobs.
 
 Each financing run loads the full population file and reads it from the local Hugging Face cache with `HF_HUB_OFFLINE=1`. One process holding both current law's and a reform's household-net-income trees passed 20 GB of memory, even after dropping current law's computed arrays, so current law runs once in its own process. It saves the arrays the scenario runs need, by person and household, to `results/financing/baseline/baseline.npz` (not committed; its SHA-256 is in `baseline.json`). Each scenario then runs in a second process. That process checks the saved file's hash and versions, checks exact equality on integer person/household IDs, head flags, and states plus float alignment on weights, ages, head ages, employment income, Medicare wage base and self-employment base against the saved arrays, and verifies exact person-to-household membership agreement between the reform and its in-process baseline branch (recorded in `arc_exempt_59/meta.json`; the six earlier manifests record exact `0.0` gaps on `person_id` and `household_id`), before it computes the reform. To stay under 20 GB RAM, baseline deciles and affected households' baseline net-income leaves come from the hash-verified single-process baseline run rather than being recomputed inside the reform process; untouched households still check every leaf of household net income against the saved baseline (`2 * spacing(|base|) + 0.01`). `meta.json` records each process's peak memory and the largest gap in each of these checks. The tables take scenario labels from `src/wish_ltss/scenarios.py`; each `meta.json` keeps the label its run had.
 
@@ -97,7 +102,7 @@ Every choice is fixed in [docs/piece-b-validation-rule.md](docs/piece-b-validati
 - **Resources.** Bank, stock and bond assets for 2026, as the model gives them; retirement accounts and home equity count as zero, because the file has neither. Under *carrier* each person keeps their own; under *pooled* each household's total is split equally across its marital units that contain a target, then equally within each unit.
 - **Income.** The screen's defaults: one twelfth of each person's gross annual SSI earned and unearned source totals (`ssi_earned_income` and `ssi_unearned_income`, where `unearned.yaml` excludes `ssi` payments, before SSI exclusions and deeming), checked under Check 4 for median and zero-income plausibility before any pass rate.
 - **Washington.** The medically needy route needs a monthly cost of care (`medicaid_ltss_cost_of_care`) and medical expenses (`medicaid_ltss_medically_needy_expenses`, gated solely to Washington applicants). The headline assumes $9,000 and $0; runs at $6,000, $12,000, and $1,000 of expenses show how much the answer depends on them.
-- **Inputs left at their defaults.** All 24 remaining formula-free screen inputs keep model defaults:
+- **Inputs left at their defaults.** Every other formula-free screen input keeps the model's default. [tests/data/screen_inputs_at_default.txt](tests/data/screen_inputs_at_default.txt) lists them, leaving out other states' own inputs, and a test fails if the pinned version's list differs. The ones with a substantive meaning here:
   - no qualified income trust, deposits or opening date;
   - no impairment-related work expenses;
   - no needs-based or state public-assistance income;

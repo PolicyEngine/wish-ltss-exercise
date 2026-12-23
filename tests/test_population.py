@@ -337,3 +337,24 @@ def test_gap_disagreements_catches_nonfinite_and_exact_ties():
     # First row: gap==0 but eligible==False; second row: NaN; third row: res_gap=-50 but eligible=True; fourth: UNMODELED ignored.
     got = pop.gap_disagreements(pathway, inc_gap, inc_elig, res_gap, res_elig)
     assert got == {"income": 2, "resource": 1}
+
+
+def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "run_population_screen.py"
+    spec = importlib.util.spec_from_file_location("run_population_screen", path)
+    run = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run)
+
+    weight = np.ones(100)
+    fine = np.where(np.arange(100) < 14, 0.0, 2_500.0)
+    many_zeros = np.where(np.arange(100) < 15, 0.0, 2_500.0)
+    assert run.income_summary(fine, weight) == {"median": 2_500.0, "zero_share": 0.14, "in_bands": True}
+    for monthly in (many_zeros, fine * 0.3, fine * 2):
+        assert not run.income_summary(monthly, weight)["in_bands"]
+    good, bad = run.income_summary(fine, weight), run.income_summary(many_zeros, weight)
+    assert run.may_run({"counts_match_rule": True, "income_check_passes": False, "screen_default": good})
+    assert not run.may_run({"counts_match_rule": True, "income_check_passes": True, "screen_default": bad})
+    assert not run.may_run({"counts_match_rule": False, "income_check_passes": True, "screen_default": good})

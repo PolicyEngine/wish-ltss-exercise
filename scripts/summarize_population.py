@@ -758,6 +758,8 @@ def main() -> int:
             "income_default_weighted_share_zero_raw": raw_zero_share,
             "income_default_weighted_median_monthly": round(raw_median, 2),
             "income_default_weighted_share_zero": round(raw_zero_share, 4),
+            # Reported beside the check, not part of it (the rule's addition of 23 December 2026).
+            "screen_default_by_pass": {str(n): metas[n]["input_checks"].get("screen_default") for n in (1, 2)},
         },
         "5_done_by_16_december": {
             "passes": deadline_ok,

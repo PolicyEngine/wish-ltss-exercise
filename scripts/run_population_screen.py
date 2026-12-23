@@ -109,14 +109,43 @@ def self_care(person_ids: np.ndarray) -> np.ndarray:
     return flag == 1
 
 
+def screen_default_income(sim) -> np.ndarray:
+    """The monthly gross unearned income the screen uses when none is reported.
+
+    Computed on a branch, so the runs' own branches don't inherit it.
+    """
+    branch = sim.get_branch("income_default")
+    values = arr(branch.calculate("medicaid_ltss_gross_unearned_income", pop.MONTH)).astype(np.float64)
+    sim.branches.pop("income_default", None)
+    return values
+
+
+def income_summary(monthly, weight) -> dict:
+    """The weighted median and zero share, and whether both lie in check 4's bands."""
+    median = weighted_median(monthly, weight)
+    zero_share = float(np.sum(weight[monthly <= 0]) / np.sum(weight))
+    return {
+        "median": median,
+        "zero_share": zero_share,
+        "in_bands": INCOME_MEDIAN_BAND[0] <= median <= INCOME_MEDIAN_BAND[1] and zero_share < INCOME_ZERO_SHARE_MAX,
+    }
+
+
+def may_run(checks: dict) -> bool:
+    """The rule's addition of 23 December 2026: go on only if the screen's own default is plausible."""
+    return checks["counts_match_rule"] and checks["screen_default"]["in_bands"]
+
+
 def input_checks(s, weight, care, sim) -> dict:
     target = s.target
     counts = {state: int(np.sum(target & (s.state == state))) for state in pop.STATES}
     care_count = int(np.sum(target & care))
     monthly = arr(sim.calculate("ssi_unearned_income", pop.YEAR))[target] / 12
     w = weight[target]
-    median = weighted_median(monthly, w)
-    zero_share = float(np.sum(w[monthly <= 0]) / np.sum(w))
+    # Check 4 as written reads ssi_unearned_income, which leaves out interest and
+    # dividends since SSI's exclusion of them entered the model. The screen adds them back.
+    written = income_summary(monthly, w)
+    median, zero_share = written["median"], written["zero_share"]
     result = {
         "target_records_by_state": counts,
         "self_care_records_pooled": care_count,
@@ -126,8 +155,9 @@ def input_checks(s, weight, care, sim) -> dict:
         "income_default_weighted_share_zero_raw": zero_share,
         "income_default_weighted_median_monthly": round(median, 2),
         "income_default_weighted_share_zero": round(zero_share, 4),
-        "income_check_passes": INCOME_MEDIAN_BAND[0] <= median <= INCOME_MEDIAN_BAND[1]
-        and zero_share < INCOME_ZERO_SHARE_MAX,
+        "income_check_passes": written["in_bands"],
+        "screen_default": income_summary(screen_default_income(sim)[target], w),
+        "ssi_gross": income_summary(arr(sim.calculate("ssi_gross_unearned_income", pop.YEAR))[target] / 12, w),
     }
     return result
 
@@ -225,8 +255,8 @@ def main() -> int:
         meta["memory_peak_gb"] = peak_gb()
         meta["finished_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         (args.out / "input_checks.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
-        return 0 if (checks["counts_match_rule"] and checks["income_check_passes"]) else 3
-    if not (checks["counts_match_rule"] and checks["income_check_passes"]):
+        return 0 if may_run(checks) else 3
+    if not may_run(checks):
         meta["stopped"] = "input checks failed; no screen result computed"
         (args.out / f"pass{args.pass_number}.json").write_text(json.dumps(meta, indent=2))
         print(meta["stopped"], flush=True)

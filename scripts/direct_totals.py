@@ -2,13 +2,16 @@
 
 ``run_financing.py`` weights its own arrays and takes its rates from
 ``wish_ltss.scenarios``. This script writes the bill's three rates out as plain
-parameters and lets the engine weight and add. It also works out the levy
+parameters and lets the engine slice, weight and add. It also works out the levy
 itself, as the bill's share of each Medicare tax. The two answers should agree
 to $0.01 billion.
 
 It checks the weights, the adding up and the rates. It can't catch a fault in
 the engine, the data file or the names of the three parameters, because both
 routes use the same ones.
+
+It uses 16 household slices where run_financing.py uses 10, so agreement also
+shows that the answer doesn't depend on how the households are split.
 
 Usage (one process per side, because each holds a full tree):
   uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
@@ -49,6 +52,7 @@ LEVY_SHARES = {
     "surcharge_employer": ("employer_medicare_tax", 0.003 / 0.0175),
     "surcharge_self_employment": ("self_employment_medicare_tax", 0.006 / 0.035),
 }
+SLICES = 16
 SAME_RUN = ("versions", "policyengine_us_commit", "dataset_sha256_checked", "year")
 TOLERANCE = 0.01e9
 
@@ -59,6 +63,7 @@ def compute(side: str, out: Path) -> None:
 
     from policyengine_core.reforms import Reform
     from policyengine_us import Microsimulation
+    from policyengine_us.tools.calculate_chunked import calculate_chunked
 
     reform = None
     if side == "reform":
@@ -66,9 +71,14 @@ def compute(side: str, out: Path) -> None:
             {name: {"2026-01-01.2100-12-31": rate} for name, rate in RATES.items()},
             country_id="us",
         )
-    sim = Microsimulation(dataset=str(dataset), reform=reform)
     names = VARIABLES + ([WAGE_CHANGE] if side == "reform" else [])
-    totals = {name: float(sim.calculate(name, pins.YEAR).sum()) for name in names}
+    totals = calculate_chunked(
+        lambda part: Microsimulation(dataset=part, reform=reform),
+        names,
+        pins.YEAR,
+        SLICES,
+        dataset=str(dataset),
+    ).weighted_sums
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{side}.json").write_text(
         json.dumps(

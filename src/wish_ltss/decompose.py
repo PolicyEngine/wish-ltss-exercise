@@ -71,6 +71,8 @@ def _as_list(spec, parameters):
 
 def annual(sim, variable, period, map_to=None):
     """A variable's annual value as a float array, summing months if needed."""
+    if hasattr(sim, "annual"):  # a SlicedYear, which holds the year already
+        return sim.annual(variable, map_to)
     definition = sim.tax_benefit_system.get_variable(variable).definition_period
     if definition == "month":
         return sum(
@@ -149,30 +151,31 @@ def leaves(system, period) -> dict[str, list[str]]:
     }
 
 
-def leaf_values(sim, period) -> dict[str, np.ndarray]:
+def leaf_variables(system, period) -> dict[str, str]:
+    """The variable behind each key of ``leaf_values``."""
+    tree = leaves(system, period)
+    names = {f"market:{name}": name for name in tree["market"]}
+    names |= {f"benefit:{name}": name for name in tree["benefits"]}
+    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
+        names[f"refundable:{name}"] = name
+    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
+        names[f"tax:{name}"] = name
+    names["health_costs"] = "household_health_costs"
+    names["net_income"] = "household_net_income"
+    return names
+
+
+def leaf_values(sim, period, names=None) -> dict[str, np.ndarray]:
     """Each leaf's annual value by household, plus household net income.
 
     Values are as the variables define them (taxes positive); signs are set
     in ``household_changes``. Computing one simulation's values at a time
     lets a caller drop that simulation's computed arrays before the next.
+    ``names`` is ``leaf_variables``'s answer, for a ``SlicedYear``, which has
+    no tax system of its own.
     """
-    tree = leaves(sim.tax_benefit_system, period)
-
-    def value(variable):
-        return annual(sim, variable, period, "household")
-
-    values = {}
-    for name in tree["market"]:
-        values[f"market:{name}"] = value(name)
-    for name in tree["benefits"]:
-        values[f"benefit:{name}"] = value(name)
-    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
-        values[f"refundable:{name}"] = value(name)
-    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
-        values[f"tax:{name}"] = value(name)
-    values["health_costs"] = value("household_health_costs")
-    values["net_income"] = value("household_net_income")
-    return values
+    names = names or leaf_variables(sim.tax_benefit_system, period)
+    return {key: annual(sim, name, period, "household") for key, name in names.items()}
 
 
 def household_changes(reform_values, baseline_values, levy_surcharge_household):

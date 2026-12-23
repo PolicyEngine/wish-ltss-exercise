@@ -756,7 +756,7 @@ wheels = [
 
 [[package]]
 name = "policyengine-core"
-version = "3.49.31"
+version = "3.49.41"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h5py" },
@@ -775,14 +775,14 @@ dependencies = [
     { name = "requests" },
     { name = "sortedcontainers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/10/a4/a543a20b1ed1c524f268c0281cfd5a37bc7a53c53a9c64be65cb3da3c0d7/policyengine_core-3.49.31.tar.gz", hash = "sha256:d63d66e85d6e97a60e6e2c0c98b2726035871675790a443f9f6344340dc29985", size = 1490174, upload-time = "2026-12-20T01:12:58.116Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/80/745b65bccf9a26f0f8179e5acc3f41313abef98e33b1d15fd33f6d7d51b2/policyengine_core-3.49.41.tar.gz", hash = "sha256:216794ed641f5f14da97b6b8b4c8cebc956f1ec17ddbe5eccd5c6771f972ff10", size = 415330, upload-time = "2026-12-22T19:36:44.027Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/44/2fbb980c1c7d43c3a39f238436e435b682c0a0d6fece0d755e0bcdd1a35e/policyengine_core-3.49.31-py3-none-any.whl", hash = "sha256:6b516567d5f774681768dfcc2653e7460fe5bc36f05db46e973c42434741930e", size = 466815, upload-time = "2026-12-20T01:12:56.071Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/ee/4538c5cc30419f145e8b6f98136302eda483586c462ebd01b83c487ff5fa/policyengine_core-3.49.41-py3-none-any.whl", hash = "sha256:bfda2146779f5fb317d3191675745e4ec9449c6507162834789cfc9071769b35", size = 499314, upload-time = "2026-12-22T19:36:42.142Z" },
 ]
 
 [[package]]
 name = "policyengine-us"
-version = "2.239.12"
+version = "2.247.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "microdf-python" },
@@ -792,9 +792,9 @@ dependencies = [
     { name = "tables" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9e/92/dfd31c3bcc2f017e8c1a1fedee397928edee5d76cf1912138f7fb71ea22d/policyengine_us-2.239.12.tar.gz", hash = "sha256:88f33e9fdd2117a882377c68fff45e846f96682bcd2be0269b30b93d05df611e", size = 9317133, upload-time = "2026-12-20T12:31:04.525Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f0/b0/4e1d246ad39a9aa1a2176124dce0da294c8f583a95bc97377571456dabd9/policyengine_us-2.247.2.tar.gz", hash = "sha256:cb451f17f4797dfefc7b6697596049b03fe8ee2a99ca2b7eb127aaf31451c1dc", size = 9410644, upload-time = "2026-12-23T12:33:17.965Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/37/5906730ce857253f54847c85456f224a2afc8c06c9db030ba979325ec138/policyengine_us-2.239.12-py3-none-any.whl", hash = "sha256:4b11a239fab23743d34b13499a621fdd09194e9690d6d581dd20e9c0f2697de6", size = 19515634, upload-time = "2026-12-20T12:31:01.224Z" },
+    { url = "https://files.pythonhosted.org/packages/29/f1/01c4377e3eaa0d1243c7908fdeeda0556810924d202368473b97c1438c1c/policyengine_us-2.247.2-py3-none-any.whl", hash = "sha256:a01477cebfdef7fe34e9cc56555e5faab9bfdd6970c964956b6e88e4b3333535", size = 19664796, upload-time = "2026-12-23T12:33:14.889Z" },
 ]
 
 [[package]]
@@ -1188,8 +1188,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "policyengine-core", specifier = "==3.49.31" },
-    { name = "policyengine-us", specifier = "==2.239.12" },
+    { name = "policyengine-core", specifier = "==3.49.41" },
+    { name = "policyengine-us", specifier = "==2.247.2" },
 ]
 
 [package.metadata.requires-dev]

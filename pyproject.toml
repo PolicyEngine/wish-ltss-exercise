@@ -7,8 +7,8 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     # src/wish_ltss/pins.py names the commit this wheel was built from, and
     # scripts/verify_pins.py checks the installed tree against it.
-    "policyengine-us==2.239.12",
-    "policyengine-core==3.49.31",
+    "policyengine-us==2.247.2",
+    "policyengine-core==3.49.41",
 ]
 
 [dependency-groups]

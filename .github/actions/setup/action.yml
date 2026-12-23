@@ -2,7 +2,7 @@ name: Set up
 description: Install the locked environment, download the public data file and, for heavy jobs, add swap and log memory.
 inputs:
   data: {description: Download the population file, default: "true"}
-  swap: {description: Add swap and log memory every 30 seconds, default: "false"}
+  swap: {description: Add swap and log memory every 5 seconds, default: "false"}
 runs:
   using: composite
   steps:
@@ -28,4 +28,4 @@ runs:
         [ "$size" -ge 40 ] || { echo "too little disk for swap: $size GB"; exit 1; }
         swap=$(sudo mktemp /mnt/swap.XXXXXXXX); sudo fallocate -l "${size}G" "$swap"; sudo chmod 600 "$swap"; sudo mkswap "$swap"; sudo swapon "$swap"
         lscpu | grep "Model name" | tee memory.txt; free -m | tee -a memory.txt
-        nohup bash -c 'while sleep 30; do echo "$(date -u +%FT%TZ) $(free -m | awk "/^Mem:/{m=\$3} /^Swap:/{s=\$3} END{print \"used_mb\", m, \"swap_mb\", s}")"; done' >> memory.txt 2>/dev/null &
+        nohup bash "$GITHUB_ACTION_PATH/memory_log.sh" >> memory.txt 2>/dev/null &

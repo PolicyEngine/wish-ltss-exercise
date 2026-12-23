@@ -12,9 +12,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-POLICYENGINE_US_VERSION = "2.239.12"
-POLICYENGINE_US_COMMIT = "61671dedbb7224cc4e0d4f711a3b0043cd55441b"
-POLICYENGINE_CORE_VERSION = "3.49.31"
+POLICYENGINE_US_VERSION = "2.247.2"
+POLICYENGINE_US_COMMIT = "6c372787ed2dd34513243f0b980e05f297a4c5ff"
+POLICYENGINE_CORE_VERSION = "3.49.41"
 
 DATASET_URI = (
     "hf://datasets/policyengine/populace-us/populace_us_2024.h5"

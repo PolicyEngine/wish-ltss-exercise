@@ -1,0 +1,97 @@
+# Phrases in brookings-ltss-summary.md whose numbers do not come from results/. scripts/check_summary_figures.py reads this file.
+H.R. 2082
+H.R. 4289
+costs PolicyEngine, for Session 1 of the Workshop on
+Figures as of 3 December 2026, from policyengine-us
+Long-Term Services and Supports, 11 February 2027\
+would cost households in 2026. Actuarial Research Corporation (ARC),
+Consultants found that a 1.70% rate on pay would
+benefits they modeled over 75 years.
+proposed a levy of 0.6% of pay.
+case we exempt workers 62 and older, so ARC's levy on workers 65 and older comes to
+constructed cases, a single 80-year-old in a nursing facility with $2,700 a month of Social
+runs we use PolicyEngine's 2024 population file, which we
+household survey records for 2022 to 2024 to represent the US
+We simulate 2026 without advancing anyone's age,
+and supports, or LTSS (policyengine-us#9184), and policyengine-us 2.201.4 holds its financial parameters for 30 states.
+introduced H.R. 2082 on 11 March 2025. To draw its benefit,
+of coverage earned from 2026 on.
+the tax code's long-term care test (26 U.S.C. 7702B(c)(2)), and the bill adds
+indexed monthly earnings from 2026 on fall at or below the 40th percentile would wait 12 months.
+month longer for each 1.25-percentile interval above it, up to 60 months.
+draw a benefit in 2026. The Secretary of Health
+of coverage earned from 2026 on, up to the
+Under section 235(h), federal programs, and state
+Congress would appropriate $12 million a year in fiscal years 2026 to 2028 and $50 million for public education,
+WISH benefit under section 86, as on other title
+same short title, on 30 June 2021. He proposed its rate
+would each have paid 0.3% of covered wages, with
+cap, and the self-employed 0.6% of self-employment income.
+continuously since before April 1986.
+ARC applies its 1.70% to uncapped wages and
+In its 75-year projection, which starts on 30 July 2025, people 61 or older on that
+so we charge each 0.85% and the self-employed 1.70%.
+don't advance ages from 2024 to 2026, ARC's exemption falls anywhere from 59, if the file's ages are exact ages on 1 July 2024, to 63, if they are ages at the end of 2026. We ran all five
+case we exempt workers 62 and older, the lower of the two year-end 2026 cutoffs and the one
+| $ billions, 2026 | H.R. 4289 | ARC, 59+ | ARC, 62+ | ARC, 63+ | ARC, none exempt |
+Dollars per worker in 2026, by current-law household income
+columns, we exempt workers 62 and older but keep
+With the 62 cutoff, we estimate that
+moved by more than 5 percentage points, so we
+household types for July 2026, each with an applicant
+a nursing facility for 30 days or more.
+that rate, and disregards $20 of income first.
+Single applicants, all 80, have $1,600 a month of Social Security and $1,500 saved, $500 under the resource limit,
+with a spouse of 58 or 63 get the same result,
+In those couples, the 70-year-old applicant has $1,500 a month and the spouse earns $48,000 a
+The couple holds $60,000, as it did when
+spouse lives in their $350,000 home, which all three
+allowance, and the applicant $2,000, so the couple's $60,000 exceeds that
+Washington also lets the $3,300 applicant qualify as medically
+which we set at $9,000 a month, exceeds that
+At a cost of $3,000 a month, they would
+our ninth type, two 85-year-old spouses in the same
+who would otherwise earn $48,000 comes to
+and nothing for a 63-year-old. With the screen's other
+Under section 235(h), states couldn't count WISH
+a state counted ARC's $3,600 a month to each
+comes to six-fortieths of $3,600, or $540 a month.
+the Texas applicant with $2,700 would newly fail, and the Washington applicant with $2,700 would keep passing, as
+counted one month's saved $540 as a resource, every
+passes would fail, since $1,500 plus $540 exceeds the $2,000 limit.
+Jersey, which has a 2% income floor on its
+The pinned policyengine-us 2.154.3 leaves out Delaware's state
+retirees, each single and 78, live in separate households.
+a voucher receives a $540 monthly payment, and the other three $3,600. In the couple, ARC's levy on a 58-year-old spouse who would earn $90,000 before the levy comes
+the itemizing retiree with $104,000 would deduct
+voucher would use the $540 payment to cut out-of-pocket
+Jersey pays at least $95 a month, so that
+a housing voucher and $3,600 a month would use
+and what we plan 1. We model financial eligibility
+spend-down over time, the 60-month look-back on asset transfers,
+2. We don't determine utilization
+3. We don't determine the
+in WISH stabilizes, around 2060. Our one-month screen can't
+4. We don't model spillovers
+Under section 235(i), a beneficiary who hires
+evidence on four questions: 1. How far and how
+2. Whether people drop private
+3. How far families use
+4. How many people who
+Retirement age, 67 for those turning 62 after 2021
+| 65 | Nobody qualifies in 2026 |
+help with at least 2 of 6 daily activities for at least 90 days, or substantial supervision
+quarter of coverage from 2026, up to the full
+$3,600 a month in 2025, indexed to wages
+ARC's $3,600, and six-fortieths of it, $540
+1.70% of uncapped
+61+ at start exempt
+ARC's rate at cutoffs 59 to 63
+ARC chose $3,600 for consistency with earlier
+care cost a median $6,300 a month in 2025 survey data, and that
+tax base from the 2025 Social Security Trustees Report's
+repository we compare our 2026 totals with ARC's projected
+the illustrative benefits, ARC's $3,600 and six-fortieths of it, in 2025 dollars.
+texts of H.R. 2082 (119th Congress) and H.R. 4289 (117th Congress), and ARC, Oliver
+at Home ("WISH") Act*, 26 June 2026. We publish the code,
+the national runs on `populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`. The repository's README lists

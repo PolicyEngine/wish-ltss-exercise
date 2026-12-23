@@ -1,0 +1,25 @@
+name: Set up
+description: Install the locked environment, download the public data file and, for heavy jobs, add swap and log memory.
+inputs:
+  data: {description: Download the population file, default: "true"}
+  swap: {description: Add swap and log memory every 30 seconds, default: "false"}
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v8.1.0
+      with: {version: "0.13.4"}
+    - shell: bash
+      run: uv sync --quiet
+    - if: inputs.data == 'true'
+      shell: bash
+      run: |
+        uv run python -c "import os; from huggingface_hub import hf_hub_download; hf_hub_download(os.environ['DATA_REPO'], os.environ['DATA_FILE'], repo_type='dataset', revision=os.environ['DATA_TAG'])"
+        uv run python -c "from wish_ltss import pins; pins.check_dataset(); print('data file matches its pinned hash')"
+    - if: inputs.swap == 'true'
+      shell: bash
+      run: |
+        room=$(( $(df --output=avail -BG /mnt | tail -n 1 | tr -dc 0-9) - 10 )); size=$(( room < 64 ? room : 64 ))
+        [ "$size" -ge 40 ] || { echo "too little disk for swap: $size GB"; exit 1; }
+        swap=$(sudo mktemp /mnt/swap.XXXXXXXX); sudo fallocate -l "${size}G" "$swap"; sudo chmod 600 "$swap"; sudo mkswap "$swap"; sudo swapon "$swap"
+        lscpu | grep "Model name" | tee memory.txt; free -m | tee -a memory.txt
+        nohup bash -c 'while sleep 30; do echo "$(date -u +%FT%TZ) $(free -m | awk "/^Mem:/{m=\$3} /^Swap:/{s=\$3} END{print \"used_mb\", m, \"swap_mb\", s}")"; done' >> memory.txt 2>/dev/null &

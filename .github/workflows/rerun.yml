@@ -1,0 +1,137 @@
+# Reruns every result on the pinned engine and data, on GitHub's machines. Pushing a branch named rerun/<anything> starts it;
+# a name starting rerun/trial runs the tests, H.R. 4289 and its second check only.
+# The full file needs more memory than the machine has, so each heavy job adds swap first.
+# Committed results are deleted before each run, so a failed job can't upload old ones as new.
+# Only group totals, run records and memory logs are uploaded: never an .npz, which holds one row per person or household.
+name: Rerun results
+on:
+  push:
+    branches: ["rerun/**"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+env:
+  UV_FROZEN: "1"
+  DATA_REPO: policyengine/populace-us
+  DATA_FILE: populace_us_2024.h5
+  DATA_TAG: populace-us-2024-spm-20260909
+jobs:
+  small:
+    name: Tests, pins and household cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - name: Compare the installed engine with the pinned commit
+        run: |
+          commit=$(uv run python -c "from wish_ltss import pins; print(pins.POLICYENGINE_US_COMMIT)")
+          git init -q "$RUNNER_TEMP/engine"
+          git -C "$RUNNER_TEMP/engine" fetch -q --depth 1 https://github.com/PolicyEngine/policyengine-us "$commit"
+          rm -f results/pins.json
+          uv run python scripts/verify_pins.py --repo "$RUNNER_TEMP/engine"
+      - run: uv run pytest
+      - run: rm -rf results/households results/moop_offsets
+      - run: uv run python scripts/run_households.py --out results/households
+      - run: uv run python scripts/run_moop_offsets.py --out results/moop_offsets
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: small
+          path: |
+            results/pins.json
+            results/households
+            results/moop_offsets
+
+  financing:
+    name: Financing, ${{ matrix.scenario }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(startsWith(github.ref_name, 'rerun/trial') && '["hr4289"]' || '["hr4289","arc_exempt_59","arc_exempt_60","arc_exempt_61","arc_exempt_62","arc_exempt_63","arc_all_workers"]') }}
+    env:
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: rm -rf results/financing
+      - run: uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
+      - run: uv run python scripts/run_financing.py --scenario "$SCENARIO" --baseline-from results/financing/baseline --out "results/financing/$SCENARIO"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: financing-${{ matrix.scenario }}
+          path: |
+            results/financing/${{ matrix.scenario }}
+            results/financing/baseline/baseline.json
+            memory.txt
+            !**/*.npz
+
+  direct:
+    name: H.R. 4289 totals, second route
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
+      - run: uv run python scripts/direct_totals.py --side reform --out results/direct_totals
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: direct
+          path: |
+            results/direct_totals
+            memory.txt
+
+  population:
+    name: Population screen
+    if: ${{ !startsWith(github.ref_name, 'rerun/trial') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: rm -rf results/population && mkdir -p results/population
+      - run: uv run pytest tests/test_population.py tests/test_population_branches.py tests/test_screen.py tests/test_summarize_population.py --junitxml=results/population/property_tests.xml
+      - run: uv run python scripts/run_population_screen.py --pass 1 --out results/population
+      - run: uv run python scripts/run_population_screen.py --pass 2 --out results/population
+      - run: uv run python scripts/hand_check.py --dir results/population
+      - run: uv run python scripts/summarize_population.py --dir results/population
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: population
+          path: |
+            results/population
+            memory.txt
+            !**/*.npz
+
+  agree:
+    name: Do the two routes agree?
+    needs: [financing, direct]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with: {data: "false"}
+      - uses: actions/download-artifact@v8
+        with: {name: financing-hr4289, path: found/financing}
+      - uses: actions/download-artifact@v8
+        with: {name: direct, path: found/direct}
+      - name: Compare H.R. 4289's totals
+        run: |
+          meta=$(find found/financing -path '*hr4289/meta.json'); direct=$(dirname "$(find found/direct -name reform.json)")
+          code=0; uv run python scripts/direct_totals.py --check "$meta" --out "$direct" || code=$?
+          mkdir -p agree; cp "$direct/check.json" agree/; exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: agree, path: agree}

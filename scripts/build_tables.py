@@ -287,8 +287,8 @@ def residual_section(run) -> str:
     fed_gap = -n["change_income_tax"] - federal_leaves
     return (
         "## The residual in household net income (H.R. 4289)\n\n"
-        "The 28 November smoke test left about $4.3 billion of the change in household "
-        "net income unexplained by wages, the two Medicare taxes and federal income tax. "
+        f"Wages, the two Medicare taxes and federal income tax leave about ${abs(residual) / B:.1f} billion "
+        "of the change in household net income unexplained. "
         "The run below walks household net income to its leaves and lists every other "
         f"leaf's change; all {len(rest)} non-excluded leaves are in `results/financing/hr4289/leaves.csv`.\n\n"
         + lead

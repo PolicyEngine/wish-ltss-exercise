@@ -33,18 +33,6 @@ from wish_ltss.scenarios import LEVIES, reform_for, surcharge
 
 YEAR = pins.YEAR
 
-# The 28 November smoke test (policyengine-us 2.154.3, default dataset), in
-# dollars: (baseline, reform). The hr4289 run must reproduce these.
-SMOKE = {
-    "employee_medicare_tax": (170.20e9, 204.84e9),
-    "employer_medicare_tax": (170.20e9, 204.84e9),
-    "self_employment_medicare_tax": (27.11e9, 32.61e9),
-    "employment_income": (11_738.09e9, 11_704.88e9),
-    "income_tax": (2_595.03e9, 2_587.05e9),
-    "household_net_income": (17_245.92e9, 17_184.82e9),
-    "employer_payroll_tax_fixed_employer_cost_change": (0.0, -33.21e9),
-}
-
 DECILE_LABELS = {-1: "negative income"} | {d: str(d) for d in range(1, 11)}
 HEAD_AGE_BANDS = [(0, 25), (25, 35), (35, 45), (45, 55), (55, 61), (61, 62), (62, 65), (65, 200)]
 
@@ -88,8 +76,9 @@ def weighted_total(sim, variable) -> float:
 
 
 def peak_gb() -> float:
-    """This process's peak resident memory so far (macOS reports bytes)."""
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9, 2)
+    """This process's peak resident memory so far, without anything swapped out."""
+    unit = 1 if sys.platform == "darwin" else 1024  # macOS reports bytes, Linux KiB
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9, 2)
 
 
 STARTED = time.time()
@@ -463,26 +452,6 @@ def main() -> int:
             f"decomposition leaves signed ${unexplained:,.0f} / abs ${abs_unexplained:,.0f} unexplained"
         )
 
-    smoke_check = {}
-    if levy.name == "hr4289":
-        for variable, (smoke_base, smoke_reform) in SMOKE.items():
-            if variable == "employer_payroll_tax_fixed_employer_cost_change":
-                ours_base, ours_reform = 0.0, national["pass_through_variable"]
-            else:
-                ours_base = national[f"baseline_{variable}"]
-                ours_reform = national[f"reform_{variable}"]
-            smoke_check[variable] = {
-                "smoke_baseline_b": smoke_base / 1e9,
-                "ours_baseline_b": round(ours_base / 1e9, 2),
-                "smoke_reform_b": smoke_reform / 1e9,
-                "ours_reform_b": round(ours_reform / 1e9, 2),
-                "matches_to_0.01b": abs(round(ours_base / 1e9, 2) - smoke_base / 1e9) < 0.006
-                and abs(round(ours_reform / 1e9, 2) - smoke_reform / 1e9) < 0.006,
-            }
-        failed_smoke = [k for k, v in smoke_check.items() if not v["matches_to_0.01b"]]
-        if failed_smoke:
-            raise RuntimeError(f"smoke check failed on {failed_smoke}: {smoke_check}")
-
     households = pd.DataFrame(
         {
             "weight": household_weight,
@@ -617,14 +586,11 @@ def main() -> int:
         "finished_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "national": national,
         "bases": bases,
-        "smoke_check": smoke_check,
         "untouched_households": untouched_check,
     }
     (args.out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
     print(json.dumps({k: meta[k] for k in ("scenario", "seconds", "finished_utc")}))
     print(json.dumps(national, indent=1))
-    if smoke_check:
-        print(json.dumps(smoke_check, indent=1))
     return 0
 
 

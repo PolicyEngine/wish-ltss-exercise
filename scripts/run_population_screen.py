@@ -45,7 +45,9 @@ STARTED = time.time()
 
 
 def peak_gb() -> float:
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9, 2)
+    """This process's peak resident memory so far, without anything swapped out."""
+    unit = 1 if sys.platform == "darwin" else 1024  # macOS reports bytes, Linux KiB
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9, 2)
 
 
 def progress(message: str) -> None:

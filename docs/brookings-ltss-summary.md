@@ -1,13 +1,13 @@
 # The WISH Act in PolicyEngine: financing, Medicaid eligibility and out-of-pocket costs
 
 PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027\
-Figures as of 3 December 2026, from policyengine-us 2.154.3
+Figures as of 23 December 2026, from policyengine-us 2.247.2
 
 ## What we found
 
 Under H.R. 2082, the WISH Act, Social Security would pay a monthly cash benefit to people at or past retirement age with serious long-term care needs, but the bill sets no ongoing source of financing. We estimate what two payroll levies would cost households in 2026. Actuarial Research Corporation (ARC), Oliver Wyman and GCG Consultants found that a 1.70% rate on pay would fund the H.R. 2082 benefits they modeled over 75 years. In H.R. 4289, an earlier version of the bill, Representative Suozzi proposed a levy of 0.6% of pay.
 
-We estimate that employers, workers and the self-employed would pay $75.8 billion in 2026 under H.R. 4289's levy, and $166 billion to $186 billion under ARC's rate, depending on the age cutoff we use for ARC's exemption. If employers cut wages to hold their federal payroll costs fixed, as we assume, household net income would fall by about four-fifths of each levy. Employers would save on existing payroll taxes as they cut wages, and households would owe less in existing taxes and receive slightly more in benefits. We estimate that H.R. 4289's levy would average $1,165 per worker in the top decile of household income, against $100 in the bottom decile. ARC exempts older people. In our main ARC case we exempt workers 62 and older, so ARC's levy on workers 65 and older comes to nothing. H.R. 4289's levy on them would average $361 per worker, employer half included.
+We estimate that employers, workers and the self-employed would pay $75.8 billion in 2026 under H.R. 4289's levy, and $166 billion to $186 billion under ARC's rate, depending on the age cutoff we use for ARC's exemption. If employers cut wages to hold their federal payroll costs fixed, as we assume, household net income would fall by about four-fifths of each levy. Employers would save on existing payroll taxes as they cut wages, and households would owe less in existing taxes and receive slightly more in benefits. We estimate that H.R. 4289's levy would average $1,167 per worker in the top decile of household income, against $100 in the bottom decile. ARC exempts older people. In our main ARC case we exempt workers 62 and older, so ARC's levy on workers 65 and older comes to nothing. H.R. 4289's levy on them would average $361 per worker, employer half included.
 
 Each state sets its own financial test for Medicaid long-term care. For example, among our constructed cases, a single 80-year-old in a nursing facility with $2,700 a month of Social Security passes in Texas and Washington and fails in Delaware. Under H.R. 2082, states couldn't count WISH payments in that test.
 
@@ -19,7 +19,7 @@ We build PolicyEngine, an open-source microsimulation model of US taxes and bene
 
 For the national runs we use PolicyEngine's 2024 population file, which we built from household survey records for 2022 to 2024 to represent the US household population. We simulate 2026 without advancing anyone's age, and the file has no one in nursing facilities, no home values and no retirement-account balances. We compare each levy with current law for the same households.
 
-PolicyEngine US also runs a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), and policyengine-us 2.201.4 holds its financial parameters for 30 states. Here we use the Texas, Delaware and Washington rules as of policyengine-us 2.154.3.
+PolicyEngine US also runs a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), and policyengine-us 2.247.2 holds its financial parameters for 30 states. Here we use the Texas, Delaware and Washington rules.
 
 ## What H.R. 2082 sets and leaves open
 
@@ -40,35 +40,35 @@ In our runs, employers cut wages until their total federal payroll cost, levy in
 | Total levy | 75.82 | 166.25 | 182.00 | 185.83 | 213.70 |
 | Wages | −33.21 | −73.36 | −80.44 | −81.99 | −93.61 |
 | Worker and self-employment levy | −40.71 | −88.50 | −96.82 | −99.01 | −114.72 |
-| Lower federal income tax | +7.98 | +16.79 | +18.63 | +19.06 | +22.48 |
-| Lower payroll and state and local income taxes | +4.12 | +9.07 | +9.92 | +10.11 | +11.64 |
-| Higher premium tax credit, SNAP and other benefits | +0.71 | +1.59 | +1.65 | +1.66 | +1.72 |
-| Household net income | −61.09 | −134.41 | −147.07 | −150.18 | −172.49 |
+| Lower federal income tax | +8.04 | +16.95 | +18.80 | +19.22 | +22.65 |
+| Lower payroll and state and local income taxes | +4.13 | +9.06 | +9.91 | +10.10 | +11.63 |
+| Higher premium tax credit, SNAP and other benefits | +0.71 | +1.55 | +1.61 | +1.62 | +1.68 |
+| Household net income | −61.03 | −134.29 | −146.95 | −150.06 | −172.37 |
 | Employer saving on existing payroll taxes | +1.91 | +4.39 | +4.74 | +4.83 | +5.37 |
-| Offsets as a share of the levy | 19.4% | 19.2% | 19.2% | 19.2% | 19.3% |
+| Offsets as a share of the levy | 19.5% | 19.2% | 19.3% | 19.2% | 19.3% |
 
 Rows from wages to benefits sum to the change in household net income, up to rounding. Employers cut wages by less than their share of the levy, since they save on existing payroll taxes as wages fall. We count that saving, with households' lower taxes and higher benefits, in the offsets. The fall in federal income tax alone equals about a tenth of each levy.
 
 | Income decile | H.R. 4289 levy | H.R. 4289 net cost | ARC levy | ARC net cost |
 |---|---:|---:|---:|---:|
-| 1 | 100 | 86 | 243 | 207 |
-| 2 | 169 | 140 | 431 | 344 |
-| 3 | 195 | 161 | 485 | 396 |
-| 4 | 239 | 199 | 608 | 502 |
-| 5 | 263 | 218 | 654 | 545 |
-| 6 | 309 | 256 | 782 | 637 |
-| 7 | 383 | 299 | 949 | 769 |
-| 8 | 418 | 340 | 1,020 | 832 |
-| 9 | 527 | 429 | 1,322 | 1,076 |
-| 10 | 1,165 | 913 | 2,576 | 2,025 |
+| 1 | 100 | 85 | 242 | 206 |
+| 2 | 170 | 140 | 431 | 345 |
+| 3 | 195 | 161 | 486 | 397 |
+| 4 | 239 | 197 | 609 | 502 |
+| 5 | 262 | 219 | 652 | 544 |
+| 6 | 308 | 256 | 781 | 636 |
+| 7 | 382 | 304 | 947 | 772 |
+| 8 | 418 | 334 | 1,023 | 828 |
+| 9 | 527 | 428 | 1,318 | 1,071 |
+| 10 | 1,167 | 913 | 2,582 | 2,026 |
 
 Dollars per worker in 2026, by current-law household income decile. For each decile, we divide its whole levy, employer half included, and its fall in household net income by all its workers. We group households with negative income separately and leave them out. In the ARC columns, we exempt workers 62 and older but keep them in the count.
 
-For example, by each worker's age in the population file, we estimate that the levy would average $516 a year for workers aged 45 to 54 under H.R. 4289 and $1,454 under ARC's rate. With the 62 cutoff, we estimate that households headed by someone 65 or older would still bear $217 per worker in net cost under ARC's rate, through younger workers in those households. By state, we estimate that net cost per worker would run from $229 in Mississippi to $450 in the District of Columbia under H.R. 4289's levy. Under ARC's rate, it would run from $545 to $1,085 in the same places.
+For example, by each worker's age in the population file, we estimate that the levy would average $516 a year for workers aged 45 to 54 under H.R. 4289 and $1,454 under ARC's rate. With the 62 cutoff, we estimate that households headed by someone 65 or older would still bear $216 per worker in net cost under ARC's rate, through younger workers in those households. By state, we estimate that net cost per worker would run from $229 in Mississippi to $449 in the District of Columbia under H.R. 4289's levy. Under ARC's rate, it would run from $544 to $1,081 in the same places.
 
 ## Medicaid financial eligibility in three states
 
-The model gives each person their own bank, stock and bond assets. When we changed how we divided those assets among household members, the screen's answer moved by more than 5 percentage points, so we screen constructed households. We built nine household types for July 2026, each with an applicant who has lived in a nursing facility for 30 days or more.
+Because the population file has no one in nursing facilities and no home values, we screen constructed households. We built nine household types for July 2026, each with an applicant who has lived in a nursing facility for 30 days or more.
 
 For a single applicant, Texas and Washington set a special income limit of $2,982 a month, three times the SSI federal benefit rate. Delaware sets one of $2,485, two and a half times that rate, and disregards $20 of income first. All three states cap a single applicant's resources at $2,000, and none of our applicants has a qualified income trust. Texas and Delaware cap home equity at $752,000, and Washington at $1,130,000.
 
@@ -92,15 +92,15 @@ Under section 235(h), states couldn't count WISH payments in these tests, so wit
 
 ## When families use WISH to cut out-of-pocket costs
 
-We also built five hypothetical households in which families use a WISH payment to cut out-of-pocket spending on care. We ran them in Texas, Delaware, Washington and New Jersey, which has a 2% income floor on its state medical deduction. The pinned policyengine-us 2.154.3 leaves out Delaware's state medical expense deduction. We hold any levy fixed. Each family cuts its unreimbursed care spending by the full payment, or by all it spends if that's less. The table gives the share of that cut each family would lose to higher taxes and lower benefits.
+We also built five hypothetical households in which families use a WISH payment to cut out-of-pocket spending on care. We ran them in Texas, Delaware, Washington and New Jersey. Delaware lets residents who itemize deduct medical expenses above the federal floor of 7.5% of income, and New Jersey lets residents deduct those above 2%. We hold any levy fixed. Each family cuts its unreimbursed care spending by the full payment, or by all it spends if that's less. The table gives the share of that cut each family would lose to higher taxes and lower benefits.
 
 | Household | Texas | Delaware | Washington | New Jersey |
 |---|---:|---:|---:|---:|
-| Retiree, $104,000 income, itemizes | 16.8% | 15.8% | 16.7% | 16.1% |
-| Retiree, $196,000 income, itemizes | 23.2% | 22.8% | 23.2% | 28.7% |
+| Retiree, $104,000 income, itemizes | 16.8% | 20.0% | 16.7% | 16.1% |
+| Retiree, $196,000 income, itemizes | 23.2% | 29.1% | 23.2% | 28.7% |
 | Retiree on SNAP, $540 payment | 30.0% | 30.0% | 43.5% | 19.9% |
 | Retiree on SNAP with a voucher, $3,600 payment | 43.9% | 43.9% | 53.1% | 36.8% |
-| Couple, spouse pays ARC's levy | 9.4% | 10.5% | 9.6% | 11.9% |
+| Couple, spouse pays ARC's levy | 9.4% | 16.2% | 9.6% | 11.9% |
 
 The four retirees, each single and 78, live in separate households. The retiree on SNAP without a voucher receives a $540 monthly payment, and the other three $3,600. In the couple, ARC's levy on a 58-year-old spouse who would earn $90,000 before the levy comes to $1,518 a year, both halves included, with or without the payment. The couple loses its share of the cut only to income taxes.
 
@@ -138,4 +138,4 @@ ARC chose $3,600 for consistency with earlier analyses. It notes that six hours 
 
 The screen covers Texas's and Delaware's institutional pathways and Washington's institutional pathway and three home and community-based waiver pathways. We keep the illustrative benefits, ARC's $3,600 and six-fortieths of it, in 2025 dollars.
 
-We cite the texts of H.R. 2082 (119th Congress) and H.R. 4289 (117th Congress), and ARC, Oliver Wyman and GCG's actuarial report, *Analysis of the Well-Being Insurance for Seniors to be at Home ("WISH") Act*, 26 June 2026. We publish the code, inputs, tests and tables at https://github.com/PolicyEngine/wish-ltss-exercise. We ran our estimates with policyengine-us 2.154.3 and policyengine-core 3.38.0, and the national runs on `populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`. The repository's README lists the commands that verify the pins, run the tests and rebuild each table.
+We cite the texts of H.R. 2082 (119th Congress) and H.R. 4289 (117th Congress), and ARC, Oliver Wyman and GCG's actuarial report, *Analysis of the Well-Being Insurance for Seniors to be at Home ("WISH") Act*, 26 June 2026. We publish the code, inputs, tests and tables at https://github.com/PolicyEngine/wish-ltss-exercise. We ran our estimates with policyengine-us 2.247.2 and policyengine-core 3.49.41, and the national runs on `populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`. The repository's README lists the commands that verify the pins, run the tests and rebuild each table.

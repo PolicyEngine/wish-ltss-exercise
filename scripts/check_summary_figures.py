@@ -33,7 +33,6 @@ class Results:
     def __init__(self, folder: Path):
         fin = folder / "financing"
         self.meta = {k: json.loads((fin / k / "meta.json").read_text()) for k in [*COLUMNS, "arc_exempt_60", "arc_exempt_61"]}
-        self.validation = json.loads((folder / "population" / "validation.json").read_text())
         self.nation = {k: m["national"] for k, m in self.meta.items()}
         self.by = {}
         for name in ("decile", "state", "head_age", "worker_age"):
@@ -69,7 +68,7 @@ def figures(r: Results) -> list[str]:
     us, core = (r.meta[H]["versions"][p] for p in ("policyengine-us", "policyengine-core"))
     out = [
         f"from policyengine-us {us}",
-        f"rules as of policyengine-us {us}",
+        f"policyengine-us {us} holds its financial parameters for 30 states",
         f"with policyengine-us {us} and policyengine-core {core}",
         f"would pay ${r.nation[H]['surcharge_total'] / B:.1f} billion in 2026 under H.R. 4289's levy",
         f"${r.nation['arc_exempt_59']['surcharge_total'] / B:.0f} billion to ${r.nation['arc_exempt_63']['surcharge_total'] / B:.0f} billion under ARC's rate",
@@ -192,10 +191,7 @@ def claims(r: Results) -> dict[str, bool]:
     levies_62 = [r.nation[k]["surcharge_total"] for k in ("arc_exempt_59", "arc_exempt_60", "arc_exempt_61", A, "arc_exempt_63")]
     rows_sum = lambda x: sum(v for k, v in x.items() if k.startswith("group_") and k not in ("group_net_income", "group_unexplained", "group_abs_unexplained"))  # noqa: E731
     moop = r.moop
-    ownership = r.validation["close_enough"]["ownership"]["gaps"].values()
     return {
-        "the answer moves by over 5 points with who owns the assets": any(abs(g[k]) > 0.05 for g in ownership for k in ("resource", "both")),
-        "the population screen passes checks 0 to 4": all(c["passes"] is True for k, c in r.validation["checks"].items() if k[0] in "01234"),
         "net income falls by about four-fifths of each levy": all(0.78 < -x["group_net_income"] / x["surcharge_total"] < 0.82 for x in main),
         "the fall in federal income tax is about a tenth of each levy": all(0.09 < x["group_federal_income_tax"] / x["surcharge_total"] < 0.115 for x in main),
         "the levy grows with the cutoff, so 59 and 63 are the ends": levies_62 == sorted(levies_62),

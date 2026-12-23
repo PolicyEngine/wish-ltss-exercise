@@ -249,6 +249,28 @@ def test_unmodeled_over_one_percent_or_unexplained_fails_check_3(tmp_path, monke
     assert not validation["population_figures_may_be_cited"]
 
 
+def test_the_income_difference_is_explained_only_by_losses_and_rounding(tmp_path, monkeypatch):
+    fine = {"largest_share_among_those_without_a_loss": 1.5e-7, "largest_gap_from_floored_sources": 0.005}
+
+    def explained(first, second):
+        made_up(tmp_path)
+        for number, report in ((1, first), (2, second)):
+            path = tmp_path / f"pass{number}.json"
+            meta = json.loads(path.read_text())
+            if report is not None:
+                meta["input_checks"]["screen_default_against_ssi_gross"] = report
+            path.write_text(json.dumps(meta))
+        _, validation = run_main(tmp_path, monkeypatch)
+        answer = validation["checks"]["4_income_default_plausible"]["screen_default_difference_explained"]
+        assert f"SSI's gross income: {'yes' if answer else 'no'}." in (tmp_path / "TABLES.md").read_text()
+        return answer
+
+    assert explained(fine, fine)
+    assert not explained(fine, None)
+    assert not explained({**fine, "largest_share_among_those_without_a_loss": 1e-6}, fine)
+    assert not explained(fine, {**fine, "largest_gap_from_floored_sources": 0.01})
+
+
 def test_a_large_ownership_gap_blocks_citation_but_not_validation(tmp_path, monkeypatch):
     made_up(tmp_path, pooled_shift=0.3)
     _, validation = run_main(tmp_path, monkeypatch)

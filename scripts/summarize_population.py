@@ -55,6 +55,7 @@ EXPECTED_STATE_COUNTS = {"TX": 636, "DE": 558, "WA": 543}
 EXPECTED_SELF_CARE = 93
 INCOME_MEDIAN_BAND = (1_000.0, 4_000.0)
 INCOME_ZERO_SHARE_MAX = 0.15
+MAX_ROUNDING_SHARE = 1e-6  # single precision holds about seven digits
 HAND_CHECK_CASES = 30
 HAND_CHECKS_TOTAL = 60
 HAND_CHECKS_PER_CELL = 10
@@ -320,7 +321,9 @@ def render(summary, validation) -> str:
         "",
         f"**Validated: {'yes' if validation['validated'] else 'no'}.** "
         f"**Population figures may be cited: {'yes' if validation['population_figures_may_be_cited'] else 'no'}.** "
-        "See `validation.json`.",
+        "See `validation.json`. **Losses and rounding explain the gap between the screen's default "
+        "income and SSI's gross income: "
+        f"{'yes' if validation['checks']['4_income_default_plausible']['screen_default_difference_explained'] else 'no'}.**",
         "",
         "## Shares passing, by state and ownership scenario",
         "",
@@ -717,6 +720,16 @@ def main() -> int:
         and metas[2]["input_checks"]["income_check_passes"] is True
     )
 
+    # Not a check: whether losses and rounding explain why the screen's default income
+    # differs from SSI's gross income (the rule's last addition of 23 December 2026).
+    differences = {str(n): metas[n]["input_checks"].get("screen_default_against_ssi_gross") for n in (1, 2)}
+    difference_explained = all(
+        d is not None
+        and d["largest_share_among_those_without_a_loss"] < MAX_ROUNDING_SHARE
+        and d["largest_gap_from_floored_sources"] < 0.01
+        for d in differences.values()
+    )
+
     # Check 5: strict parsed UTC completion times for all four required activities (no fallbacks).
     raw_timestamps = {
         "pass1": metas[1].get("finished_utc"),
@@ -760,6 +773,8 @@ def main() -> int:
             "income_default_weighted_share_zero": round(raw_zero_share, 4),
             # Reported beside the check, not part of it (the rule's addition of 23 December 2026).
             "screen_default_by_pass": {str(n): metas[n]["input_checks"].get("screen_default") for n in (1, 2)},
+            "screen_default_difference_explained": difference_explained,
+            "screen_default_against_ssi_gross_by_pass": differences,
         },
         "5_done_by_16_december": {
             "passes": deadline_ok,

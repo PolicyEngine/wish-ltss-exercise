@@ -13,7 +13,8 @@ constructed cases, a single 80-year-old in a nursing facility with $2,700 a mont
 runs we use PolicyEngine's 2024 population file, which we
 household survey records for 2022 to 2024 to represent the US
 We simulate 2026 without advancing anyone's age,
-and supports, or LTSS (policyengine-us#9184), and
+and supports, or LTSS (policyengine-us#9184), with financial parameters for 30 states.
+We also ran the screen on everyone 65 or older in the file's Texas, Delaware and Washington households,
 introduced H.R. 2082 on 11 March 2025. To draw its benefit,
 of coverage earned from 2026 on.
 the tax code's long-term care test (26 U.S.C. 7702B(c)(2)), and the bill adds
@@ -58,7 +59,7 @@ comes to six-fortieths of $3,600, or $540 a month.
 the Texas applicant with $2,700 would newly fail, and the Washington applicant with $2,700 would keep passing, as
 counted one month's saved $540 as a resource, every
 passes would fail, since $1,500 plus $540 exceeds the $2,000 limit.
-above the federal floor of 7.5% of income, and New Jersey lets residents deduct those above 2%.
+above the federal floor of 7.5% of income, and New Jersey lets residents deduct those above 2% of income
 retirees, each single and 78, live in separate households.
 a voucher receives a $540 monthly payment, and the other three $3,600. In the couple, ARC's levy on a 58-year-old spouse who would earn $90,000 before the levy comes
 the itemizing retiree with $104,000 would deduct

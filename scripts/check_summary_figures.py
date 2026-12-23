@@ -68,7 +68,6 @@ def figures(r: Results) -> list[str]:
     us, core = (r.meta[H]["versions"][p] for p in ("policyengine-us", "policyengine-core"))
     out = [
         f"from policyengine-us {us}",
-        f"policyengine-us {us} holds its financial parameters for 30 states",
         f"with policyengine-us {us} and policyengine-core {core}",
         f"would pay ${r.nation[H]['surcharge_total'] / B:.1f} billion in 2026 under H.R. 4289's levy",
         f"${r.nation['arc_exempt_59']['surcharge_total'] / B:.0f} billion to ${r.nation['arc_exempt_63']['surcharge_total'] / B:.0f} billion under ARC's rate",

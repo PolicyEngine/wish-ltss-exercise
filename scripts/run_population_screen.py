@@ -1,9 +1,12 @@
 """Piece B: run the monthly Medicaid LTSS screen on the population, one pass.
 
 Choices are fixed in ``docs/piece-b-validation-rule.md`` (addendum of 2
-December 2026). Pass 1 first runs the input checks: target counts against
-the claim rule's, and the income default (rule check 4). If either fails it
-stops before any screen result exists. Each pass then runs every ownership
+December 2026). Each pass first runs the input checks: target counts
+against the claim rule's, check 4 as written, and the screen's own default
+income. It stops before any screen result exists if the counts differ or the
+screen's own default falls outside check 4's bands. A failure of check 4
+itself is recorded and doesn't stop the run (the rule's addition of 23
+December 2026). Each pass then runs every ownership
 scenario and Washington variant as a branch of one simulation, and pass 1
 also runs the same-facility sensitivity.
 

@@ -19,7 +19,7 @@ We build PolicyEngine, an open-source microsimulation model of US taxes and bene
 
 For the national runs we use PolicyEngine's 2024 population file, which we built from household survey records for 2022 to 2024 to represent the US household population. We simulate 2026 without advancing anyone's age, and the file has no one in nursing facilities, no home values and no retirement-account balances. We compare each levy with current law for the same households.
 
-PolicyEngine US also runs a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), and policyengine-us 2.247.2 holds its financial parameters for 30 states. Here we use the Texas, Delaware and Washington rules.
+PolicyEngine US also runs a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), with financial parameters for 30 states. Here we use the Texas, Delaware and Washington rules.
 
 ## What H.R. 2082 sets and leaves open
 
@@ -68,7 +68,7 @@ For example, by each worker's age in the population file, we estimate that the l
 
 ## Medicaid financial eligibility in three states
 
-Because the population file has no one in nursing facilities and no home values, we screen constructed households. We built nine household types for July 2026, each with an applicant who has lived in a nursing facility for 30 days or more.
+The population file has no one in nursing facilities and no home values, so we report the screen's results for constructed households. We also ran the screen on everyone 65 or older in the file's Texas, Delaware and Washington households, and we report no results from that run because it failed checks we had set in advance. For the constructed cases, we built nine household types for July 2026, each with an applicant who has lived in a nursing facility for 30 days or more.
 
 For a single applicant, Texas and Washington set a special income limit of $2,982 a month, three times the SSI federal benefit rate. Delaware sets one of $2,485, two and a half times that rate, and disregards $20 of income first. All three states cap a single applicant's resources at $2,000, and none of our applicants has a qualified income trust. Texas and Delaware cap home equity at $752,000, and Washington at $1,130,000.
 
@@ -92,7 +92,7 @@ Under section 235(h), states couldn't count WISH payments in these tests, so wit
 
 ## When families use WISH to cut out-of-pocket costs
 
-We also built five hypothetical households in which families use a WISH payment to cut out-of-pocket spending on care. We ran them in Texas, Delaware, Washington and New Jersey. Delaware lets residents who itemize deduct medical expenses above the federal floor of 7.5% of income, and New Jersey lets residents deduct those above 2%. We hold any levy fixed. Each family cuts its unreimbursed care spending by the full payment, or by all it spends if that's less. The table gives the share of that cut each family would lose to higher taxes and lower benefits.
+We also built five hypothetical households in which families use a WISH payment to cut out-of-pocket spending on care. We ran them in Texas, Delaware, Washington and New Jersey. Delaware lets residents who itemize deduct medical expenses above the federal floor of 7.5% of income, and New Jersey lets residents deduct those above 2% of income whether or not they itemize. We hold any levy fixed. Each family cuts its unreimbursed care spending by the full payment, or by all it spends if that's less. The table gives the share of that cut each family would lose to higher taxes and lower benefits.
 
 | Household | Texas | Delaware | Washington | New Jersey |
 |---|---:|---:|---:|---:|
@@ -136,6 +136,6 @@ ARC chose $3,600 for consistency with earlier analyses. It notes that six hours 
 
 ## Limits and reproduction
 
-The screen covers Texas's and Delaware's institutional pathways and Washington's institutional pathway and three home and community-based waiver pathways. We keep the illustrative benefits, ARC's $3,600 and six-fortieths of it, in 2025 dollars.
+In the three states we use, the screen covers Texas's and Delaware's institutional pathways and Washington's institutional pathway and three home and community-based waiver pathways. We keep the illustrative benefits, ARC's $3,600 and six-fortieths of it, in 2025 dollars.
 
 We cite the texts of H.R. 2082 (119th Congress) and H.R. 4289 (117th Congress), and ARC, Oliver Wyman and GCG's actuarial report, *Analysis of the Well-Being Insurance for Seniors to be at Home ("WISH") Act*, 26 June 2026. We publish the code, inputs, tests and tables at https://github.com/PolicyEngine/wish-ltss-exercise. We ran our estimates with policyengine-us 2.247.2 and policyengine-core 3.49.41, and the national runs on `populace_us_2024.h5`, revision `populace-us-2024-spm-20260909`. The repository's README lists the commands that verify the pins, run the tests and rebuild each table.

@@ -113,6 +113,8 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
         "ref_hud": ref_hud,
         "base_fed_med_deduction": base_med_ded,
         "ref_fed_med_deduction": ref_med_ded,
+        "base_itemizes": bool(scalar(base, "tax_unit_itemizes")),
+        "ref_itemizes": bool(scalar(ref, "tax_unit_itemizes")),
         "fed_income_tax_change": d_fed,
         "state_income_tax_change": d_state,
         "snap_change": d_snap,

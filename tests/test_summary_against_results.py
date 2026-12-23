@@ -7,6 +7,7 @@ import copy
 import csv
 import functools
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -24,7 +25,7 @@ SIX, FULL = figures.SIX_QUARTERS, figures.FULL
 
 def problems(folder=RESULTS, text=SUMMARY) -> str:
     """Everything the check would report, as one text."""
-    return "\n".join(line for lines in figures.problems(folder, text, figures.reviewed_text()).values() for line in lines)
+    return "\n".join(line for lines in figures.problems(folder, text, figures.REVIEWED_FILE.read_text()).values() for line in lines)
 
 
 def test_the_summary_matches_the_results():
@@ -42,12 +43,9 @@ def test_the_summary_matches_the_results():
         ("| Household | Texas | Delaware | Washington | New Jersey |", "| Household | Texas | Delaware | New Jersey | Washington |"),
         ("passes in Texas and Washington and fails in Delaware", "passes in Texas and Delaware and fails in Washington"),
         ("H.R. 4289's levy on them", "H.R. 2082's levy on them"),
-        ("fail by $300.", "fail by $300 billion."),
-        ("$1,167 per worker in the top decile", "$1,167 per household in the top decile"),
         ("resources under the Supplemental Poverty Measure would rise", "resources under the Supplemental Poverty Measure would fall"),
         ("only the Texas applicant with", "only the Delaware applicant with"),
         ("too many people had no unearned income", "too few people had no unearned income"),
-        ("| 2 | 170 |", "| 11 | 170 |"),
         ("fixed, every result stays the same", "fixed, not every result stays the same"),
         ("and none of our applicants has", "and each of our applicants has"),
         ("payments in these tests, so", "payments in some of these tests, so"),
@@ -55,7 +53,6 @@ def test_the_summary_matches_the_results():
         ("returns to its earlier level. The", "rises by half the levy. The"),
         ("rules for new admissions to every family", "rules for new admissions to no family"),
         ("ARC exempts older people", "ARC exempts younger people"),
-        ("ARC's $3,600, and six-fortieths of it, $540 |", "ARC's $3,700, and six-fortieths of it, $555 |"),
     ],
 )
 def test_changed_words_and_headings_are_caught(old, new):
@@ -63,7 +60,38 @@ def test_changed_words_and_headings_are_caught(old, new):
     assert problems(text=SUMMARY.replace(old, new))
 
 
-# One change to the results for each claim that words make: the claim that must be reported as no longer true.
+@pytest.mark.parametrize(
+    ("pattern", "new"),
+    [
+        (r"(would fail by \$[\d,]+)\.", r"\1 billion."),
+        (r"(\$[\d,]+) per worker in the top decile", r"\1 per household in the top decile"),
+        (r"\n\| 2 \| ([\d,]+) \|", r"\n| 11 | \1 |"),
+        (r"six-fortieths of it, \$[\d,]+ \|", "six-fortieths of it, $1 |"),
+        (r"\n\n(We ran the screen|We gave five constructed)", r"\n\1"),
+        (r"\n(\| Disability test)", r" \1"),
+        (r"(\n\|-+)\|-+(\|-+\|-+\|\n\| Benefit age)", r"\1\2"),
+    ],
+)
+def test_changed_figures_units_and_layout_are_caught(pattern, new):
+    changed, count = re.subn(pattern, new, SUMMARY)
+    assert count == 1 and changed != SUMMARY
+    assert problems(text=changed)
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        (r"\| Household \| Texas \| Delaware \| Washington \|\n(?:\|.*\n)+", r"\| Household \| Texas \| Delaware \| Washington \| New Jersey \|\n(?:\|.*\n)+"),
+        (r"The retiree on SNAP without a voucher receives [^.]*\.", r"The retiree on SNAP without a voucher would use [^.]*\."),
+    ],
+)
+def test_statements_that_start_alike_cant_trade_places(first, second):
+    one, two = re.search(first, SUMMARY)[0], re.search(second, SUMMARY)[0]
+    assert problems(text=SUMMARY.replace(one, "@").replace(two, one).replace("@", two))
+
+
+# Changes to the results for each claim that words make, one for each part of its test: each must have the claim
+# reported as no longer true.
 def put(table, keys, **values):
     """Set columns of the rows with these keys."""
 
@@ -113,55 +141,129 @@ def pays(b, **values):
     return lambda r: [row.update(values) for key, row in r.benefit.items() if key[3] == b]
 
 
+def several(*changes):
+    return lambda r: [change(r) for change in changes]
+
+
 who = "applicant"
 couples = [(c, st, who) for c in figures.COUPLES for st in ("TX", "DE")]
 couples_wa = [(c, "WA", who) for c in figures.COUPLES]
+modest = ("single_modest", "TX", who)
+home_900k = "single_home_900k"
 FALSE_CLAIMS = {
-    "We estimate that employers, workers and the self-employed would pay": owe("arc_exempt_60", surcharge_total=-160e9),
-    "about four-fifths of each levy": owe("arc_exempt_60", group_net_income=50e9),
-    "households would owe less in existing taxes": owe(H, group_existing_payroll_taxes=-3.5e9, group_state_local_income_tax=3.5e9),
-    "receive slightly more in benefits": owe(H, group_premium_tax_credit=-1e9, group_benefits=1e9),
-    "| Total levy |": owe(A, group_existing_payroll_taxes=-9e9, group_state_local_income_tax=9e9),
-    "We simulate 2026 without advancing": lambda r: r.meta["arc_exempt_60"]["bases"].update(share_people_age_differs_2024_2026=0.1),
-    "Because we don't advance ages": lambda r: r.meta[A]["bases"].update(share_people_age_differs_2024_2026=0.1),
-    "levy included, returns to its earlier level": owe("arc_exempt_61", employer_cost_gap=5e9),
-    "so ARC's levy on workers 65 and older comes to nothing": group("worker_age", A, "62-64", surcharge_total=1e9),
-    "Rows from wages to benefits sum": owe(H, group_health_costs=1e9),
-    "Employers cut wages by less than their share": owe(H, group_wages=40e9),
-    "We count that saving": owe(H, group_benefits=1e9),
-    "about a tenth of each levy": owe(H, group_federal_income_tax=8e9),
-    "but keep them in the count": group("decile", A, "3", liable_workers=1e12),
-    "through younger workers in those households": group("head_age", A, "65+", surcharge_total=0.0),
-    "in the same places": group("state", A, "UT", net_burden_per_worker=1.0),
-    "among our constructed cases, a single": given("single_modest:TX", who, medicaid_ltss_setting="UNKNOWN"),
-    "The run failed an income check": lambda r: r.piece_b["checks"]["4_income_default_plausible"].update(passes=True),
-    "two and a half times that rate": put("screen", [("single_modest", "TX", who)], countable_income="1590.0"),
-    "has a qualified income trust": given("single_modest:TX", who, medicaid_ltss_unearned_income_deposited_to_qit=100.0),
-    "unless the row says otherwise": put("screen", [("single_home_900k", "TX", who)], resources_tested="1400.0"),
-    "Couples with a spouse of 58 or 63": put("screen", [("couple_spouse_58", "WA", who)], passes="False"),
-    "which all three states exempt": put("screen", couples_wa, equity_exception="False"),
-    "Texas and Delaware let the spouse keep": put("screen", couples, resource_gap="-25000.0"),
-    "Washington sets a state minimum": put("screen", couples_wa, resource_gap="14000.0"),
-    "qualify as medically needy while": given("single_above_300:WA", who, medicaid_ltss_cost_of_care=3_200.0),
-    "they would fail by": put("screen", [(figures.LOW_COST, "WA", who)], passes="True"),
-    "on two individual budgets in Washington": put("screen", [(figures.FACILITY, "WA", "spouse")], unit_size="2"),
-    "and nothing for a 63-year-old": put("levies", [("couple_spouse_63", st, A) for st in figures.SCREEN_STATES], surcharge_employee="100.0"),
-    "every result stays the same under either levy": put("levies", [("single_modest", "TX", H)], screen_unchanged="False"),
-    "every result would hold with a benefit": put("benefit", [("single_modest", "TX", who, SIX)], passes_with_235h_disregard="False"),
-    "every Washington applicant who now passes": put("benefit", [("single_modest", "TX", who, FULL)], passes_if_counted_as_income="True"),
-    "The six-quarter benefit comes to": pays(SIX, monthly_benefit="555.0"),
-    "only the Texas applicant with": put("benefit", [("single_modest", "DE", who, SIX)], passes_if_counted_as_income="False"),
-    "every unmarried applicant who now passes": put("benefit", [("single_modest", "TX", who, SIX)], passes_if_one_month_saved_counted_as_resource="True"),
-    "would deduct less for medical care": put("moop", [(HUD, "TX")], ref_fed_med_deduction="12000.0"),
-    "of their saving on care to higher income taxes": put("moop", [(HIGH, "DE")], cut_state_income_tax_change="0.0"),
-    "or by all it spends": put("moop", [(MID, "TX")], moop_reduction="40000.0"),
-    "The four retirees, each single": lambda r: r.inputs[f"{MID}:TX"]["people"].update(spouse={}),
-    "The retiree on SNAP without a voucher receives": house(True),
-    "with or without the payment": put("moop", everywhere(LEVY_ONLY), arc_surcharge="1600.0"),
-    "loses its share of the cut only to income taxes": put("moop", [(BOTH, "TX")], cut_fed_income_tax_change="100.0"),
-    "New Jersey pays at least $95": put("moop", [(SNAP, "NJ")], ref_snap="1200.0"),
-    "Their share of rent would rise": put("moop", [(HUD, "TX"), (HUD, "DE")], ref_tenant_rent="2000.0"),
-    "to cover all out-of-pocket costs": put("moop", [(HUD, "TX")], remaining_moop="100.0"),
+    "We estimate that employers, workers and the self-employed would pay": [owe("arc_exempt_60", surcharge_total=-160e9)],
+    "about four-fifths of each levy": [owe("arc_exempt_60", group_net_income=50e9), owe("arc_exempt_60", group_net_income=-50e9)],
+    "households would owe less in existing taxes": [
+        owe(H, group_existing_payroll_taxes=-3.5e9, group_state_local_income_tax=3.5e9),
+        owe(H, group_state_local_income_tax=-3.5e9, group_existing_payroll_taxes=3.5e9),
+        owe(H, group_federal_income_tax=-9e9),
+        owe(H, group_premium_tax_credit=-0.5e9, group_benefits=0.5e9),
+        owe(H, group_benefits=-0.5e9, group_premium_tax_credit=0.5e9),
+        owe(H, group_benefits=2e9),
+    ],
+    "| Total levy |": [owe(A, group_existing_payroll_taxes=-9e9, group_state_local_income_tax=9e9), owe(H, group_wages=40e9)],
+    "We simulate 2026 without advancing": [lambda r: r.meta["arc_exempt_60"]["bases"].update(share_people_age_differs_2024_2026=0.1)],
+    "Because we don't advance ages": [lambda r: r.meta[A]["bases"].update(share_people_age_differs_2024_2026=0.1)],
+    "levy included, returns to its earlier level": [owe("arc_exempt_61", employer_cost_gap=5e9), owe("arc_exempt_61", employer_cost_gap=-5e9)],
+    "so ARC's levy on workers 65 and older comes to nothing": [
+        group("worker_age", A, "62-64", surcharge_total=1e9),
+        group("worker_age", A, "65+", surcharge_total=1e9),
+        group("worker_age", A, "65+", liable_worker=1e6),
+        group("worker_age", A, "61", surcharge_total=0.0),
+    ],
+    "Rows from wages to benefits sum": [owe(H, group_health_costs=1e9), owe(H, group_wages=-1.5e9)],
+    "Employers cut wages by less than their share": [owe(H, group_wages=40e9)],
+    "We count that saving": [owe(H, group_benefits=1e9)],
+    "about a tenth of each levy": [owe(H, group_federal_income_tax=8e9), owe(H, group_federal_income_tax=-4e9)],
+    "but keep them in the count": [group("decile", A, "3", liable_workers=1e12), group("decile", A, "3", workers=1e12)],
+    "through younger workers in those households": [group("head_age", A, "65+", surcharge_total=0.0)],
+    "in the same places": [group("state", A, "UT", net_burden_per_worker=1.0), group("state", A, "UT", net_burden_per_worker=1e6)],
+    "among our constructed cases, a single": [
+        given("single_modest:TX", who, medicaid_ltss_setting="UNKNOWN"),
+        given("single_modest:TX", who, social_security_retirement=0.0),
+        lambda r: r.inputs["single_250_300:DE"]["people"].update(spouse={}),
+    ],
+    "The run failed an income check": [
+        lambda r, name=name, value=value: r.piece_b["checks"]["4_income_default_plausible"].update({name: value})
+        for name, value in {"passes": True, "income_default_weighted_share_zero_raw": 0.1, "income_default_weighted_median_monthly_raw": 500.0}.items()
+    ],
+    "two and a half times that rate": [
+        put("screen", [modest], countable_income="1590.0"),
+        put("screen", [(c, "DE", who) for c in figures.SINGLES], income_threshold="special income limit $2,600"),
+    ],
+    "has a qualified income trust": [given("single_modest:TX", who, medicaid_ltss_unearned_income_deposited_to_qit=100.0)],
+    "unless the row says otherwise": [
+        put("screen", [(home_900k, "TX", who)], resources_tested="1400.0"),
+        put("screen", [(home_900k, "TX", who)], resource_gap="400.0"),
+        several(
+            given(f"{home_900k}:TX", who, medicaid_ltss_reported_gross_unearned_income=1_700.0),
+            put("screen", [(home_900k, "TX", who), (home_900k, "WA", who)], countable_income="1700.0"),
+            put("screen", [(home_900k, "DE", who)], countable_income="1680.0"),
+        ),
+    ],
+    "Couples with a spouse of 58 or 63": [
+        put("screen", [("couple_spouse_58", "WA", who)], passes="False"),
+        given("couple_spouse_58:TX", "spouse", age=57),
+    ],
+    "which all three states exempt": [
+        put("screen", couples_wa, equity_exception="False"),
+        put("screen", [("couple_spouse_58", "TX", who), ("couple_spouse_58", "DE", who)], equity_eligible="False"),
+        put("screen", couples_wa, resources_tested="61000.0"),
+        several(*(given(f"{c}:{st}", who, medicaid_ltss_couple_countable_resources_at_first_institutionalization=50_000.0) for c in figures.COUPLES for st in figures.SCREEN_STATES)),
+    ],
+    "Texas and Delaware let the spouse keep": [
+        put("screen", couples, resource_gap="-25000.0"),
+        put("screen", couples, csra="35000.0", resource_threshold="37000.0", resource_gap="-33000.0", resources_tested="70000.0"),
+    ],
+    "Washington sets a state minimum": [put("screen", couples_wa, resource_gap="14000.0"), put("screen", couples_wa, csra="70000.0")],
+    "qualify as medically needy while": [
+        given("single_above_300:WA", who, medicaid_ltss_cost_of_care=3_200.0),
+        put("screen", [("single_above_300", "WA", who)], passes="False"),
+    ],
+    "they would fail by": [put("screen", [(figures.LOW_COST, "WA", who)], passes="True")],
+    "on two individual budgets in Washington": [
+        put("screen", [(figures.FACILITY, "WA", "spouse")], unit_size="2"),
+        put("screen", [(figures.FACILITY, "TX", who)], passes="False"),
+        given(f"{figures.FACILITY}:TX", "spouse", age=84),
+    ],
+    "and nothing for a 63-year-old": [put("levies", [("couple_spouse_63", st, A) for st in figures.SCREEN_STATES], surcharge_employee="100.0")],
+    "every result stays the same under either levy": [put("levies", [("single_modest", "TX", H)], screen_unchanged="False")],
+    "every result would hold with a benefit": [put("benefit", [(*modest, SIX)], passes_with_235h_disregard="False")],
+    "every Washington applicant who now passes": [
+        put("benefit", [(*modest, FULL)], passes_if_counted_as_income="True"),
+        put("benefit", [("single_modest", "WA", who, FULL)], passes_if_counted_as_income="False"),
+        put("benefit", [("single_modest", "WA", who, FULL)], pathway_if_counted_as_income="SPECIAL_INCOME"),
+    ],
+    "only the Texas applicant with": [
+        put("benefit", [("single_modest", "DE", who, SIX)], passes_if_counted_as_income="False"),
+        put("benefit", [("single_250_300", "TX", who, SIX)], passes_if_counted_as_income="True"),
+        put("benefit", [("single_250_300", "WA", who, SIX)], pathway_if_counted_as_income="SPECIAL_INCOME"),
+    ],
+    "every unmarried applicant who now passes": [put("benefit", [(*modest, SIX)], passes_if_one_month_saved_counted_as_resource="True")],
+    "The six-quarter benefit comes to": [several(pays(FULL, monthly_benefit="3700.0"), *(put("moop", everywhere(c), wish_annual=str(12 * 3_700.0)) for c in (MID, HIGH, HUD, BOTH)))],
+    "would deduct less for medical care": [
+        put("moop", [(HUD, "TX")], ref_fed_med_deduction="12000.0"),
+        put("moop", [(BOTH, "TX")], base_itemizes="False"),
+    ],
+    "| Retiree, $104,000 income, itemizes |": [put("moop", [(HIGH, "NJ")], ref_itemizes="False")],
+    "less in medical expenses and owe": [put("moop", [(MID, "TX")], ref_itemizes="False"), put("moop", [(MID, "TX")], base_itemizes="False")],
+    "of their saving on care to higher income taxes": [
+        put("moop", [(HIGH, "DE")], cut_state_income_tax_change="0.0"),
+        lambda r: r.moop[HIGH, "TX"].update(cut_fed_income_tax_change="-1.0", cut_state_income_tax_change=str(float(r.moop[HIGH, "TX"]["incremental_moop_clawback"]) + 1)),
+        lambda r: r.moop[SNAP, "WA"].update(cut_snap_change="1.0", cut_hud_assistance_change=str(-float(r.moop[SNAP, "WA"]["incremental_moop_clawback"]) - 1)),
+        put("moop", [(HUD, "NJ")], ref_tenant_rent="1000.0"),
+    ],
+    "or by all it spends": [put("moop", [(MID, "TX")], moop_reduction="40000.0")],
+    "The four retirees, each single": [lambda r: r.inputs[f"{MID}:TX"]["people"].update(spouse={}), given(f"{MID}:TX", who, age=77)],
+    "The retiree on SNAP without a voucher receives": [house(True), put("moop", [(SNAP, "TX")], base_snap="0.0"), put("moop", [(BOTH, "TX")], base_snap="10.0")],
+    "with or without the payment": [put("moop", everywhere(LEVY_ONLY), arc_surcharge="1600.0"), given(f"{BOTH}:TX", "spouse", age=57)],
+    "loses its share of the cut only to income taxes": [
+        put("moop", [(BOTH, "TX")], cut_fed_income_tax_change="100.0"),
+        *(lambda r, name=name: r.moop[BOTH, "TX"].update({name: "-50.0", "cut_fed_income_tax_change": str(float(r.moop[BOTH, "TX"]["cut_fed_income_tax_change"]) - 50)}) for name in ("cut_snap_change", "cut_hud_assistance_change")),
+    ],
+    "New Jersey pays at least $95": [put("moop", [(SNAP, "NJ")], ref_snap="1200.0")],
+    "Their share of rent would rise": [put("moop", [(HUD, "TX"), (HUD, "DE")], ref_tenant_rent="2000.0")],
+    "to cover all out-of-pocket costs": [put("moop", [(HUD, "TX")], remaining_moop="100.0")],
 }
 
 
@@ -176,10 +278,10 @@ def false_claims(change) -> list[str]:
     return [s for s, holds in figures.statements(results).items() if holds is not None and not holds]
 
 
-@pytest.mark.parametrize("claim", FALSE_CLAIMS)
-def test_a_claim_the_results_no_longer_support_is_caught(claim):
+@pytest.mark.parametrize(("claim", "part"), [(claim, part) for claim, changes in FALSE_CLAIMS.items() for part in range(len(changes))])
+def test_a_claim_the_results_no_longer_support_is_caught(claim, part):
     assert false_claims(lambda r: None) == []
-    assert any(claim in s for s in false_claims(FALSE_CLAIMS[claim]))
+    assert any(claim in s for s in false_claims(FALSE_CLAIMS[claim][part]))
 
 
 def test_every_worded_claim_has_a_change_that_makes_it_false():
@@ -342,6 +444,25 @@ def test_a_run_with_other_settings_is_caught(tmp_path, file, name, value, report
         meta[name] = value
 
     assert report in problems(edited(tmp_path, f"{file}/meta.json", change))
+
+
+def test_the_date_covers_the_population_run(tmp_path):
+    def change(validation):
+        validation["checks"]["5_done_by_16_december"]["finished_utc"] = "2027-01-15T12:00:00Z"
+
+    assert "Figures as of 15 January 2027" in problems(edited(tmp_path, "population/validation.json", change))
+
+
+def test_the_two_household_runs_must_use_the_same_benefits(tmp_path):
+    other = edited(tmp_path, "households/benefit_235h.csv", lambda rows: [{**r, "monthly_benefit": r["monthly_benefit"].replace("540", "600")} for r in rows])
+    assert "use other benefits" in problems(other)
+
+
+@pytest.mark.parametrize("name", ["policyengine_us_commit", "dataset_sha256_checked"])
+def test_the_reviewed_text_must_be_checked_again_for_another_engine_or_data_file(name):
+    value = json.loads((RESULTS / "financing" / H / "meta.json").read_text())[name]
+    reviewed = figures.REVIEWED_FILE.read_text().replace(value, "another")
+    assert f"checked against another {name}" in str(figures.problems(RESULTS, SUMMARY, reviewed))
 
 
 def test_the_command_fails_on_each_kind_of_problem(tmp_path, monkeypatch, capsys):

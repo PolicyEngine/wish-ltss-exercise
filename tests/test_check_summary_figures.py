@@ -5,7 +5,7 @@ import pytest
 
 TEXT = "In 2026 the levy raises $75.8 billion.\nThe\nmost is $1,165 per worker.\n\n| Total  |   75.82 | −33.21 |\n"
 WANTED = ["raises $75.8 billion", "most is $1,165 per worker", "| Total | 75.82 | −33.21 |"]
-REVIEWED = "In 2026 the levy [raises $# billion …].\n\nThe [most is $# per worker …]. [| Total | # | −# …]\n"
+REVIEWED = "In 2026 the levy [raises $# billion …].\nThe [most is $# per worker …].\n\n[| Total | # | −# | …]\n"
 
 
 def test_a_true_summary_passes_however_its_lines_break():
@@ -24,6 +24,19 @@ def test_words_put_around_a_statement_are_caught():
     for changed in (TEXT.replace("levy raises", "levy hardly raises"), TEXT.replace("per worker.", "per worker in some states."), TEXT + "And 12 more."):
         missing, changes = figures.check(changed, WANTED, REVIEWED)
         assert not missing and changes
+
+
+def test_lost_line_breaks_and_table_columns_are_caught():
+    table = "Intro.\n\n| a | b |\n|---|---:|\n| 1 | 2 |\n\n1. One\n2. Two\n"
+    assert figures.check(table, [], table.replace("---:", "---").replace("Intro.", " Intro. ")) == ([], [])
+    for old, new in (("|---|---:|", "|---|"), ("Intro.\n\n", "Intro.\n"), ("|\n| 1", "| | 1"), ("\n2. Two", " 2. Two"), ("|\n| 1", "|\n| - | - |\n| 1")):
+        assert old in table and figures.check(table.replace(old, new), [], table)[1]
+
+
+def test_statements_that_start_alike_are_refused():
+    start = "one two three four five six seven eight nine ten"
+    with pytest.raises(figures.ResultsError, match="start alike"):
+        figures.check(f"{start} a. {start} b.", [f"{start} a", f"{start} b"], "")
 
 
 def test_a_repeated_or_moved_statement_is_caught():

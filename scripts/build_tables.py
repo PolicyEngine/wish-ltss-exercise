@@ -1,7 +1,8 @@
 """Build results/TABLES.md from the scenario and household outputs.
 
-Reads only the aggregate files the run scripts write. Scenarios missing
-from results/financing are left out of the tables and named at the top.
+Reads only the aggregate files the run scripts write. Scenarios other than
+hr4289 missing from results/financing are left out of the tables and named at
+the top. Without hr4289 the script stops.
 
 Usage: uv run python scripts/build_tables.py
 """

@@ -1,7 +1,8 @@
 # Reruns every result on the pinned engine and data, on GitHub's machines. Pushing a branch named rerun/<anything> starts it;
 # a name starting rerun/trial runs the tests, H.R. 4289 and its second check, and one ARC scenario split two ways, only.
 # A name starting rerun/population runs only the population screen.
-# A name starting rerun/check runs only the tests of the household slices, the tables, the summary and piece B's scripts.
+# A name starting rerun/check runs only the tests of the household slices and of the scripts that use them,
+# the tables, the summary, and piece B's inputs and summarizer.
 # Reforms run in household slices to fit the machine's memory. Each heavy job still adds swap first, as a margin.
 # Each job that uploads results deletes the committed ones first, so a failed job can't upload old ones as new.
 # Only group totals, run records and memory logs are uploaded: never an .npz, which holds one row per person or household.

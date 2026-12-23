@@ -1,10 +1,13 @@
 # The parts of brookings-ltss-summary.md that don't report a result, with a marker for each statement that
-# scripts/check_summary_figures.py writes from the results. Line breaks don't matter. Before changing a sentence here,
-# check it against its source: the bills, ARC's report, the pinned engine or the run scripts.
+# scripts/check_summary_figures.py writes from the results. Breaking a line between words doesn't matter. Before changing
+# a sentence here, check it against its source: the bills, ARC's report, the pinned engine or the run scripts.
+# Checked against policyengine-us commit 6c372787ed2dd34513243f0b980e05f297a4c5ff
+# and the population file with SHA-256 6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84.
+# Some sentences describe that file and that engine, so check them again before naming another here.
 
 # The WISH Act in PolicyEngine: financing, Medicaid eligibility and out-of-pocket costs
 
-PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027\ [Figures as of # December #, …]
+PolicyEngine, for Session 1 of the Workshop on Modeling the Effects of Changes to Long-Term Services and Supports, 11 February 2027\ [Figures as of # December #, from policyengine-us # …]
 
 ## What we found
 
@@ -13,21 +16,21 @@ We estimate what two payroll levies would cost households in 2026.
 Actuarial Research Corporation (ARC), Oliver Wyman and GCG Consultants found that a 1.70% rate on pay would fund the H.R. 2082 benefits they modeled over 75 years.
 In H.R. 4289, an earlier version of the bill, Representative Suozzi proposed a levy of 0.6% of pay.
 
-[We estimate that employers, workers and …]
-[If employers cut wages to hold …]
-[Employers would save on existing payroll …]
-[We estimate that H.R. #'s levy …]
+[We estimate that employers, workers and the self-employed would pay …]
+[If employers cut wages to hold their federal payroll costs …]
+[Employers would save on existing payroll taxes as they cut …]
+[We estimate that H.R. #'s levy would average $# per …]
 ARC exempts older people.
-[In our main ARC case we …]
-[H.R. #'s levy on them would …]
+[In our main ARC case we exempt workers # and …]
+[H.R. #'s levy on them would average $# per worker, …]
 
 Each state sets its own financial test for Medicaid long-term care.
-For example, [among our constructed cases, a single …]
+For example, [among our constructed cases, a single #-year-old in a nursing …]
 Under H.R. 2082, states couldn't count WISH payments in that test.
 
 We gave five constructed households a hypothetical WISH payment.
-[Families who use it to cut …]
-[They would lose #% to #% …]
+[Families who use it to cut out-of-pocket care spending would …]
+[They would lose #% to #% of their saving on …]
 Through an open-source dynamic microsimulation model, we plan to add care episodes, the order in which payers cover care, and effects on family caregivers.
 
 ## Our model, now and next
@@ -36,7 +39,7 @@ We build PolicyEngine, an open-source microsimulation model of US taxes and bene
 With it, we could show in a single run who pays for a long-term care program, who draws on it, and how it interacts with Medicaid, the tax code and family care.
 
 For the national runs we use PolicyEngine's 2024 population file, which we built from household survey records for 2022 to 2024 to represent the US household population.
-[We simulate # without advancing anyone's …] and the file has no one in nursing facilities, no home values and no retirement-account balances.
+[We simulate # without advancing anyone's age, …] and the file has no one in nursing facilities, no home values and no retirement-account balances.
 We compare each levy with current law for the same households.
 
 PolicyEngine US also runs a monthly Medicaid financial screen for long-term services and supports, or LTSS (policyengine-us#9184), with financial parameters for 30 states.
@@ -64,78 +67,78 @@ In our reading, beneficiaries could owe income tax on part of a WISH benefit und
 
 Representative Suozzi introduced H.R. 4289, under the same short title, on 30 June 2021.
 He proposed its rate alongside that bill's own benefits, so we model its levy as a second design rather than as H.R. 2082's financing.
-Under it, [workers and employers would each have …]
+Under it, [workers and employers would each have paid #% of covered …]
 Its levy would also have covered railroad workers, government workers outside Social Security, and state and local workers exempt from Medicare tax because they have worked continuously since before April 1986.
 ARC applies its 1.70% to uncapped wages and self-employment income.
 In its 75-year projection, which starts on 30 July 2025, people 61 or older on that date neither pay the levy nor receive benefits.
-It gives no employer-worker split, [so we charge each #% and …]
+It gives no employer-worker split, [so we charge each #% and the self-employed #%. …]
 
 ## Who would pay
 
-[In our runs, employers cut wages …]
+[In our runs, employers cut wages until their total federal …]
 The Joint Committee on Taxation also assumes that workers bear the full cost, but it splits the cut between wages and untaxed benefits, and we take all of it from wages.
 We hold hours, earnings and self-employment fixed apart from that wage change.
 We apply each levy to taxable self-employment income and to the model's Medicare wage base, our stand-in for the wages each levy covers.
 We exempt workers at or above the cutoff from ARC's rate.
-[Because we don't advance ages from …]
+[Because we don't advance ages from # to #, …]
 ARC's exemption falls anywhere from 59, if the file's ages are exact ages on 1 July 2024, to 63, if they are ages at the end of 2026.
-[We ran all five cutoffs and …]
-[For a single main case we …]
+[We ran all five cutoffs and show three below. …]
+[For a single main case we exempt workers # and …]
 
-[| $ billions, # | H.R. …]
+[| $ billions, # | H.R. # | ARC, #+ …]
 
-[Rows from wages to benefits sum …]
-[Employers cut wages by less than …]
-[We count that saving, with households' …]
-[The fall in federal income tax …]
+[Rows from wages to benefits sum to the change in …]
+[Employers cut wages by less than their share of the …]
+[We count that saving, with households' lower taxes and higher …]
+[The fall in federal income tax alone equals about a …]
 
-[| Income decile | H.R. # …]
+[| Income decile | H.R. # levy | H.R. # …]
 
 Dollars per worker in 2026, by current-law household income decile.
-[For each decile, we divide its …]
-[We group households with negative income …]
-[In the ARC columns, we exempt …]
+[For each decile, we divide its whole levy, employer half …]
+[We group households with negative income separately and leave them …]
+[In the ARC columns, we exempt workers # and older …]
 
-For example, [by each worker's age in the …]
-[With the # cutoff, we estimate …]
-[By state, we estimate that net …]
-[Under ARC's rate, it would run …]
+For example, [by each worker's age in the population file, we estimate …]
+[With the # cutoff, we estimate that households headed by …]
+[By state, we estimate that net cost per worker would …]
+[Under ARC's rate, it would run from $# to $# …]
 
 ## Medicaid financial eligibility in three states
 
 The population file has no one in nursing facilities and no home values.
 We ran the screen on everyone 65 or older in its Texas, Delaware and Washington households, as if each had entered a nursing facility, but we leave those results out of this summary.
-[The run failed an income check …]
-[So we report results for nine …] each with an applicant who has lived in a nursing facility for 30 days or more.
+[The run failed an income check we had set in …]
+[So we report results for nine constructed household types for …] each with an applicant who has lived in a nursing facility for 30 days or more.
 
-[For a single applicant, Texas and …]
-[Delaware sets one of $#, two …]
-[All three states cap a single …]
-[and none of our applicants has …]
-[Texas and Delaware cap home equity …]
+[For a single applicant, Texas and Washington set a special …]
+[Delaware sets one of $#, two and a half times …]
+[All three states cap a single applicant's resources at $#, …]
+[and none of our applicants has a qualified income trust. …]
+[Texas and Delaware cap home equity at $#, and Washington …]
 
-[| Household | Texas | Delaware …]
+[| Household | Texas | Delaware | Washington | …]
 
-[Single applicants, all #, have $# …]
+[Single applicants, all #, have $# a month of Social …]
 In each row we vary the applicant's income, resources or home equity, and give the gap from the matching limit or the pathway on which the applicant passes.
-[Couples with a spouse of # …]
+[Couples with a spouse of # or # get the …]
 
-[In those couples, the #-year-old applicant …]
-[The couple holds $#, as it …]
-[Texas and Delaware let the spouse …]
-[Washington sets a state minimum of …]
-[Washington also lets the $# applicant …]
-[At a cost of $# a …]
-[In our ninth type, two #-year-old …]
+[In those couples, the #-year-old applicant has $# a month …]
+[The couple holds $#, as it did when care began, …]
+[Texas and Delaware let the spouse keep $#, the federal …]
+[Washington sets a state minimum of $# for the spouse, …]
+[Washington also lets the $# applicant qualify as medically needy …]
+[At a cost of $# a month, they would fail …]
+[In our ninth type, two #-year-old spouses in the same …]
 
-[Counting both halves, H.R. #'s levy …]
-With the screen's other inputs fixed, [every result stays the same under …]
+[Counting both halves, H.R. #'s levy on a spouse who …]
+With the screen's other inputs fixed, [every result stays the same under either levy, because the …]
 
-Under section 235(h), states couldn't count WISH payments in these tests, [so with other inputs fixed, every …]
-[If a state counted ARC's $# …]
-[The six-quarter benefit comes to six-fortieths …]
-[If a state counted it as …]
-[If a state counted one month's …]
+Under section 235(h), states couldn't count WISH payments in these tests, [so with other inputs fixed, every result would hold with …]
+[If a state counted ARC's $# a month to each …]
+[The six-quarter benefit comes to six-fortieths of $#, or $# …]
+[If a state counted it as income, only the Texas …]
+[If a state counted one month's saved $# as a …]
 
 ## When families use WISH to cut out-of-pocket costs
 
@@ -143,24 +146,24 @@ We also built five hypothetical households in which families use a WISH payment 
 We ran them in Texas, Delaware, Washington and New Jersey.
 Delaware lets residents who itemize deduct medical expenses above the federal floor of 7.5% of income, and New Jersey lets residents deduct those above 2% of income whether or not they itemize.
 We hold any levy fixed.
-[Each family cuts its unreimbursed care …]
+[Each family cuts its unreimbursed care spending by the full …]
 The table gives the share of that cut each family would lose to higher taxes and lower benefits.
 
-[| Household | Texas | Delaware …]
+[| Household | Texas | Delaware | Washington | New …]
 
-[The four retirees, each single and …]
-[The retiree on SNAP without a …]
-[In the couple, ARC's levy on …]
-[The couple loses its share of …]
+[The four retirees, each single and #, live in separate …]
+[The retiree on SNAP without a voucher receives a $# …]
+[In the couple, ARC's levy on a #-year-old spouse who …]
+[The couple loses its share of the cut only to …]
 
-For example, [the itemizing retiree with $# would …]
-[The retiree on SNAP without a …]
-[New Jersey pays at least $# …]
-[The retiree with a housing voucher …]
-[In Texas and Delaware, that retiree's …]
-[Their share of rent would rise …] since the model applies HUD's medical-expense rules for new admissions to every family.
-[Counting only the $# of care …]
-[We don't model what the household …]
+For example, [the itemizing retiree with $# would deduct $# less in …]
+[The retiree on SNAP without a voucher would use the …]
+[New Jersey pays at least $# a month, so that …]
+[The retiree with a housing voucher and $# a month …]
+[In Texas and Delaware, that retiree's SNAP would fall by …]
+[Their share of rent would rise from $# to $# …] since the model applies HUD's medical-expense rules for new admissions to every family.
+[Counting only the $# of care costs the payments cover, …]
+[We don't model what the household does with the other …]
 
 ## The four questions: what we model now and what we plan
 
@@ -181,11 +184,11 @@ We drew on the Joint Committee on Taxation's benchmark for employer incidence an
 ## Our assumptions beside ARC's
 
 | Assumption | H.R. 2082 | ARC | Our runs |
-|---|
+|---|---|---|---|
 | Benefit age | Retirement age, 67 for those turning 62 after 2021 | 65 | Nobody qualifies in 2026 |
 | Disability test | Chronically ill, expected for at least a year or until death | Expected to need substantial help with at least 2 of 6 daily activities for at least 90 days, or substantial supervision for severe cognitive impairment | We don't model it |
-| Benefit | One-fortieth of HHS's median cost of six hours of daily care per quarter of coverage from 2026, up to the full amount | $3,600 a month in 2025, indexed to wages | [ARC's $#, and six-fortieths of it, …] |
-| Financing | No ongoing source | 1.70% of uncapped pay; 61+ at start exempt | H.R. 4289's levy; [ARC's rate at cutoffs # to …] |
+| Benefit | One-fortieth of HHS's median cost of six hours of daily care per quarter of coverage from 2026, up to the full amount | $3,600 a month in 2025, indexed to wages | [ARC's $#, and six-fortieths of it, $# …] |
+| Financing | No ongoing source | 1.70% of uncapped pay; 61+ at start exempt | H.R. 4289's levy; [ARC's rate at cutoffs # to # …] |
 | Medicaid | Federal and federally funded programs would disregard payments in eligibility tests | WISH pays before Medicaid; Medicaid eligibility by initial care setting, with transitions in care episodes | State rules in three states, one month |
 
 ARC chose $3,600 for consistency with earlier analyses.
@@ -197,9 +200,9 @@ ARC projects its tax base from the 2025 Social Security Trustees Report's labor 
 ## Limits and reproduction
 
 In the three states we use, the screen covers Texas's and Delaware's institutional pathways and Washington's institutional pathway and three home and community-based waiver pathways.
-[We keep the illustrative benefits, ARC's …]
+[We keep the illustrative benefits, ARC's $# and six-fortieths of …]
 
 We cite the texts of H.R. 2082 (119th Congress) and H.R. 4289 (117th Congress), and ARC, Oliver Wyman and GCG's actuarial report, *Analysis of the Well-Being Insurance for Seniors to be at Home ("WISH") Act*, 26 June 2026.
 We publish the code, inputs, tests and tables at https://github.com/PolicyEngine/wish-ltss-exercise.
-[We ran our estimates with policyengine-us …]
+[We ran our estimates with policyengine-us # and policyengine-core #, …]
 The repository's README lists the commands that verify the pins, run the tests and rebuild each table.

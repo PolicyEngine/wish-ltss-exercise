@@ -11,7 +11,8 @@ docs/summary-reviewed-text.txt holds the rest of the summary, as people checked
 it against the bills, ARC's report and the engine, with a marker where each
 statement goes. The summary must match it word for word too, so no word can
 change unseen. The check can't tell whether that text is true: whoever changes
-it must check the source first.
+it must check the source first. Its top lines name the engine and data file it
+was checked against, and results from others are refused until it's checked again.
 
 Usage: uv run python scripts/check_summary_figures.py [--results results] [--summary FILE]
 """
@@ -129,7 +130,8 @@ class Results:
 
     def finished(self) -> str:
         """The day the last run finished, on the US East Coast."""
-        last = max(m["finished_utc"] for m in (*self.meta.values(), self.home_meta, self.moop_meta))
+        piece_b = self.piece_b["checks"]["5_done_by_16_december"]  # the summary says why its results are left out
+        last = max(m["finished_utc"] for m in (*self.meta.values(), self.home_meta, self.moop_meta, piece_b))
         day = datetime.fromisoformat(last).astimezone(ZoneInfo("America/New_York"))
         return f"{day.day} {day:%B %Y}"
 
@@ -179,16 +181,11 @@ def names(states) -> str:
 def grid(heading: list[str], rows: list[list[str]]) -> str:
     """A whole table, as ``squash`` leaves it."""
     line = lambda cells: "| " + " | ".join(cells) + " |"  # noqa: E731
-    return "\n".join([line(heading), "|---|", *map(line, rows)])
+    return "\n".join([line(heading), "|" + "---|" * len(heading), *map(line, rows)])
 
 
 def offsets(n: dict) -> float:
     return 1 + n["group_net_income"] / n["surcharge_total"]
-
-
-def reviewed_text() -> str:
-    """docs/summary-reviewed-text.txt without the note at its top, which ends at the first blank line."""
-    return REVIEWED_FILE.read_text().split("\n\n", 1)[1]
 
 
 def statements(r: Results) -> dict[str, bool | None]:
@@ -351,7 +348,8 @@ def eligibility(r: Results) -> dict[str, bool | None]:
         f"In those couples, the {whole(from_couples('applicant', 'age'))}-year-old applicant has ${whole(one([income[c] for c in COUPLES], 'the income'))} a month and the spouse earns ${whole(wages)} a year.": None,
         f"The couple holds ${whole(held)}, as it did when care began, and the spouse lives in their ${whole(home)} home, which all three states exempt.": from_couples("applicant", "medicaid_ltss_couple_countable_resources_at_first_institutionalization") == held
         and all(couple(st, "resources_tested") == held and true(at(c, st)["equity_exception"]) and true(at(c, st)["equity_eligible"]) for c in COUPLES for st in SCREEN_STATES),
-        f"Texas and Delaware let the spouse keep ${whole(share)}, the federal minimum allowance, and the applicant ${whole(top - share)}, so the couple's ${whole(held)} exceeds that ${whole(top)} threshold by ${whole(over)}.": held - top == over,
+        f"Texas and Delaware let the spouse keep ${whole(share)}, the federal minimum allowance, and the applicant ${whole(top - share)}, so the couple's ${whole(held)} exceeds that ${whole(top)} threshold by ${whole(over)}.": held - top == over
+        and share > held / 2,  # else the allowance is half of what they hold, not the minimum
         f"Washington sets a state minimum of ${whole(wa_share)} for the spouse, so the same couple passes its ${whole(wa_top)} threshold with ${whole(spare)} to spare.": wa_top - held == spare and wa_top - wa_share == top - share,
         f"Washington also lets the ${whole(income['single_above_300'])} applicant qualify as medically needy while their cost of care, which we set at ${whole(care['single_above_300'])} a month, exceeds that income.": now["single_above_300", "WA", "applicant"] and care["single_above_300"] > income["single_above_300"],
         f"At a cost of ${whole(care[LOW_COST])} a month, they would fail by ${whole(short)}.": not now[LOW_COST, "WA", "applicant"],
@@ -384,7 +382,11 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
     value = lambda case, st, name: float(r.moop[case, st][name])  # noqa: E731
     payment = {c: alike(rise, c, "wish_annual") / 12 for c in (MID, HIGH, SNAP, HUD, BOTH)}
     income = {c: one([sum(r.given(c, st, "applicant", k) for k in ("social_security_retirement", "taxable_private_pension_income")) for st in MOOP_STATES], f"{c}'s income") for c in (MID, HIGH)}  # fmt: skip
-    small, big = (f"${whole(x)}" for x in (payment[SNAP], one([payment[c] for c in (MID, HIGH, HUD, BOTH)], "the full payment")))
+    paid = {SIX_QUARTERS: payment[SNAP], FULL: one([payment[c] for c in (MID, HIGH, HUD, BOTH)], "the full payment")}
+    need(all(float(v["monthly_benefit"]) == paid[k[3]] for k, v in r.benefit.items()), "the household runs and the out-of-pocket runs use other benefits")
+    small, big = (f"${whole(paid[b])}" for b in (SIX_QUARTERS, FULL))
+    itemizes = lambda c, when: all(true(r.moop[c, st][f"{when}_itemizes"]) for st in MOOP_STATES)  # noqa: E731
+    itemize = all(itemizes(c, when) for c in (MID, HIGH) for when in ("base", "ref"))
     labels = {
         f"Retiree, ${whole(income[MID])} income, itemizes": MID,
         f"Retiree, ${whole(income[HIGH])} income, itemizes": HIGH,
@@ -406,9 +408,8 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
     ages = {r.given(c, st, "applicant", "age") for c in (MID, HIGH, SNAP, HUD) for st in MOOP_STATES}
     deducted = rise(MID, "TX", "base_fed_med_deduction") - rise(MID, "TX", "ref_fed_med_deduction")
     return {
-        "Families who use it to cut out-of-pocket care spending would deduct less for medical care.": all(
-            value(c, st, "ref_fed_med_deduction") < value(c, st, "base_fed_med_deduction") for c in labels.values() for st in MOOP_STATES
-        ),
+        "Families who use it to cut out-of-pocket care spending would deduct less for medical care.": all(itemizes(c, "base") for c in (MID, HIGH, BOTH))
+        and all(value(c, st, "ref_fed_med_deduction") < value(c, st, "base_fed_med_deduction") for c in labels.values() for st in MOOP_STATES),
         f"They would lose {min(lost.values()):.0f}% to {max(lost.values()):.0f}% of their saving on care to higher income taxes, lower SNAP food benefits and higher rent in assisted housing.": all(explained.values())
         and all(
             value(c, st, "cut_fed_income_tax_change") > 0 for c in (MID, HIGH, BOTH) for st in MOOP_STATES
@@ -418,7 +419,7 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
         "Each family cuts its unreimbursed care spending by the full payment, or by all it spends if that's less.": all(
             math.isclose(value(c, st, "moop_reduction"), min(value(c, st, "wish_annual"), value(c, st, "baseline_moop")), abs_tol=0.01) for c in labels.values() for st in MOOP_STATES
         ),
-        grid(["Household", *(STATE_NAMES[st] for st in MOOP_STATES)], [[label, *(f"{lost[c, st]:.1f}%" for st in MOOP_STATES)] for label, c in labels.items()]): None,
+        grid(["Household", *(STATE_NAMES[st] for st in MOOP_STATES)], [[label, *(f"{lost[c, st]:.1f}%" for st in MOOP_STATES)] for label, c in labels.items()]): itemize,
         "The four retirees, each single and 78, live in separate households.": ages == {78.0} and all(r.alone(c, st) for c in (MID, HIGH, SNAP, HUD) for st in MOOP_STATES),
         f"The retiree on SNAP without a voucher receives a {small} monthly payment, and the other three {big}.": all(there == (c == HUD) for c, there in housed.items())
         and all((value(c, st, "base_snap") > 0) == (c in (SNAP, HUD)) for c in labels.values() for st in MOOP_STATES),
@@ -427,7 +428,7 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
         "The couple loses its share of the cut only to income taxes.": all(
             explained[BOTH, st] and value(BOTH, st, k) == 0 for st in MOOP_STATES for k in ("cut_snap_change", "cut_hud_assistance_change")
         ),
-        f"the itemizing retiree with ${whole(income[MID])} would deduct ${whole(positive(deducted, 'the fall in the deduction'))} less in medical expenses and owe ${whole(rise(MID, 'TX', 'cut_fed_income_tax_change'))} more federal income tax in Texas.": None,
+        f"the itemizing retiree with ${whole(income[MID])} would deduct ${whole(positive(deducted, 'the fall in the deduction'))} less in medical expenses and owe ${whole(rise(MID, 'TX', 'cut_fed_income_tax_change'))} more federal income tax in Texas.": itemize,
         f"The retiree on SNAP without a voucher would use the {small} payment to cut out-of-pocket costs by ${whole(alike(rise, SNAP, 'moop_reduction'))} a year, and SNAP would fall by {southern(fall, SNAP, 'snap_change')} in Texas and Delaware.": None,
         f"New Jersey pays at least $95 a month, so that household would keep ${whole(rise(SNAP, 'NJ', 'ref_snap'))} a year of SNAP there.": rise(SNAP, "NJ", "ref_snap") == 12 * 95,
         f"The retiree with a housing voucher and {big} a month would use ${whole(covered)} of the ${whole(yearly)} in payments to cover all out-of-pocket costs.": all(value(HUD, st, "remaining_moop") == 0 for st in MOOP_STATES),
@@ -439,8 +440,9 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
 
 
 def squash(text: str) -> str:
-    """One space between words, and tables without their padding or their rulers' dashes."""
-    return re.sub(r"\s+", " ", re.sub(r"(?m)^\|[\s:|-]+\|$", "|---|", text)).strip()
+    """One space between words, tables without their padding, and marks where a paragraph (¶¶), table row or list item (¶) starts."""
+    text = re.sub(r"(?m)^\|(\s*:?-{3,}:?\s*\|)+$", lambda m: "|" + "---|" * (m[0].count("|") - 1), text.strip())
+    return re.sub(r"\s+", " ", re.sub(r"\n(?=\||\d\. )", " ¶ ", re.sub(r"\n\s*\n", " ¶¶ ", text)))
 
 
 def exactly(phrase: str) -> re.Pattern:
@@ -450,12 +452,15 @@ def exactly(phrase: str) -> re.Pattern:
 
 def marker(statement: str) -> str:
     """What stands for a statement in the reviewed text: its first words, without their numbers."""
-    return "[" + re.sub(r"[\d,.]*\d", "#", " ".join(statement.split(" ")[:6])) + " …]"
+    return "[" + re.sub(r"[\d,.]*\d", "#", " ".join(statement.split(" ¶ ")[0].split(" ")[:10])) + " …]"
 
 
 def skeleton(text: str, wanted: list[str]) -> tuple[str, list[str]]:
     """The text with each statement cut down to its marker, and the statements that aren't in it exactly once."""
     text, spans, missing = squash(text), [], []
+    marks = [marker(s) for s in map(squash, wanted)]
+    if len(set(marks)) < len(marks):
+        raise ResultsError(f"two statements start alike, so they could trade places: {[m for m in marks if marks.count(m) > 1]}")
     for statement in map(squash, wanted):
         found = [m.span() for m in exactly(statement).finditer(text)]
         if len(found) != 1 or any(a < found[0][1] and found[0][0] < b for a, b, _ in spans):
@@ -471,7 +476,7 @@ def skeleton(text: str, wanted: list[str]) -> tuple[str, list[str]]:
 
 def lines_of(text: str) -> list[str]:
     """A squashed text, a sentence to a line."""
-    return re.split(r"(?<=[a-z0-9%)…\]][.:?\]]) (?=[A-Z\[])", squash(text))
+    return re.split(r"(?<=[a-z0-9%)…\]][.:?\]]) (?=[A-Z\[])| (?=¶+ )", squash(text))
 
 
 def check(text: str, wanted: list[str], reviewed: str) -> tuple[list[str], list[str]]:
@@ -484,9 +489,13 @@ def check(text: str, wanted: list[str], reviewed: str) -> tuple[list[str], list[
 
 
 def problems(results: Path, summary: str, reviewed: str) -> dict[str, list[str]]:
-    """Everything wrong with the summary, by kind."""
+    """Everything wrong with the summary, by kind. ``reviewed`` is the whole reviewed file."""
+    note, reviewed = reviewed.split("\n\n", 1)
     try:
-        said = statements(Results(results))
+        found = Results(results)
+        for name in ("policyengine_us_commit", "dataset_sha256_checked"):
+            need(found.meta[H][name] in note, f"docs/summary-reviewed-text.txt was checked against another {name} than {found.meta[H][name]}")
+        said = statements(found)
     except (ResultsError, KeyError, ValueError) as problem:
         return {"NOT checked: the results are incomplete or contradict the summary": [repr(problem)]}
     missing, changed = check(summary, list(said), reviewed)
@@ -503,7 +512,7 @@ def main() -> int:
     parser.add_argument("--results", type=Path, default=ROOT / "results")
     parser.add_argument("--summary", type=Path, default=ROOT / "docs" / "brookings-ltss-summary.md")
     args = parser.parse_args()
-    found = problems(args.results, args.summary.read_text(), reviewed_text())
+    found = problems(args.results, args.summary.read_text(), REVIEWED_FILE.read_text())
     for kind, lines in found.items():
         print(f"{kind} ({len(lines)}):", *[f"  {line}" for line in lines], sep="\n")
     print("The summary does NOT match." if found else "The summary matches the results and the reviewed text.")

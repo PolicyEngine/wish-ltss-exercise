@@ -1,0 +1,107 @@
+{
+  "all_agree": true,
+  "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
+  "finished_utc": {
+    "direct_baseline": "2026-12-23T20:57:03Z",
+    "direct_reform": "2026-12-23T21:05:38Z",
+    "run_financing": "2026-12-23T21:18:01Z"
+  },
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "slices": {
+    "direct": 16,
+    "run_financing": 10
+  },
+  "tolerance_dollars": 10000000.0,
+  "totals": {
+    "baseline_employee_medicare_tax": {
+      "agrees": true,
+      "direct": 170202265323.45438,
+      "run_financing": 170202265323.45438
+    },
+    "baseline_employer_medicare_tax": {
+      "agrees": true,
+      "direct": 170202265323.45438,
+      "run_financing": 170202265323.45438
+    },
+    "baseline_employment_income": {
+      "agrees": true,
+      "direct": 11738087585876.318,
+      "run_financing": 11738087585876.318
+    },
+    "baseline_household_net_income": {
+      "agrees": true,
+      "direct": 17221441732075.375,
+      "run_financing": 17221441732075.375
+    },
+    "baseline_income_tax": {
+      "agrees": true,
+      "direct": 2598070024350.036,
+      "run_financing": 2598070024350.036
+    },
+    "baseline_self_employment_medicare_tax": {
+      "agrees": true,
+      "direct": 27110500352.82045,
+      "run_financing": 27110500352.82045
+    },
+    "employer_payroll_tax_fixed_employer_cost_change": {
+      "agrees": true,
+      "direct": -33209034256.17407,
+      "run_financing": -33209034256.17407
+    },
+    "reform_employee_medicare_tax": {
+      "agrees": true,
+      "direct": 204835375206.0933,
+      "run_financing": 204835375206.0933
+    },
+    "reform_employer_medicare_tax": {
+      "agrees": true,
+      "direct": 204835375206.0933,
+      "run_financing": 204835375206.0933
+    },
+    "reform_employment_income": {
+      "agrees": true,
+      "direct": 11704878544107.613,
+      "run_financing": 11704878544107.613
+    },
+    "reform_household_net_income": {
+      "agrees": true,
+      "direct": 17160407404829.445,
+      "run_financing": 17160407404829.445
+    },
+    "reform_income_tax": {
+      "agrees": true,
+      "direct": 2590087946502.8457,
+      "run_financing": 2590087946502.8457
+    },
+    "reform_self_employment_medicare_tax": {
+      "agrees": true,
+      "direct": 32613279930.15523,
+      "run_financing": 32613279930.15523
+    },
+    "surcharge_employee": {
+      "agrees": true,
+      "direct": 35114635749.61599,
+      "run_financing": 35114635632.322845
+    },
+    "surcharge_employer": {
+      "agrees": true,
+      "direct": 35114635749.61599,
+      "run_financing": 35114635632.322845
+    },
+    "surcharge_self_employment": {
+      "agrees": true,
+      "direct": 5590847988.02661,
+      "run_financing": 5590847965.187783
+    },
+    "surcharge_total": {
+      "agrees": true,
+      "direct": 75820119487.25859,
+      "run_financing": 75820119229.83347
+    }
+  },
+  "versions": {
+    "policyengine-core": "3.49.41",
+    "policyengine-us": "2.247.2"
+  },
+  "year": 2026
+}

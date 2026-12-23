@@ -13,7 +13,7 @@
       "cases": 30,
       "cells_complete": true,
       "checks": 60,
-      "finished_utc": "2026-12-03T19:41:44Z",
+      "finished_utc": "2026-12-23T21:07:22Z",
       "mismatches_by_field": {
         "is_medicaid_ltss_financial_threshold_eligible": 0,
         "is_medicaid_ltss_income_eligible": 0,
@@ -29,12 +29,12 @@
       "failed_or_skipped_cases": [],
       "failures": 0,
       "missing_required_tests": [],
-      "named_testcases": 82,
+      "named_testcases": 83,
       "passes": true,
       "skipped": 0,
       "suite_counts_match": true,
-      "tests": 82,
-      "timestamp_utc": "2026-12-03T20:31:10Z",
+      "tests": 83,
+      "timestamp_utc": "2026-12-23T21:01:57Z",
       "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
@@ -157,23 +157,36 @@
       "passes": true
     },
     "4_income_default_plausible": {
-      "income_default_weighted_median_monthly": 2554.86,
-      "income_default_weighted_median_monthly_raw": 2554.8551432291665,
-      "income_default_weighted_share_zero": 0.1131,
-      "income_default_weighted_share_zero_raw": 0.11310166829276097,
-      "passes": true
+      "income_default_weighted_median_monthly": 2299.29,
+      "income_default_weighted_median_monthly_raw": 2299.29296875,
+      "income_default_weighted_share_zero": 0.1708,
+      "income_default_weighted_share_zero_raw": 0.17080267489916315,
+      "passes": false,
+      "screen_default_by_pass": {
+        "1": {
+          "in_bands": true,
+          "median": 2564.90234375,
+          "zero_share": 0.1049782341264465
+        },
+        "2": {
+          "in_bands": true,
+          "median": 2564.90234375,
+          "zero_share": 0.1049782341264465
+        }
+      }
     },
     "5_done_by_16_december": {
       "all_timestamps": {
-        "hand_checks": "2026-12-03T19:41:44Z",
-        "pass1": "2026-12-03T19:09:24Z",
-        "pass2": "2026-12-03T19:09:38Z",
-        "property_tests": "2026-12-03T20:31:10Z"
+        "hand_checks": "2026-12-23T21:07:22Z",
+        "pass1": "2026-12-23T21:04:47Z",
+        "pass2": "2026-12-23T21:06:42Z",
+        "property_tests": "2026-12-23T21:01:57Z"
       },
-      "finished_utc": "2026-12-03T20:31:10Z",
-      "passes": true
+      "finished_utc": "2026-12-23T21:07:22Z",
+      "passes": false
     }
   },
+  "checks_0_to_4_pass": false,
   "close_enough": {
     "cells_under_50_records": [
       "same_facility:carrier:self_care_pooled",
@@ -212,7 +225,7 @@
   "monotonicity_exceptions_excluded": 0,
   "population_figures_may_be_cited": false,
   "rule": "docs/piece-b-validation-rule.md",
-  "validated": true,
+  "validated": false,
   "washington_cost_of_care": {
     "carrier:both": {
       "conditional_on_cost_of_care": true,
@@ -311,5 +324,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-03T20:31:13Z"
+  "written_utc": "2026-12-23T21:07:27Z"
 }

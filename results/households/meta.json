@@ -2,9 +2,9 @@
   "month": "2026-07",
   "year": 2026,
   "versions": {
-    "policyengine-us": "2.154.3",
-    "policyengine-core": "3.38.0"
+    "policyengine-us": "2.247.2",
+    "policyengine-core": "3.49.41"
   },
-  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "finished_utc": "2026-12-03T15:17:48Z"
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "finished_utc": "2026-12-23T21:06:08Z"
 }

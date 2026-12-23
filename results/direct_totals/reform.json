@@ -1,0 +1,21 @@
+{
+  "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
+  "finished_utc": "2026-12-23T21:05:38Z",
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "side": "reform",
+  "slices": 16,
+  "totals": {
+    "employee_medicare_tax": 204835375206.0933,
+    "employer_medicare_tax": 204835375206.0933,
+    "employer_payroll_tax_fixed_employer_cost_change": -33209034256.17407,
+    "employment_income": 11704878544107.613,
+    "household_net_income": 17160407404829.445,
+    "income_tax": 2590087946502.8457,
+    "self_employment_medicare_tax": 32613279930.15523
+  },
+  "versions": {
+    "policyengine-core": "3.49.41",
+    "policyengine-us": "2.247.2"
+  },
+  "year": 2026
+}

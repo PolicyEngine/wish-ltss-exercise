@@ -1,11 +1,15 @@
 {
-  "checked_utc": "2026-12-03T19:06:46Z",
+  "checked_utc": "2026-12-23T20:53:22Z",
   "versions": {
-    "policyengine-us": "2.154.3",
-    "policyengine-core": "3.38.0"
+    "policyengine-us": "2.247.2",
+    "policyengine-core": "3.49.41"
   },
-  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "files_compared": 22516,
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "files_compared": 18609,
+  "excluded_by_upstream_wheel_build": [
+    "policyengine_us/tests"
+  ],
+  "files_excluded_by_upstream_wheel_build": 7237,
   "only_in_installed_wheel": [],
   "only_in_commit": [],
   "differ": [],

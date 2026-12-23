@@ -131,6 +131,16 @@ def test_a_branch_with_other_values_or_households_fails(changes):
         run_financing.SliceCheck(SAVED)(slice_of([0, 1, 2], **changes))
 
 
+@pytest.mark.parametrize("members", [[0, 0, -1], [0, 0, 2], [0.0, 0.0, 1.0]])
+@pytest.mark.parametrize("branch", [True, False])
+def test_a_household_index_outside_the_slice_fails(members, branch):
+    sim = slice_of([0, 1, 2])
+    household = (sim.baseline if branch else sim).populations["household"]
+    household.members_entity_id = np.array(members)
+    with pytest.raises(RuntimeError, match="households it doesn't hold"):
+        run_financing.SliceCheck(SAVED)(sim)
+
+
 def test_a_monthly_stock_is_refused():
     fine = SimpleNamespace(name="ssi", definition_period="month", quantity_type="flow")
     decompose.check_adds_up(fine)

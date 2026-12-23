@@ -227,7 +227,10 @@ class SliceCheck:
             np.add.at(self.seen[entity], rows[entity], 1)
         people, homes = rows["person"], rows["household"]
         for label, side in (("", sim), ("baseline_branch_", branch)):
-            membership = homes[np.asarray(side.populations["household"].members_entity_id)]
+            members = np.asarray(side.populations["household"].members_entity_id)
+            if members.dtype.kind not in "iu" or np.any(members < 0) or np.any(members >= len(homes)):
+                raise RuntimeError("a slice puts people in households it doesn't hold")
+            membership = homes[members]
             same(f"{label}person_household_membership", membership, saved["row_person"][people], found)
         is_head = values(branch, "is_household_head")
         head_age = sum_to_household(branch, values(branch, "age") * is_head)

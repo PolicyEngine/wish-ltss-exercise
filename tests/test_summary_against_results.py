@@ -1,11 +1,12 @@
-"""The real summary against the committed results: a wrong word, heading, sign, row or setting is caught.
+"""The real summary against the committed results: a wrong word, heading, sign, row, setting or claim is caught.
 
 The full rerun deletes results/ before it runs the tests, so these run in the workflow's check job and locally.
 """
 
+import copy
 import csv
+import functools
 import json
-import re
 import shutil
 from pathlib import Path
 
@@ -13,29 +14,21 @@ import check_summary_figures as figures
 import pytest
 
 ROOT = Path(figures.__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not (ROOT / "results" / "TABLES.md").exists(), reason="results/ was deleted for a rerun")
+RESULTS = ROOT / "results"
+pytestmark = pytest.mark.skipif(not (RESULTS / "TABLES.md").exists(), reason="results/ was deleted for a rerun")
 SUMMARY = (ROOT / "docs" / "brookings-ltss-summary.md").read_text()
-REAL_FACTS = [x for x in figures.FACTS_FILE.read_text().splitlines() if x and x[0] != "#"]
+A, H = figures.A, figures.H
+MID, HIGH, SNAP, HUD, BOTH, LEVY_ONLY = (getattr(figures, n) for n in ("MID", "HIGH", "SNAP", "HUD", "BOTH", "LEVY_ONLY"))
+SIX, FULL = figures.SIX_QUARTERS, figures.FULL
 
 
-def problems(folder=ROOT / "results", text=SUMMARY) -> list[str]:
-    """Everything the check would report."""
-    try:
-        said = figures.statements(figures.Results(folder))
-    except (figures.ResultsError, KeyError, ValueError) as problem:
-        return [repr(problem)]
-    return [x for found in figures.check(text, list(said), REAL_FACTS) for x in found] + [x for x, holds in said.items() if not holds]
+def problems(folder=RESULTS, text=SUMMARY) -> str:
+    """Everything the check would report, as one text."""
+    return "\n".join(line for lines in figures.problems(folder, text, figures.reviewed_text()).values() for line in lines)
 
 
 def test_the_summary_matches_the_results():
-    assert problems() == []
-
-
-def test_every_digit_of_the_summary_is_covered():
-    said = [*figures.statements(figures.Results(ROOT / "results")), *REAL_FACTS]
-    text = figures.squash(SUMMARY)
-    spans = [m.span() for p in said for m in figures.exactly(figures.squash(p)).finditer(text)]
-    assert [text[max(0, i - 20) : i + 20] for i, c in enumerate(text) if c.isdigit() and not any(a <= i < b for a, b in spans)] == []
+    assert problems() == ""
 
 
 @pytest.mark.parametrize(
@@ -55,6 +48,14 @@ def test_every_digit_of_the_summary_is_covered():
         ("only the Texas applicant with", "only the Delaware applicant with"),
         ("too many people had no unearned income", "too few people had no unearned income"),
         ("| 2 | 170 |", "| 11 | 170 |"),
+        ("fixed, every result stays the same", "fixed, not every result stays the same"),
+        ("and none of our applicants has", "and each of our applicants has"),
+        ("payments in these tests, so", "payments in some of these tests, so"),
+        ("would deduct less for medical care", "would deduct more for medical care"),
+        ("returns to its earlier level. The", "rises by half the levy. The"),
+        ("rules for new admissions to every family", "rules for new admissions to no family"),
+        ("ARC exempts older people", "ARC exempts younger people"),
+        ("ARC's $3,600, and six-fortieths of it, $540 |", "ARC's $3,700, and six-fortieths of it, $555 |"),
     ],
 )
 def test_changed_words_and_headings_are_caught(old, new):
@@ -62,11 +63,135 @@ def test_changed_words_and_headings_are_caught(old, new):
     assert problems(text=SUMMARY.replace(old, new))
 
 
+# One change to the results for each claim that words make: the claim that must be reported as no longer true.
+def put(table, keys, **values):
+    """Set columns of the rows with these keys."""
+
+    def change(r):
+        rows = getattr(r, table)
+        for key in keys:
+            for name, value in values.items():
+                assert rows[key][name] != value
+                rows[key][name] = value
+
+    return change
+
+
+def everywhere(case, states=figures.MOOP_STATES):
+    return [(case, st) for st in states]
+
+
+def owe(k, **added):
+    def change(r):
+        for name, amount in added.items():
+            r.nation[k][name] += amount
+
+    return change
+
+
+def group(name, k, key, **values):
+    return lambda r: r.by[name, k][key].update(values)
+
+
+def given(case_state, who, **values):
+    def change(r):
+        for name, value in values.items():
+            r.inputs[case_state]["people"][who][name] = {"2026": value}
+
+    return change
+
+
+def house(value):
+    def change(r):
+        for st in figures.MOOP_STATES:
+            r.inputs[f"{SNAP}:{st}"]["spm_units"]["spm_unit"]["receives_housing_assistance"]["2026"] = value
+
+    return change
+
+
+def pays(b, **values):
+    return lambda r: [row.update(values) for key, row in r.benefit.items() if key[3] == b]
+
+
+who = "applicant"
+couples = [(c, st, who) for c in figures.COUPLES for st in ("TX", "DE")]
+couples_wa = [(c, "WA", who) for c in figures.COUPLES]
+FALSE_CLAIMS = {
+    "We estimate that employers, workers and the self-employed would pay": owe("arc_exempt_60", surcharge_total=-160e9),
+    "about four-fifths of each levy": owe("arc_exempt_60", group_net_income=50e9),
+    "households would owe less in existing taxes": owe(H, group_existing_payroll_taxes=-3.5e9, group_state_local_income_tax=3.5e9),
+    "receive slightly more in benefits": owe(H, group_premium_tax_credit=-1e9, group_benefits=1e9),
+    "| Total levy |": owe(A, group_existing_payroll_taxes=-9e9, group_state_local_income_tax=9e9),
+    "We simulate 2026 without advancing": lambda r: r.meta["arc_exempt_60"]["bases"].update(share_people_age_differs_2024_2026=0.1),
+    "Because we don't advance ages": lambda r: r.meta[A]["bases"].update(share_people_age_differs_2024_2026=0.1),
+    "levy included, returns to its earlier level": owe("arc_exempt_61", employer_cost_gap=5e9),
+    "so ARC's levy on workers 65 and older comes to nothing": group("worker_age", A, "62-64", surcharge_total=1e9),
+    "Rows from wages to benefits sum": owe(H, group_health_costs=1e9),
+    "Employers cut wages by less than their share": owe(H, group_wages=40e9),
+    "We count that saving": owe(H, group_benefits=1e9),
+    "about a tenth of each levy": owe(H, group_federal_income_tax=8e9),
+    "but keep them in the count": group("decile", A, "3", liable_workers=1e12),
+    "through younger workers in those households": group("head_age", A, "65+", surcharge_total=0.0),
+    "in the same places": group("state", A, "UT", net_burden_per_worker=1.0),
+    "among our constructed cases, a single": given("single_modest:TX", who, medicaid_ltss_setting="UNKNOWN"),
+    "The run failed an income check": lambda r: r.piece_b["checks"]["4_income_default_plausible"].update(passes=True),
+    "two and a half times that rate": put("screen", [("single_modest", "TX", who)], countable_income="1590.0"),
+    "has a qualified income trust": given("single_modest:TX", who, medicaid_ltss_unearned_income_deposited_to_qit=100.0),
+    "unless the row says otherwise": put("screen", [("single_home_900k", "TX", who)], resources_tested="1400.0"),
+    "Couples with a spouse of 58 or 63": put("screen", [("couple_spouse_58", "WA", who)], passes="False"),
+    "which all three states exempt": put("screen", couples_wa, equity_exception="False"),
+    "Texas and Delaware let the spouse keep": put("screen", couples, resource_gap="-25000.0"),
+    "Washington sets a state minimum": put("screen", couples_wa, resource_gap="14000.0"),
+    "qualify as medically needy while": given("single_above_300:WA", who, medicaid_ltss_cost_of_care=3_200.0),
+    "they would fail by": put("screen", [(figures.LOW_COST, "WA", who)], passes="True"),
+    "on two individual budgets in Washington": put("screen", [(figures.FACILITY, "WA", "spouse")], unit_size="2"),
+    "and nothing for a 63-year-old": put("levies", [("couple_spouse_63", st, A) for st in figures.SCREEN_STATES], surcharge_employee="100.0"),
+    "every result stays the same under either levy": put("levies", [("single_modest", "TX", H)], screen_unchanged="False"),
+    "every result would hold with a benefit": put("benefit", [("single_modest", "TX", who, SIX)], passes_with_235h_disregard="False"),
+    "every Washington applicant who now passes": put("benefit", [("single_modest", "TX", who, FULL)], passes_if_counted_as_income="True"),
+    "The six-quarter benefit comes to": pays(SIX, monthly_benefit="555.0"),
+    "only the Texas applicant with": put("benefit", [("single_modest", "DE", who, SIX)], passes_if_counted_as_income="False"),
+    "every unmarried applicant who now passes": put("benefit", [("single_modest", "TX", who, SIX)], passes_if_one_month_saved_counted_as_resource="True"),
+    "would deduct less for medical care": put("moop", [(HUD, "TX")], ref_fed_med_deduction="12000.0"),
+    "of their saving on care to higher income taxes": put("moop", [(HIGH, "DE")], cut_state_income_tax_change="0.0"),
+    "or by all it spends": put("moop", [(MID, "TX")], moop_reduction="40000.0"),
+    "The four retirees, each single": lambda r: r.inputs[f"{MID}:TX"]["people"].update(spouse={}),
+    "The retiree on SNAP without a voucher receives": house(True),
+    "with or without the payment": put("moop", everywhere(LEVY_ONLY), arc_surcharge="1600.0"),
+    "loses its share of the cut only to income taxes": put("moop", [(BOTH, "TX")], cut_fed_income_tax_change="100.0"),
+    "New Jersey pays at least $95": put("moop", [(SNAP, "NJ")], ref_snap="1200.0"),
+    "Their share of rent would rise": put("moop", [(HUD, "TX"), (HUD, "DE")], ref_tenant_rent="2000.0"),
+    "to cover all out-of-pocket costs": put("moop", [(HUD, "TX")], remaining_moop="100.0"),
+}
+
+
+@functools.cache
+def loaded():
+    return figures.Results(RESULTS)
+
+
+def false_claims(change) -> list[str]:
+    results = copy.deepcopy(loaded())
+    change(results)
+    return [s for s, holds in figures.statements(results).items() if holds is not None and not holds]
+
+
+@pytest.mark.parametrize("claim", FALSE_CLAIMS)
+def test_a_claim_the_results_no_longer_support_is_caught(claim):
+    assert false_claims(lambda r: None) == []
+    assert any(claim in s for s in false_claims(FALSE_CLAIMS[claim]))
+
+
+def test_every_worded_claim_has_a_change_that_makes_it_false():
+    claims = [s for s, holds in figures.statements(figures.Results(RESULTS)).items() if holds is not None]
+    assert [s[:60] for s in claims if not any(claim in s for claim in FALSE_CLAIMS)] == []
+
+
 def edited(tmp_path, name, change):
     """A copy of the results with one CSV's rows, or one JSON file, changed."""
     folder = tmp_path / "results"
     shutil.rmtree(folder, ignore_errors=True)
-    shutil.copytree(ROOT / "results", folder, ignore=shutil.ignore_patterns("*.npz"))
+    shutil.copytree(RESULTS, folder, ignore=shutil.ignore_patterns("*.npz"))
     path = folder / name
     if name.endswith(".json"):
         data = json.loads(path.read_text())
@@ -84,9 +209,17 @@ def edited(tmp_path, name, change):
     return folder
 
 
-def flip(pick, column):
+MOOP = "moop_offsets/moop_offsets.csv"
+
+
+def test_a_copy_of_the_results_with_no_change_passes(tmp_path):
+    assert problems(edited(tmp_path, MOOP, lambda rows: rows)) == ""
+    assert problems(edited(tmp_path, "households/meta.json", lambda meta: None)) == ""
+
+
+def flip(cases, column):
     def change(rows):
-        found = [r for r in rows if pick(r)]
+        found = [r for r in rows if r["case"] in cases]
         assert found and all(float(r[column]) for r in found)
         for r in found:
             r[column] = str(-float(r[column]))
@@ -95,58 +228,81 @@ def flip(pick, column):
     return change
 
 
-MOOP = "moop_offsets/moop_offsets.csv"
-
-
 @pytest.mark.parametrize(
     ("case", "column"),
     [
-        ("itemizing_retiree_middle", "fed_income_tax_change"),
-        ("itemizing_retiree_middle", "incremental_moop_clawback"),
-        ("itemizing_retiree_high", "fed_income_tax_change"),
-        ("modest_retiree_snap_min", "snap_change"),
-        ("modest_retiree_snap_min", "moop_reduction"),
-        ("modest_retiree_snap_hud_full", "snap_change"),
-        ("modest_retiree_snap_hud_full", "spm_net_income_change"),
-        ("couple_both_in_effect_arc", "arc_surcharge"),
-        ("couple_both_in_effect_arc", "oop_savings"),
+        (MID, "cut_fed_income_tax_change"),
+        (MID, "incremental_moop_clawback"),
+        (SNAP, "snap_change"),
+        (SNAP, "moop_reduction"),
+        (HUD, "snap_change"),
+        (HUD, "ref_tenant_rent"),
+        (HUD, "spm_net_income_change"),
+        (BOTH, "arc_surcharge"),
+        (BOTH, "oop_savings"),
     ],
 )
 def test_an_effect_that_changes_direction_is_caught(tmp_path, case, column):
-    assert problems(edited(tmp_path, MOOP, flip(lambda r: r["case"] == case, column)))
-
-
-@pytest.mark.parametrize("column", ["income_gap", "resource_gap", "equity_gap"])
-def test_a_screen_gap_that_changes_sign_is_caught(tmp_path, column):
-    case = {"income_gap": "single_modest", "resource_gap": "couple_spouse_63", "equity_gap": "single_home_900k"}[column]
-    assert problems(edited(tmp_path, "households/screen.csv", flip(lambda r: r["case"] == case, column)))
-
-
-@pytest.mark.parametrize("name", ["screen", "levies", "benefit_235h"])
-def test_a_missing_or_repeated_household_row_is_caught(tmp_path, name):
-    file = f"households/{name}.csv"
-    for change in (lambda rows: rows[1:], lambda rows: rows[:-1], lambda rows: [*rows, rows[0]]):
-        assert problems(edited(tmp_path, file, change))
-
-
-def test_missing_full_benefit_rows_or_groups_are_caught(tmp_path):
-    assert problems(edited(tmp_path, "households/benefit_235h.csv", lambda rows: [r for r in rows if not r["benefit"].startswith("full")]))
-    assert problems(edited(tmp_path, MOOP, lambda rows: rows[1:]))
-    assert problems(edited(tmp_path, "financing/arc_exempt_62/by_state.csv", lambda rows: [r for r in rows if r["state"] != "MT"]))
-    assert problems(edited(tmp_path, "financing/hr4289/by_decile.csv", lambda rows: rows[1:]))
+    assert "goes the other way" in problems(edited(tmp_path, MOOP, flip([case], column)))
 
 
 @pytest.mark.parametrize(
-    ("state", "case", "column", "value"),
+    ("cases", "column", "report"),
     [
-        ("DE", "single_modest", "resource_threshold", "2200.0"),
-        ("DE", "single_modest", "resource_gap", "700.0"),
-        ("DE", "single_modest", "equity_limit", "900000"),
-        ("WA", "couple_same_facility", "unit_size", "2"),
-        ("TX", "couple_spouse_58", "csra", "30000.0"),
+        (["single_modest"], "income_gap", "doesn't pass or fail on its income"),
+        (figures.COUPLES, "resource_gap", "the couples' excess goes the other way"),
+        (["single_home_900k"], "equity_gap", "doesn't pass or fail on its equity"),
     ],
 )
-def test_a_resource_amount_the_prose_covers_is_caught(tmp_path, state, case, column, value):
+def test_a_screen_gap_that_changes_sign_is_caught(tmp_path, cases, column, report):
+    assert report in problems(edited(tmp_path, "households/screen.csv", flip(cases, column)))
+
+
+@pytest.mark.parametrize("name", ["households/screen.csv", "households/levies.csv", "households/benefit_235h.csv", "financing/hr4289/by_decile.csv", MOOP])
+def test_a_missing_or_repeated_row_is_caught(tmp_path, name):
+    assert "lacks" in problems(edited(tmp_path, name, lambda rows: rows[1:]))
+    assert "repeats a row" in problems(edited(tmp_path, name, lambda rows: [*rows, rows[0]]))
+
+
+def test_missing_full_benefits_and_a_wrong_state_are_caught(tmp_path):
+    assert "lacks" in problems(edited(tmp_path, "households/benefit_235h.csv", lambda rows: [r for r in rows if not r["benefit"].startswith("full")]))
+    swapped = edited(tmp_path, "financing/arc_exempt_62/by_state.csv", lambda rows: [{**r, "state": r["state"].replace("MT", "PR")} for r in rows])
+    assert "lacks [('MT',)] and has [('PR',)]" in problems(swapped)
+
+
+@pytest.mark.parametrize(
+    ("name", "column", "report"),
+    [
+        ("worker_age", "surcharge_per_worker", "divides a levy"),
+        ("worker_age", "surcharge_total", "doesn't add up"),
+        ("state", "surcharge_employer", "leaves out part"),
+        ("head_age", "net_burden_per_worker", "isn't its fall in net income"),
+    ],
+)
+def test_a_breakdown_that_isnt_the_whole_levy_over_all_workers_is_caught(tmp_path, name, column, report):
+    def change(rows):
+        rows[-1][column] = str(float(rows[-1][column]) / 2 + 5)
+        return rows
+
+    assert report in problems(edited(tmp_path, f"financing/hr4289/by_{name}.csv", change))
+
+
+def test_a_breakdown_from_another_scenario_is_caught(tmp_path):
+    folder = edited(tmp_path, MOOP, lambda rows: rows)
+    shutil.copy(folder / "financing/arc_exempt_61/by_decile.csv", folder / "financing/arc_exempt_62/by_decile.csv")
+    assert "arc_exempt_62's by_decile.csv doesn't add up" in problems(folder)
+
+
+@pytest.mark.parametrize(
+    ("state", "case", "column", "value", "report"),
+    [
+        ("DE", "single_modest", "resource_threshold", "2200.0", "a single applicant's resource limit isn't one value"),
+        ("DE", "single_modest", "resource_gap", "700.0", "Single applicants, all 80"),
+        ("DE", "single_modest", "equity_limit", "900000", "DE's equity limit isn't one value"),
+        ("TX", "couple_spouse_58", "csra", "30000.0", "the couples' csra in TX isn't one value"),
+    ],
+)
+def test_a_resource_amount_the_prose_covers_is_caught(tmp_path, state, case, column, value, report):
     def change(rows):
         found = [r for r in rows if (r["state"], r["case"]) == (state, case)]
         assert found and all(r[column] != value for r in found)
@@ -154,43 +310,58 @@ def test_a_resource_amount_the_prose_covers_is_caught(tmp_path, state, case, col
             r[column] = value
         return rows
 
-    assert problems(edited(tmp_path, "households/screen.csv", change))
+    assert report in problems(edited(tmp_path, "households/screen.csv", change))
+
+
+OTHER_ENGINE = {"policyengine-us": "2.154.3", "policyengine-core": "3.49.41"}
 
 
 @pytest.mark.parametrize(
-    ("scenario", "name", "value"),
+    ("file", "name", "value", "report"),
     [
-        ("arc_exempt_62", "exempt_age", 61),
-        ("arc_exempt_60", "exempt_age", None),
-        ("arc_all_workers", "exempt_age", 65),
-        ("hr4289", "rates", {"employee": 0.003, "employer": 0.004, "self_employment": 0.006}),
-        ("arc_exempt_59", "year", 2027),
-        ("arc_exempt_63", "dataset_sha256_checked", "other"),
-        ("arc_exempt_61", "versions", {"policyengine-us": "2.154.3", "policyengine-core": "3.49.41"}),
-        ("arc_exempt_59", "scenario", "arc_exempt_62"),
+        ("financing/arc_exempt_62", "exempt_age", 61, "exempts workers from 61"),
+        ("financing/arc_exempt_60", "exempt_age", None, "exempts workers from None"),
+        ("financing/arc_all_workers", "exempt_age", 65, "exempts workers from 65"),
+        ("financing/hr4289", "rates", {"employee": 0.003, "employer": 0.004, "self_employment": 0.006}, "ran at"),
+        ("financing/arc_exempt_59", "year", 2027, "is for 2027"),
+        ("financing/arc_exempt_63", "dataset_sha256_checked", "other", "differ on dataset_sha256_checked"),
+        ("financing/arc_exempt_61", "versions", OTHER_ENGINE, "differ on versions"),
+        ("financing/arc_exempt_59", "scenario", "arc_exempt_62", "is for arc_exempt_62"),
+        ("financing/arc_exempt_63", "finished_utc", "2027-01-15T12:00:00Z", "Figures as of 15 January 2027"),
+        ("households", "versions", OTHER_ENGINE, "households and hr4289 differ on versions"),
+        ("households", "month", "2026-08", "the screen didn't run for July 2026"),
+        ("households", "levies", {}, "the households paid"),
+        ("moop_offsets", "versions", OTHER_ENGINE, "moop_offsets and hr4289 differ on versions"),
+        ("moop_offsets", "policyengine_us_commit", "other", "differ on policyengine_us_commit"),
+        ("moop_offsets", "levies", {}, "the couple paid"),
     ],
 )
-def test_a_scenario_run_with_other_settings_is_caught(tmp_path, scenario, name, value):
+def test_a_run_with_other_settings_is_caught(tmp_path, file, name, value, report):
     def change(meta):
         assert meta[name] != value
         meta[name] = value
 
-    assert problems(edited(tmp_path, f"financing/{scenario}/meta.json", change))
+    assert report in problems(edited(tmp_path, f"{file}/meta.json", change))
 
 
-def test_a_population_run_that_passes_the_income_check_is_caught(tmp_path):
-    def change(validation):
-        validation["checks"]["4_income_default_plausible"]["passes"] = True
+def test_the_command_fails_on_each_kind_of_problem(tmp_path, monkeypatch, capsys):
+    def run(results=RESULTS, text=SUMMARY):
+        summary = tmp_path / "summary.md"
+        summary.write_text(text)
+        monkeypatch.setattr("sys.argv", ["check", "--results", str(results), "--summary", str(summary)])
+        return figures.main(), capsys.readouterr().out
 
-    assert problems(edited(tmp_path, "population/validation.json", change))
+    code, out = run()
+    assert code == 0 and "The summary matches" in out
+    code, out = run(text=SUMMARY.replace("four-fifths", "one-fifth"))
+    assert code == 1 and "The summary should say, once (1)" in out
+    code, out = run(text=SUMMARY + "\nAnd 12 more.\n")
+    assert code == 1 and "The summary should say" not in out and "+And 12 more." in out
+    code, out = run(results=edited(tmp_path, "population/validation.json", pass_income_check))
+    assert code == 1 and "No longer true of the results (1)" in out and "Differs" not in out
+    code, out = run(results=edited(tmp_path, MOOP, lambda rows: rows[1:]))
+    assert code == 1 and "NOT checked" in out
 
 
-def test_the_command_reports_a_failure(tmp_path, monkeypatch, capsys):
-    wrong = tmp_path / "summary.md"
-    wrong.write_text(re.sub("four-fifths", "one-fifth", SUMMARY))
-    for summary, code in ((ROOT / "docs" / "brookings-ltss-summary.md", 0), (wrong, 1)):
-        monkeypatch.setattr("sys.argv", ["check", "--results", str(ROOT / "results"), "--summary", str(summary)])
-        assert figures.main() == code
-    monkeypatch.setattr("sys.argv", ["check", "--results", str(edited(tmp_path, MOOP, lambda rows: rows[1:]))])
-    assert figures.main() == 1
-    assert "NOT checked" in capsys.readouterr().out
+def pass_income_check(validation):
+    validation["checks"]["4_income_default_plausible"]["passes"] = True

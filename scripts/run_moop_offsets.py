@@ -87,6 +87,12 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
     clawback_pct = (100.0 * inc_moop_clawback / delta_moop) if delta_moop > 0 else 0.0
     total_spm_gain = d_spm_net
 
+    # The four changes behind that clawback, measured the same way.
+    cut = {
+        f"cut_{name}_change": scalar(ref, variable) - scalar(base_arc, variable)
+        for name, variable in {"fed_income_tax": "income_tax", "state_income_tax": "state_income_tax", "snap": "snap", "hud_assistance": "housing_assistance"}.items()
+    }
+
     return {
         "case": case.name,
         "description": case.description,
@@ -113,6 +119,7 @@ def eval_case(case: mo.MoopCase, state: str, oop_offset_share: float) -> dict:
         "hud_assistance_change": d_hud,
         "household_net_income_change": d_hh_net,
         "incremental_moop_clawback": inc_moop_clawback,
+        **cut,
         "spm_moop_change": d_moop_actual,
         "spm_net_income_change": total_spm_gain,
         "oop_savings": unreimbursed_oop_savings,
@@ -145,6 +152,7 @@ def main() -> int:
         "states": list(mo.STATES),
         "cases": [c.name for c in mo.CASES],
         "rows": len(rows),
+        "levies": {ARC.name: ARC.settings},
         "finished_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     (args.out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True))

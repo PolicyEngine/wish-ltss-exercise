@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -74,10 +75,11 @@ def test_the_installed_engine_must_match_the_pinned_commit():
         build.check_package({**report, "package_matches_commit": False})
 
 
-def committed(*names):
+def committed(*names, parse=True):
     if not (SCRIPT.parents[1] / "results" / "TABLES.md").exists():
         pytest.skip("results/ was deleted for a rerun")
-    return [json.loads((SCRIPT.parents[1] / "results" / name).read_text()) for name in names]
+    texts = [(SCRIPT.parents[1] / "results" / name).read_text() for name in names]
+    return [json.loads(text) for text in texts] if parse else texts
 
 
 def test_the_second_route_is_compared_again():
@@ -111,12 +113,63 @@ def test_piece_b_is_refused_unless_its_rule_lets_it_be_published():
         "records_with_a_missing_amount": 0,
     }
     stamp = {key: metas()["households"][key] for key in ("versions", "policyengine_us_commit")}
-    good = {**stamp, "input_checks": {"screen_default_against_ssi_gross": report}}
-    build.check_population([good, good], {"results_may_be_published": True})
+    stamp |= {"dataset_sha256_checked": pins.DATASET_SHA256, "input_checks": {"screen_default_against_ssi_gross": report}}
+    first, second = ({**stamp, "pass": n, "finished_utc": f"t{n}"} for n in (1, 2))
+    validation = {
+        "results_may_be_published": True,
+        "checks": {"5_done_by_16_december": {"all_timestamps": {"pass1": "t1", "pass2": "t2"}}},
+    }
+    build.check_population([first, second], validation)
     with pytest.raises(RuntimeError, match="validation.json says"):
-        build.check_population([good, good], {"results_may_be_published": False})
-    for bad in ({"input_checks": {}}, {"input_checks": {"screen_default_against_ssi_gross": {**report, "records_with_a_missing_amount": 1}}}):
+        build.check_population([first, second], {**validation, "results_may_be_published": False})
+    for bad in ({}, {"screen_default_against_ssi_gross": {**report, "records_with_a_missing_amount": 1}}):
         with pytest.raises(RuntimeError, match="don't explain"):
-            build.check_population([good, {**good, **bad}], {"results_may_be_published": True})
+            build.check_population([first, {**second, "input_checks": bad}], validation)
     with pytest.raises(RuntimeError, match="population pass ran on"):
-        build.check_population([{**good, "policyengine_us_commit": "other"}, good], {"results_may_be_published": True})
+        build.check_population([{**first, "policyengine_us_commit": "other"}, second], validation)
+    with pytest.raises(RuntimeError, match="pass2.json holds pass 1"):
+        build.check_population([first, first], validation)
+    with pytest.raises(RuntimeError, match="on data file other"):
+        build.check_population([{**first, "dataset_sha256_checked": "other"}, second], validation)
+    with pytest.raises(RuntimeError, match="another run than pass2.json"):
+        build.check_population([first, {**second, "finished_utc": "t3"}], validation)
+
+
+def change_json(name, change):
+    def edit(folder):
+        data = json.loads((folder / name).read_text())
+        change(data)
+        (folder / name).write_text(json.dumps(data))
+
+    return edit
+
+
+@pytest.mark.parametrize(
+    ("edit", "report"),
+    [
+        (lambda folder: None, None),
+        (change_json("households/meta.json", lambda m: m.update(year=2027)), "households has year"),
+        (change_json("pins.json", lambda m: m.update(package_matches_commit=False)), "doesn't match its pinned commit"),
+        (change_json("financing/arc_exempt_62/meta.json", lambda m: m.update(exempt_age=61)), "arc_exempt_62 ran as"),
+        (change_json("direct_totals/check.json", lambda m: m.update(all_agree=False)), "isn't the comparison"),
+        (change_json("population/validation.json", lambda m: m.update(results_may_be_published=False)), "validation.json says"),
+        (lambda f: shutil.copy(f / "financing/arc_exempt_61/by_decile.csv", f / "financing/arc_exempt_62"), "arc_exempt_62's by_decile.csv"),
+        (lambda f: (f / "financing/hr4289/meta.json").unlink(), "H.R. 4289's results are missing"),
+    ],
+)
+def test_the_command_makes_each_check(tmp_path, monkeypatch, edit, report):
+    """TABLES.md is written only if every check passes, so a check that main() stopped making would show here."""
+    committed("TABLES.md", parse=False)
+    folder = tmp_path / "results"
+    shutil.copytree(SCRIPT.parents[1] / "results", folder, ignore=shutil.ignore_patterns("*.npz"))
+    before = (folder / "TABLES.md").read_text()
+    (folder / "TABLES.md").unlink()
+    edit(folder)
+    monkeypatch.setattr(build, "RESULTS", folder)
+    if report is None:
+        assert build.main() == 0
+        assert (folder / "TABLES.md").read_text() == before
+        return
+    with pytest.raises(RuntimeError, match=report):
+        build.main()
+    assert not (folder / "TABLES.md").exists()

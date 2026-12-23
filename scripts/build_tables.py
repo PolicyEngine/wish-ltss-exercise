@@ -134,11 +134,16 @@ def check_package(report: dict) -> None:
 def check_scenarios(metas: dict[str, dict]) -> None:
     """Fail unless each run used the cutoff and rates its label promises."""
     for name, meta in metas.items():
-        levy = LEVIES[name]
-        rates = {"employee": levy.employee, "employer": levy.employer, "self_employment": levy.self_employment}
-        cutoff = levy.exempt_age if levy.has_exemption else None
-        if (meta["scenario"], meta["exempt_age"], meta["rates"]) != (name, cutoff, rates):
+        if (meta["scenario"], {key: meta[key] for key in ("rates", "exempt_age")}) != (name, LEVIES[name].settings):
             raise RuntimeError(f"{name} ran as {meta['scenario']}, exempting {meta['exempt_age']}, at {meta['rates']}")
+
+
+def check_breakdowns(name: str, run: dict) -> None:
+    """Fail unless each breakdown adds up to the scenario's national levy."""
+    for key in ("decile", "state", "head_age", "worker_age"):
+        gap = run[key]["surcharge_total"].sum() - run["meta"]["national"]["surcharge_total"]
+        if not abs(gap) < 1:
+            raise RuntimeError(f"{name}'s by_{key}.csv is ${gap:,.0f} off its national levy")
 
 
 def check_second_route(meta: dict, baseline: dict, reform: dict, check: dict) -> None:
@@ -152,7 +157,11 @@ def check_second_route(meta: dict, baseline: dict, reform: dict, check: dict) ->
 
 def check_population(passes: list[dict], validation: dict) -> None:
     """Fail unless piece B ran on the pins and its rule lets the results be published."""
-    for meta in passes:
+    for number, meta in enumerate(passes, 1):
+        if meta["pass"] != number or meta["dataset_sha256_checked"] != pins.DATASET_SHA256:
+            raise RuntimeError(f"pass{number}.json holds pass {meta['pass']} on data file {meta['dataset_sha256_checked']}")
+        if validation["checks"]["5_done_by_16_december"]["all_timestamps"][f"pass{number}"] != meta["finished_utc"]:
+            raise RuntimeError(f"validation.json covers another run than pass{number}.json")
         found = (meta["versions"], meta["policyengine_us_commit"])
         wanted = {"policyengine-us": pins.POLICYENGINE_US_VERSION, "policyengine-core": pins.POLICYENGINE_CORE_VERSION}
         if found != (wanted, pins.POLICYENGINE_US_COMMIT):
@@ -681,10 +690,13 @@ def main() -> int:
         metas[folder] = json.loads((RESULTS / folder / "meta.json").read_text())
     check_sources(metas)
     check_package(json.loads((RESULTS / "pins.json").read_text()))
-    if "hr4289" in runs:
-        direct = [json.loads((RESULTS / "direct_totals" / f"{f}.json").read_text()) for f in ("baseline", "reform", "check")]
-        check_second_route(runs["hr4289"]["meta"], *direct)
+    if "hr4289" not in runs:
+        raise RuntimeError("H.R. 4289's results are missing, so the two routes can't be compared")
+    direct = [json.loads((RESULTS / "direct_totals" / f"{f}.json").read_text()) for f in ("baseline", "reform", "check")]
+    check_second_route(runs["hr4289"]["meta"], *direct)
     check_scenarios({name: run["meta"] for name, run in runs.items()})
+    for name, run in runs.items():
+        check_breakdowns(name, run)
     piece_b = {f: json.loads((RESULTS / "population" / f"{f}.json").read_text()) for f in ("pass1", "pass2", "validation")}
     check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["validation"])
     parts = ["# Results\n"]

@@ -875,8 +875,9 @@ def main() -> int:
             "runs_where_a_gap_contradicts_the_screen": disagreements,
         },
         # The rule's additions of 23 December 2026: no piece B result from this engine
-        # is published unless losses and rounding explain the income difference.
-        "results_may_be_published": difference_explained,
+        # is published unless losses and rounding explain the income difference and
+        # checks 0 to 3 pass. Check 4 is the one those additions excuse.
+        "results_may_be_published": difference_explained and all(c["passes"] for name, c in checks.items() if name[0] in "0123"),
         "population_figures_may_be_cited": validated and ownership_ok and difference_explained,
         "written_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

@@ -93,6 +93,14 @@ class Levy:
     def has_exemption(self) -> bool:
         return self.exempt_age < NOBODY_EXEMPT
 
+    @property
+    def settings(self) -> dict:
+        """Its rates and cutoff, as each run's meta.json records them."""
+        return {
+            "rates": {"employee": self.employee, "employer": self.employer, "self_employment": self.self_employment},
+            "exempt_age": self.exempt_age if self.has_exemption else None,
+        }
+
 
 HR4289 = Levy(
     "hr4289",

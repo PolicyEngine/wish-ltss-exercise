@@ -256,13 +256,15 @@ def test_unmodeled_over_one_percent_or_unexplained_fails_check_3(tmp_path, monke
     assert not validation["checks"]["3_unmodeled_under_1pct"]["passes"]
     assert not validation["validated"]
     assert not validation["population_figures_may_be_cited"]
+    assert validation["checks"]["4_income_default_plausible"]["screen_default_difference_explained"]
+    assert not validation["results_may_be_published"]
 
 
 def test_the_income_difference_is_explained_only_by_losses_and_rounding(tmp_path, monkeypatch):
     fine = EXPLAINED
 
     def explained(first, second):
-        made_up(tmp_path)
+        made_up(tmp_path, seed=3)  # seed 0's ownership gap is over 5 points, which alone blocks citation
         for number, report in ((1, first), (2, second)):
             path = tmp_path / f"pass{number}.json"
             meta = json.loads(path.read_text())
@@ -272,6 +274,7 @@ def test_the_income_difference_is_explained_only_by_losses_and_rounding(tmp_path
         answer = validation["checks"]["4_income_default_plausible"]["screen_default_difference_explained"]
         assert f"SSI's gross income: {'yes' if answer else 'no'}." in (tmp_path / "TABLES.md").read_text()
         assert validation["validated"]  # not one of the rule's checks
+        assert validation["close_enough"]["ownership"]["passes"]
         assert validation["results_may_be_published"] == validation["population_figures_may_be_cited"] == answer
         return answer
 

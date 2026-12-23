@@ -78,6 +78,13 @@ def test_the_2026_home_equity_limits_are_the_ones_the_readme_states():
     assert "$752,000" in readme and "$1,130,000" in readme
 
 
+def test_the_screen_has_the_30_states_the_summary_counts():
+    financial = system.parameters("2026-07-01").gov.hhs.medicaid.eligibility.long_term_care.financial
+    states = {name for name in financial._children if len(name) == 2 and "special_income_limit" in financial[name]._children}
+    assert len(states) == 30 and {"tx", "de", "wa"} <= states
+    assert (ROOT / "docs/brookings-ltss-summary.md").read_text().count("30 states") == 2
+
+
 def test_the_readme_names_the_pins():
     readme = (ROOT / "README.md").read_text()
     for pin in (pins.POLICYENGINE_US_VERSION, pins.POLICYENGINE_US_COMMIT, pins.POLICYENGINE_CORE_VERSION):

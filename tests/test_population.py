@@ -339,7 +339,7 @@ def test_gap_disagreements_catches_nonfinite_and_exact_ties():
     assert got == {"income": 2, "resource": 1}
 
 
-def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():
+def screen_script():
     import importlib.util
     from pathlib import Path
 
@@ -347,7 +347,28 @@ def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():
     spec = importlib.util.spec_from_file_location("run_population_screen", path)
     run = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(run)
+    return run
 
+
+def test_only_losses_may_separate_the_screens_default_from_ssi_gross_income():
+    run = screen_script()
+    sources = {"social_security": np.array([24_000.0, 12_000.0, 0.0]), "rental_income": np.array([0.0, -6_000.0, -600.0])}
+    gross = sum(sources.values())
+    floored = np.array([2_000.0, 1_000.0, 0.0])
+    report = run.default_against_gross(floored, gross, sources)
+    assert report == {
+        "records_that_differ": 2,
+        "records_that_differ_without_a_loss": 0,
+        "largest_gap_from_floored_sources": 0.0,
+        "records_with_a_loss_by_source": {"rental_income": 2},
+    }
+    unexplained = run.default_against_gross(floored + np.array([5.0, 0.0, 0.0]), gross, sources)
+    assert unexplained["records_that_differ_without_a_loss"] == 1
+    assert unexplained["largest_gap_from_floored_sources"] == 5.0
+
+
+def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():
+    run = screen_script()
     weight = np.ones(100)
     fine = np.where(np.arange(100) < 14, 0.0, 2_500.0)
     many_zeros = np.where(np.arange(100) < 15, 0.0, 2_500.0)

@@ -120,6 +120,29 @@ def screen_default_income(sim) -> np.ndarray:
     return values
 
 
+def default_against_gross(default, gross, sources) -> dict:
+    """Whether losses explain every gap between the screen's default and SSI's gross income.
+
+    The screen floors each source at zero before adding them up; SSI's gross
+    income adds losses in. `default` is monthly; `gross` and `sources` are annual.
+    """
+    floored = sum(np.maximum(v, 0.0) for v in sources.values()) / 12
+    has_loss = np.any([v < 0 for v in sources.values()], axis=0)
+    differs = np.abs(default - gross / 12) > 0.01
+    return {
+        "records_that_differ": int(differs.sum()),
+        "records_that_differ_without_a_loss": int(np.sum(differs & ~has_loss)),
+        "largest_gap_from_floored_sources": float(np.max(np.abs(default - floored), initial=0.0)),
+        "records_with_a_loss_by_source": {k: int(np.sum(v < 0)) for k, v in sources.items() if np.any(v < 0)},
+    }
+
+
+def unearned_sources(sim) -> list[str]:
+    """SSI's unearned sources and the ones it excludes, as ssi_gross_unearned_income reads them."""
+    income = sim.tax_benefit_system.parameters(f"{pop.YEAR}-01-01").gov.ssa.ssi.income
+    return list(dict.fromkeys([*income.sources.unearned, *income.exclusions.unearned_sources]))
+
+
 def income_summary(monthly, weight) -> dict:
     """The weighted median and zero share, and whether both lie in check 4's bands."""
     median = weighted_median(monthly, weight)
@@ -146,6 +169,9 @@ def input_checks(s, weight, care, sim) -> dict:
     # dividends since SSI's exclusion of them entered the model. The screen adds them back.
     written = income_summary(monthly, w)
     median, zero_share = written["median"], written["zero_share"]
+    default = screen_default_income(sim)[target]
+    gross = arr(sim.calculate("ssi_gross_unearned_income", pop.YEAR)).astype(np.float64)[target]
+    sources = {v: arr(sim.calculate(v, pop.YEAR)).astype(np.float64)[target] for v in unearned_sources(sim)}
     result = {
         "target_records_by_state": counts,
         "self_care_records_pooled": care_count,
@@ -156,8 +182,9 @@ def input_checks(s, weight, care, sim) -> dict:
         "income_default_weighted_median_monthly": round(median, 2),
         "income_default_weighted_share_zero": round(zero_share, 4),
         "income_check_passes": written["in_bands"],
-        "screen_default": income_summary(screen_default_income(sim)[target], w),
-        "ssi_gross": income_summary(arr(sim.calculate("ssi_gross_unearned_income", pop.YEAR))[target] / 12, w),
+        "screen_default": income_summary(default, w),
+        "ssi_gross": income_summary(gross / 12, w),
+        "screen_default_against_ssi_gross": default_against_gross(default, gross, sources),
     }
     return result
 

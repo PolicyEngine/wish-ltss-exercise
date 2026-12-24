@@ -348,9 +348,6 @@ def flip(cases, column):
     ("case", "column"),
     [
         (BOTH, "incremental_moop_clawback"),
-        (HUD, "ref_tenant_rent"),
-        (HUD, "spm_net_income_change"),
-        (BOTH, "arc_surcharge"),
     ],
 )
 def test_an_effect_that_changes_direction_is_caught(tmp_path, case, column):
@@ -455,6 +452,9 @@ def test_a_limit_that_differs_by_state_is_caught(tmp_path):
         (MOOP, HIGH, "TX", {"baseline_moop": "50000.0", "remaining_moop": "6800.0"}, "care costs aren't the input"),
         (MOOP, BOTH, "TX", {"apply_arc_levy": "False"}, "the wrong levy"),
         (MOOP, MID, "TX", {"arc_surcharge": "10.0"}, "the wrong levy"),
+        (MOOP, BOTH, "TX", {"arc_surcharge": "1600.0"}, "the levy isn't its rate times wages"),
+        (MOOP, HUD, "TX", {"spm_net_income_change": "9000.0"}, "resources don't change by the saving and net income"),
+        (MOOP, HUD, "TX", {"ref_tenant_rent": "6000.0"}, "rent's rise isn't the fall in housing assistance"),
     ],
 )
 def test_a_row_that_contradicts_itself_is_caught(tmp_path, file, case, state, values, report):
@@ -465,6 +465,21 @@ def test_a_row_that_contradicts_itself_is_caught(tmp_path, file, case, state, va
         return rows
 
     assert report in problems(edited(tmp_path, file, change))
+
+
+def test_a_levy_that_isnt_its_rate_times_wages_is_caught(tmp_path):
+    def change(part):
+        def raise_it(rows):
+            for r in rows:
+                if (r["case"], r["scenario"]) == ("couple_spouse_58", A):
+                    r[f"surcharge_{part}"] = "500.0"
+            return rows
+
+        return raise_it
+
+    for part in ("employee", "employer"):
+        assert f"the {part} levy under {A} isn't its rate times wages" in problems(edited(tmp_path, "households/levies.csv", change(part)))
+    assert "a self-employment levy on wages" in problems(edited(tmp_path, "households/levies.csv", change("self_employment")))
 
 
 @pytest.mark.parametrize(("file", "case"), [("households", "single_250_300:DE"), ("moop_offsets", f"{MID}:NJ")])

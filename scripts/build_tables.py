@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 import direct_totals
+import summarize_population
 from wish_ltss import pins, population
 from wish_ltss.scenarios import LEVIES
 
@@ -165,15 +166,20 @@ def check_second_route(meta: dict, baseline: dict, reform: dict, check: dict) ->
         raise RuntimeError("results/direct_totals/check.json isn't the comparison of these three files")
 
 
-def check_population(passes: list[dict], hand: dict, validation: dict) -> None:
+def check_population(passes: list[dict], hand: dict, tests: dict, validation: dict) -> None:
     """Fail unless piece B's files come from one run on the pins and its rule lets the results be published.
 
-    The rule's evidence is read again here, so the stored decision has to follow from it.
+    The income condition is worked out again from both passes, and the hand checks' and tests' own files
+    must give the answers validation.json has. ``tests`` is property_tests.xml as summarize_population.py reads it.
     """
     checks = validation["checks"]
     times = checks["5_done_by_16_december"]["all_timestamps"]
     if hand["finished_utc"] != times["hand_checks"]:
         raise RuntimeError("validation.json covers another run than hand_checks.json")
+    if hand["all_match"] is not True:
+        raise RuntimeError("a hand check in hand_checks.json doesn't match")
+    if tests != checks["2_property_tests_pass"]:
+        raise RuntimeError("validation.json covers another run than property_tests.xml")
     for number, meta in enumerate(passes, 1):
         if meta["pass"] != number or meta["dataset_sha256_checked"] != pins.DATASET_SHA256:
             raise RuntimeError(f"pass{number}.json holds pass {meta['pass']} on data file {meta['dataset_sha256_checked']}")
@@ -728,7 +734,8 @@ def main() -> int:
     for name, run in runs.items():
         check_breakdowns(name, run)
     piece_b = {f: json.loads((RESULTS / "population" / f"{f}.json").read_text()) for f in ("pass1", "pass2", "hand_checks", "validation")}
-    check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["hand_checks"], piece_b["validation"])
+    tests = summarize_population.junit(RESULTS / "population" / "property_tests.xml")
+    check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["hand_checks"], tests, piece_b["validation"])
     check_household_levies(metas["households"], metas["moop_offsets"])
     parts = ["# Results\n"]
     if runs:

@@ -101,6 +101,7 @@ class Results:
         self.inputs = {**read(homes / "inputs.json"), **read(moop / "inputs.json")}
         self.check_screen_rows()
         self.check_moop_rows()
+        self.check_levy_rows()
 
     def check_household(self, case: str, st: str) -> None:
         state = self.inputs[f"{case}:{st}"]["households"]["household"]["state_code"]
@@ -140,7 +141,12 @@ class Results:
             close(get("oop_savings"), get("moop_reduction"), "the saving isn't the cut")
             close(get("baseline_moop"), self.given(case, st, "applicant", "other_medical_expenses"), "care costs aren't the input")
             taxes_and_benefits = get("fed_income_tax_change") + get("state_income_tax_change") - get("snap_change") - get("hud_assistance_change")
-            if not levied:  # with a levy, the changes from current law include the levy's own
+            close(get("ref_tenant_rent") - get("base_tenant_rent"), -get("hud_assistance_change"), "rent's rise isn't the fall in housing assistance")
+            close(get("spm_net_income_change"), get("oop_savings") + get("household_net_income_change"), "resources don't change by the saving and net income")
+            if levied:
+                wages = self.given(case, st, "spouse", "employment_income") + get("wage_change")
+                close(get("arc_surcharge"), sum(ARC_RATES[p] for p in ("employee", "employer")) * wages, "the levy isn't its rate times wages")
+            else:  # with a levy, the changes from current law include the levy's own
                 close(get("household_net_income_change"), -taxes_and_benefits, "net income's change isn't its taxes' and benefits'")
                 close(get("household_net_income_change"), -get("incremental_moop_clawback"), "the loss isn't the fall in net income")
                 for name in ("fed_income_tax", "state_income_tax", "snap", "hud_assistance"):
@@ -180,6 +186,18 @@ class Results:
         last = max(m["finished_utc"] for m in (*self.meta.values(), self.home_meta, self.moop_meta, piece_b))
         day = datetime.fromisoformat(last).astimezone(ZoneInfo("America/New_York"))
         return f"{day.day} {day:%B %Y}"
+
+    def check_levy_rows(self) -> None:
+        """Each household levy is its rate times the wages of the members it covers, after the employer's cut."""
+        for (case, st, k), x in self.levies.items():
+            people = self.inputs[f"{case}:{st}"]["people"]
+            cutoff = self.meta[k]["exempt_age"]
+            covered = [who for who in people if cutoff is None or self.given(case, st, who, "age") < cutoff]
+            wages = sum(self.given(case, st, who, "employment_income") for who in covered) + float(x["wage_change"])
+            for part in ("employee", "employer"):
+                gap = abs(float(x[f"surcharge_{part}"]) - self.meta[k]["rates"][part] * wages)
+                need(gap < 0.01, f"{case} in {st}: the {part} levy under {k} isn't its rate times wages")
+            need(float(x["surcharge_self_employment"]) == 0, f"{case} in {st}: a self-employment levy on wages")
 
     def given(self, case: str, st: str, who: str, name: str) -> float:
         """An input the household was built with."""

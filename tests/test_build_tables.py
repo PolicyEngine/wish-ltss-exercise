@@ -115,25 +115,28 @@ def piece_b():
     stamp = {key: metas()["households"][key] for key in ("versions", "policyengine_us_commit")}
     stamp |= {"month": "2026-07", "dataset_sha256_checked": pins.DATASET_SHA256}
     passes = [{**stamp, "pass": n, "finished_utc": f"t{n}", "npz_sha256": f"h{n}", "input_checks": {"screen_default_against_ssi_gross": dict(report)}} for n in (1, 2)]
-    hand = {"finished_utc": "t3", "passes_checked": {str(n): {"finished_utc": f"t{n}", "npz_sha256": f"h{n}"} for n in (1, 2)}}
-    checks = {f"{n}_check": {"passes": True} for n in range(4)}
+    hand = {"finished_utc": "t3", "all_match": True, "passes_checked": {str(n): {"finished_utc": f"t{n}", "npz_sha256": f"h{n}"} for n in (1, 2)}}
+    checks = {f"{n}_check": {"passes": True} for n in (0, 1, 3)} | {"2_property_tests_pass": {"tests": 93, "passes": True}}
     checks["4_income_default_plausible"] = {"passes": False, "screen_default_against_ssi_gross_by_pass": {"1": dict(report), "2": dict(report)}}
     checks["5_done_by_16_december"] = {"passes": False, "all_timestamps": {"pass1": "t1", "pass2": "t2", "hand_checks": "t3"}}
-    return passes, hand, {"results_may_be_published": True, "checks": checks}
+    return passes, hand, {"tests": 93, "passes": True}, {"results_may_be_published": True, "checks": checks}
 
 
 def set_income(found, **values):
     """The same income measures in pass 2 and in validation.json."""
     found[0][1]["input_checks"]["screen_default_against_ssi_gross"].update(values)
-    found[2]["checks"]["4_income_default_plausible"]["screen_default_against_ssi_gross_by_pass"]["2"].update(values)
+    found[3]["checks"]["4_income_default_plausible"]["screen_default_against_ssi_gross_by_pass"]["2"].update(values)
 
 
 @pytest.mark.parametrize(
     ("change", "report"),
     [
-        (lambda f: f[2].update(results_may_be_published=False), "validation.json says"),
-        *((lambda f, n=n: f[2]["checks"][f"{n}_check"].update(passes=False), "needs checks 0 to 3") for n in range(4)),
-        (lambda f: f[2]["checks"].pop("2_check"), "needs checks 0 to 3"),
+        (lambda f: f[3].update(results_may_be_published=False), "validation.json says"),
+        *((lambda f, n=n: f[3]["checks"][f"{n}_check"].update(passes=False), "needs checks 0 to 3") for n in (0, 1, 3)),
+        (lambda f: [t.update(passes=False) for t in (f[2], f[3]["checks"]["2_property_tests_pass"])], "needs checks 0 to 3"),
+        (lambda f: f[3]["checks"].pop("1_check"), "needs checks 0 to 3"),
+        (lambda f: f[2].update(tests=92), "another run than property_tests.xml"),
+        (lambda f: f[1].update(all_match=False), "a hand check"),
         (lambda f: set_income(f, records_with_a_missing_amount=1), "don't explain"),
         (lambda f: set_income(f, records_with_gross_off_by_more_than_rounding=1), "don't explain"),
         (lambda f: f[0][1]["input_checks"]["screen_default_against_ssi_gross"].update(records_with_a_missing_amount=1), "another run than pass2.json"),
@@ -174,6 +177,7 @@ def change_json(name, change):
         (change_json("population/validation.json", lambda m: m.update(results_may_be_published=False)), "validation.json says"),
         (change_json("population/validation.json", lambda m: m["checks"]["0_target_counts_match_rule"].update(passes=False)), "needs checks 0 to 3"),
         (change_json("population/pass2.json", lambda m: m.update(month="2026-08")), "pass2.json is for 2026-08"),
+        (lambda f: (f / "population/property_tests.xml").write_text("<testsuites/>"), "another run than property_tests.xml"),
         (change_json("households/meta.json", lambda m: m["levies"]["arc_exempt_62"]["rates"].update(employee=0.01)), "households charged"),
         (change_json("moop_offsets/meta.json", lambda m: m.update(levies={})), "moop_offsets charged"),
         (change_json("households/meta.json", lambda m: m.update(month="2026-08")), "the household screen ran for 2026-08"),

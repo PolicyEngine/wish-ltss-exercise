@@ -1,9 +1,9 @@
 """Pinned versions and the checks that hold them.
 
-The analysis runs on the policyengine-us 2.154.3 wheel. That version's
-version-bump commit on upstream ``main`` is ``fa8c98f4``, and
-``scripts/verify_pins.py`` checks the installed package tree against that
-commit file by file. The population file is checked by the SHA-256 of its
+The analysis runs on the policyengine-us wheel named below. The commit is that
+version's version-bump commit on upstream ``main``, and
+``scripts/verify_pins.py`` checks the installed package tree against it file
+by file. The population file is checked by the SHA-256 of its
 bytes, not by the name of the cache entry that holds it.
 """
 
@@ -12,9 +12,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-POLICYENGINE_US_VERSION = "2.154.3"
-POLICYENGINE_US_COMMIT = "fa8c98f4cf677f8c560dad449626fa72167ef33e"
-POLICYENGINE_CORE_VERSION = "3.38.0"
+POLICYENGINE_US_VERSION = "2.247.2"
+POLICYENGINE_US_COMMIT = "6c372787ed2dd34513243f0b980e05f297a4c5ff"
+POLICYENGINE_CORE_VERSION = "3.49.41"
 
 DATASET_URI = (
     "hf://datasets/policyengine/populace-us/populace_us_2024.h5"

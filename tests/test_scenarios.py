@@ -69,6 +69,24 @@ def population_situation(people=PEOPLE):
     return situation
 
 
+# Income and deductions PEOPLE leaves out, one adult per household.
+OTHER_INCOME = [
+    {"farm_operations_income": 40_000},
+    {"partnership_self_employment_net_earnings": 90_000},
+    {"sstb_self_employment_income": 30_000, "self_employment_income": 5_000},
+    {"employment_income": 70_000, "health_savings_account_payroll_contributions": 3_000},
+    {"employment_income": 200_000, "pre_tax_health_insurance_premiums": 6_000, "farm_operations_income": -8_000},
+]
+
+
+def other_income_situation():
+    states = ("TX", "DE", "WA", "CA", "NY")
+    situation = population_situation([(f"h{i}", s, 45, 0, 0) for i, s in enumerate(states)])
+    for index, inputs in enumerate(OTHER_INCOME):
+        situation["people"][f"p{index}"] |= {name: {YEAR: value} for name, value in inputs.items()}
+    return situation
+
+
 def calc(sim, variable, period=YEAR):
     return arr(sim.calculate(variable, period)).astype(float)
 
@@ -102,12 +120,13 @@ COMPARED = [
 ]
 
 
+@pytest.mark.parametrize("people", [population_situation, other_income_situation])
 @pytest.mark.parametrize("levy", [HR4289, ARC_ALL_WORKERS], ids=lambda l: l.name)
-def test_structural_reform_matches_parameter_reform_when_nobody_exempt(levy):
+def test_structural_reform_matches_parameter_reform_when_nobody_exempt(levy, people):
     """A differential test: two implementations of the same levy agree."""
     unexempt = replace(levy, exempt_age=NOBODY_EXEMPT)
-    by_parameter = Simulation(situation=population_situation(), reform=parameter_reform(unexempt))
-    by_structure = Simulation(situation=population_situation(), reform=structural_reform(unexempt))
+    by_parameter = Simulation(situation=people(), reform=parameter_reform(unexempt))
+    by_structure = Simulation(situation=people(), reform=structural_reform(unexempt))
     for variable in COMPARED:
         np.testing.assert_allclose(
             calc(by_structure, variable), calc(by_parameter, variable), atol=1e-6, err_msg=variable
@@ -121,6 +140,14 @@ def test_structural_reform_matches_parameter_reform_when_nobody_exempt(levy):
     )
     # And the wage change is not zero, so the comparison has teeth.
     assert calc(by_parameter, "employer_payroll_tax_fixed_employer_cost_change").min() < -1
+
+
+def test_the_other_income_cases_reach_the_levys_bases():
+    """Each case's income counts, and its deductions come off wages."""
+    sim = Simulation(situation=other_income_situation())
+    base = calc(sim, "taxable_self_employment_income")
+    assert np.all(base[:3] > 0) and np.all(base[3:] == 0)
+    np.testing.assert_allclose(calc(sim, "payroll_tax_gross_wages"), [0, 0, 0, 67_000, 194_000])
 
 
 def test_exempt_people_pay_nothing_and_keep_their_income():
@@ -271,22 +298,3 @@ def test_decomposition_accounts_for_every_dollar(levy):
     )
     assert groups["wages"].sum() < 0
 
-
-def test_fica_totals_pass_the_baseline_only_to_engines_that_take_it(monkeypatch):
-    from wish_ltss import scenarios
-
-    calls = []
-
-    def takes_baseline(person, period, baseline):
-        calls.append((person, period, baseline))
-        return "with baseline"
-
-    def reads_its_own(person, period):
-        calls.append((person, period))
-        return "without"
-
-    monkeypatch.setattr(scenarios.incidence, "fica_pre_tax_totals", takes_baseline)
-    assert scenarios.fica_pre_tax_totals("p", 2026, "b") == "with baseline"
-    monkeypatch.setattr(scenarios.incidence, "fica_pre_tax_totals", reads_its_own)
-    assert scenarios.fica_pre_tax_totals("p", 2026, "b") == "without"
-    assert calls == [("p", 2026, "b"), ("p", 2026)]

@@ -1,7 +1,8 @@
 """Household examples against PolicyEngine US's monthly Medicaid LTSS screen.
 
-Every input the screen reads is set explicitly; nothing relies on the
-screen's fail-closed defaults. Each case is a person 65 or older who has
+Each case sets its income, resources, home, marriage and facility stay
+explicitly. Inputs it has no use for, such as income trusts, keep the screen's
+defaults. Each case is a person 65 or older who has
 been in a nursing facility for at least 30 consecutive days in July 2026
 (``medicaid_ltss_setting = INSTITUTIONAL``), as a counterfactual. The screen
 is financial only: it says nothing about functional eligibility, take-up,
@@ -283,6 +284,17 @@ SCREEN_VARIABLES = [
 ]
 
 
+def check_gaps(row: dict) -> None:
+    """Fail if a gap this module works out contradicts the screen's own test."""
+    for test in ("income", "resource", "equity"):
+        gap = row[f"{test}_gap"]
+        if gap is None:  # no home equity, or a spouse living in the home
+            if not row["equity_eligible"]:
+                raise RuntimeError(f"{row['case']} {row['state']}: fails on home equity without a gap")
+        elif abs(gap) > 0.01 and (gap > 0) != row[f"{test}_eligible"]:
+            raise RuntimeError(f"{row['case']} {row['state']}: {test} gap {gap} contradicts the screen")
+
+
 def screen(sim, case: Case) -> list[dict]:
     """The screen's results and gaps for each applicant in ``case``."""
     from wish_ltss import arr
@@ -361,4 +373,5 @@ def screen(sim, case: Case) -> list[dict]:
                 "passes": bool(get["is_medicaid_ltss_financial_threshold_eligible"]),
             }
         )
+        check_gaps(rows[-1])
     return rows

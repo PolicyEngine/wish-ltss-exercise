@@ -34,6 +34,16 @@ def make_xml(tests=None, skipped=0, timestamp="2026-12-03T00:00:00Z", elapsed="0
     )
 
 
+EXPLAINED = {
+    "largest_gap_from_floored_sources": 0.005,
+    "largest_share_among_those_without_a_loss": 1.5e-7,
+    "largest_share_of_ssi_gross_from_its_sources": 1.5e-7,
+    "records_off_from_floored_sources_by_more_than_rounding": 0,
+    "records_with_gross_off_by_more_than_rounding": 0,
+    "records_with_a_missing_amount": 0,
+}
+
+
 def made_up(
     tmp_path: Path,
     seed: int = 0,
@@ -168,6 +178,7 @@ def made_up(
                         "income_default_weighted_share_zero": 0.05,
                         "target_records_by_state": per_state,
                         "self_care_records_pooled": 93,
+                        "screen_default_against_ssi_gross": EXPLAINED,
                     },
                 }
             )
@@ -215,11 +226,14 @@ def write_hand(tmp_path, all_match, mismatches=None, checks=60, cells=None):
 
 def run_main(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["summarize_population.py", "--dir", str(tmp_path)])
-    assert summ.main() == 0
-    return (
-        json.loads((tmp_path / "summary.json").read_text()),
-        json.loads((tmp_path / "validation.json").read_text()),
-    )
+    code = summ.main()
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    validation = json.loads((tmp_path / "validation.json").read_text())
+    needed = [c["passes"] for name, c in validation["checks"].items() if name[0] in "01234"]
+    assert len(needed) == 5
+    assert validation["checks_0_to_4_pass"] == all(needed)
+    assert code == (0 if all(needed) and validation["results_may_be_published"] else 1)
+    return summary, validation
 
 
 def test_shares_match_a_direct_weighted_mean(tmp_path, monkeypatch):
@@ -244,6 +258,36 @@ def test_unmodeled_over_one_percent_or_unexplained_fails_check_3(tmp_path, monke
     assert not validation["checks"]["3_unmodeled_under_1pct"]["passes"]
     assert not validation["validated"]
     assert not validation["population_figures_may_be_cited"]
+    assert validation["checks"]["4_income_default_plausible"]["screen_default_difference_explained"]
+    assert not validation["results_may_be_published"]
+
+
+def test_the_income_difference_is_explained_only_by_losses_and_rounding(tmp_path, monkeypatch):
+    fine = EXPLAINED
+
+    def explained(first, second):
+        made_up(tmp_path, seed=3)  # seed 0's ownership gap is over 5 points, which alone blocks citation
+        for number, report in ((1, first), (2, second)):
+            path = tmp_path / f"pass{number}.json"
+            meta = json.loads(path.read_text())
+            meta["input_checks"]["screen_default_against_ssi_gross"] = report
+            path.write_text(json.dumps(meta))
+        _, validation = run_main(tmp_path, monkeypatch)
+        answer = validation["checks"]["4_income_default_plausible"]["screen_default_difference_explained"]
+        assert f"SSI's gross income: {'yes' if answer else 'no'}." in (tmp_path / "TABLES.md").read_text()
+        assert validation["validated"]  # not one of the rule's checks
+        assert validation["close_enough"]["ownership"]["passes"]
+        assert validation["results_may_be_published"] == validation["population_figures_may_be_cited"] == answer
+        return answer
+
+    assert explained(fine, fine)
+    assert not explained(fine, None)
+    assert not explained({**fine, "largest_share_among_those_without_a_loss": 1e-6}, fine)
+    assert not explained(fine, {**fine, "records_off_from_floored_sources_by_more_than_rounding": 1})
+    assert not explained(fine, {**fine, "records_with_gross_off_by_more_than_rounding": 1})
+    assert not explained(fine, {**fine, "largest_share_among_those_without_a_loss": float("nan")})
+    assert not explained(fine, {**fine, "records_with_a_missing_amount": 1})
+    assert not explained(fine, {k: v for k, v in fine.items() if k != "records_with_gross_off_by_more_than_rounding"})
 
 
 def test_a_large_ownership_gap_blocks_citation_but_not_validation(tmp_path, monkeypatch):
@@ -292,6 +336,7 @@ def test_post_deadline_timestamp_fails_check_5(tmp_path, monkeypatch):
     _, validation = run_main(tmp_path, monkeypatch)
     assert not validation["checks"]["5_done_by_16_december"]["passes"]
     assert not validation["validated"]
+    assert validation["checks_0_to_4_pass"]
 
 
 def test_washington_span_over_five_points_flags_conditional(tmp_path, monkeypatch):

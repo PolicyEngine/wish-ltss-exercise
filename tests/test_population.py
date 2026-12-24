@@ -337,3 +337,97 @@ def test_gap_disagreements_catches_nonfinite_and_exact_ties():
     # First row: gap==0 but eligible==False; second row: NaN; third row: res_gap=-50 but eligible=True; fourth: UNMODELED ignored.
     got = pop.gap_disagreements(pathway, inc_gap, inc_elig, res_gap, res_elig)
     assert got == {"income": 2, "resource": 1}
+
+
+def screen_script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "run_population_screen.py"
+    spec = importlib.util.spec_from_file_location("run_population_screen", path)
+    run = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run)
+    return run
+
+
+def test_only_losses_may_separate_the_screens_default_from_ssi_gross_income():
+    run = screen_script()
+    sources = {"social_security": np.array([24_000.0, 12_000.0, 0.0]), "rental_income": np.array([0.0, -6_000.0, -600.0])}
+    gross = sum(sources.values())
+    floored = np.array([2_000.0, 1_000.0, 0.0])
+    report = run.default_against_gross(floored, gross, sources)
+    assert report == {
+        "records_that_differ": 2,
+        "records_that_differ_without_a_loss": 0,
+        "largest_gap_without_a_loss": 0.0,
+        "largest_share_among_those_without_a_loss": 0.0,
+        "largest_gap_from_floored_sources": 0.0,
+        "largest_gap_of_ssi_gross_from_its_sources": 0.0,
+        "largest_share_of_ssi_gross_from_its_sources": 0.0,
+        "records_off_from_floored_sources_by_more_than_rounding": 0,
+        "records_with_gross_off_by_more_than_rounding": 0,
+        "records_with_a_missing_amount": 0,
+        "records_with_a_loss_by_source": {"rental_income": 2},
+    }
+    assert pop.income_difference_explained(report)
+    unexplained = run.default_against_gross(floored + np.array([5.0, 0.0, 0.0]), gross, sources)
+    assert unexplained["records_that_differ_without_a_loss"] == 1
+    assert unexplained["largest_gap_from_floored_sources"] == 5.0
+    assert unexplained["largest_gap_without_a_loss"] == 5.0
+    assert unexplained["largest_share_among_those_without_a_loss"] == 5.0 / 2_005.0
+    assert not pop.income_difference_explained(unexplained)
+
+
+def test_rounding_is_what_single_precision_allows_and_no_more():
+    """At high incomes a dollar is more than rounding, and a cent a month can be less."""
+    run = screen_script()
+
+    def explained(sources, gross, default):
+        stored = {k: np.array([v], dtype=np.float32).astype(np.float64) for k, v in sources.items()}
+        single = lambda v: np.array([v], dtype=np.float32).astype(np.float64)  # noqa: E731
+        return pop.income_difference_explained(run.default_against_gross(single(default), single(gross), stored))
+
+    with_a_loss = {"pension": 1_200_000.0, "rental_income": -1.0}
+    assert explained(with_a_loss, 1_199_999.0, 100_000.0)
+    assert not explained(with_a_loss, 1_200_000.0, 100_000.0)
+    assert explained({"pension": 3_600_001.0}, 3_600_001.0, 3_600_001.0 / 12)
+    assert not explained({"pension": 3_600_001.0}, 3_600_001.0, 3_600_002.0 / 12)
+    assert not explained({"pension": 24_000.0}, 24_000.0, 2_000.01)
+
+
+@given(st.lists(st.floats(min_value=-200_000, max_value=2_000_000, width=32), min_size=1, max_size=18))
+def test_the_engines_own_rounding_is_always_accepted(amounts):
+    run = screen_script()
+    stored = [np.float32(a) for a in amounts]
+    gross = np.float32(0)
+    for amount in stored:
+        gross = np.float32(gross + amount)
+    default = np.float32(sum(max(float(run.to_the_cent(np.array([a]))[0]), 0.0) for a in stored) / 12)
+    report = run.default_against_gross(np.array([float(default)]), np.array([float(gross)]), {str(i): np.array([float(a)]) for i, a in enumerate(stored)})
+    assert report["records_with_gross_off_by_more_than_rounding"] == 0
+    assert report["records_off_from_floored_sources_by_more_than_rounding"] == 0
+
+
+@pytest.mark.parametrize("gross", [0.0, 23_900.0, 24_000.0, float("nan"), float("inf")])
+def test_a_loss_explains_only_its_own_dollars(gross):
+    """A $12 rental loss can't account for a $24,000 difference."""
+    run = screen_script()
+    sources = {"pension": np.array([24_000.0]), "rental_income": np.array([-12.0])}
+    default = np.array([2_000.0])
+    assert pop.income_difference_explained(run.default_against_gross(default, np.array([23_988.0]), sources))
+    assert not pop.income_difference_explained(run.default_against_gross(default, np.array([gross]), sources))
+    assert not pop.income_difference_explained(run.default_against_gross(default, np.array([23_988.0]), {**sources, "rental_income": np.array([np.nan])}))
+
+
+def test_the_run_goes_on_only_when_the_screens_own_default_is_plausible():
+    run = screen_script()
+    weight = np.ones(100)
+    fine = np.where(np.arange(100) < 14, 0.0, 2_500.0)
+    many_zeros = np.where(np.arange(100) < 15, 0.0, 2_500.0)
+    assert run.income_summary(fine, weight) == {"median": 2_500.0, "zero_share": 0.14, "in_bands": True}
+    for monthly in (many_zeros, fine * 0.3, fine * 2):
+        assert not run.income_summary(monthly, weight)["in_bands"]
+    good, bad = run.income_summary(fine, weight), run.income_summary(many_zeros, weight)
+    assert run.may_run({"counts_match_rule": True, "income_check_passes": False, "screen_default": good})
+    assert not run.may_run({"counts_match_rule": True, "income_check_passes": True, "screen_default": bad})
+    assert not run.may_run({"counts_match_rule": False, "income_check_passes": True, "screen_default": good})

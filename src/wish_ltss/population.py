@@ -30,9 +30,13 @@ WA_VARIANTS = {
 }
 ASSET_VARIABLES = ("bank_account_assets", "stock_assets", "bond_assets")
 # Model values the screen reads outside its own folder (and that the hand
-# checks pass through as given).
+# checks pass through as given). ssi_unearned_income leaves out interest and
+# dividends, which SSI excludes from July 2004 (20 CFR 416.1124(c)(22));
+# ssi_gross_unearned_income adds them back, as the screen's own gross
+# unearned income does.
 INCOME_VARIABLES = (
     "ssi_unearned_income",
+    "ssi_gross_unearned_income",
     "ssi_earned_income",
     "interest_income",
     "dividend_income",
@@ -290,3 +294,17 @@ def gap_disagreements(
         "income": count(income_gap, income_eligible),
         "resource": count(resource_gap, resource_eligible),
     }
+
+
+def income_difference_explained(report: dict | None) -> bool:
+    """Whether losses and rounding account for the whole difference between the screen's
+    default income and SSI's gross income, for every person (the rule's additions of
+    23 December 2026). `report` is run_population_screen.py's `default_against_gross`.
+    """
+    limits = {
+        "largest_share_among_those_without_a_loss": 1e-6,  # single precision holds about seven digits
+        "records_off_from_floored_sources_by_more_than_rounding": 1,
+        "records_with_gross_off_by_more_than_rounding": 1,
+        "records_with_a_missing_amount": 1,
+    }
+    return report is not None and all(name in report and 0 <= report[name] < limit for name, limit in limits.items())

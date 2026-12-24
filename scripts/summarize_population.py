@@ -320,7 +320,10 @@ def render(summary, validation) -> str:
         "",
         f"**Validated: {'yes' if validation['validated'] else 'no'}.** "
         f"**Population figures may be cited: {'yes' if validation['population_figures_may_be_cited'] else 'no'}.** "
-        "See `validation.json`.",
+        f"**Results may be published: {'yes' if validation['results_may_be_published'] else 'no'}.** "
+        "See `validation.json`. **Losses and rounding explain the gap between the screen's default "
+        "income and SSI's gross income: "
+        f"{'yes' if validation['checks']['4_income_default_plausible']['screen_default_difference_explained'] else 'no'}.**",
         "",
         "## Shares passing, by state and ownership scenario",
         "",
@@ -717,6 +720,11 @@ def main() -> int:
         and metas[2]["input_checks"]["income_check_passes"] is True
     )
 
+    # Not a check: whether losses and rounding explain why the screen's default income
+    # differs from SSI's gross income (the rule's last addition of 23 December 2026).
+    differences = {str(n): metas[n]["input_checks"].get("screen_default_against_ssi_gross") for n in (1, 2)}
+    difference_explained = all(pop.income_difference_explained(d) for d in differences.values())
+
     # Check 5: strict parsed UTC completion times for all four required activities (no fallbacks).
     raw_timestamps = {
         "pass1": metas[1].get("finished_utc"),
@@ -758,6 +766,10 @@ def main() -> int:
             "income_default_weighted_share_zero_raw": raw_zero_share,
             "income_default_weighted_median_monthly": round(raw_median, 2),
             "income_default_weighted_share_zero": round(raw_zero_share, 4),
+            # Reported beside the check, not part of it (the rule's addition of 23 December 2026).
+            "screen_default_by_pass": {str(n): metas[n]["input_checks"].get("screen_default") for n in (1, 2)},
+            "screen_default_difference_explained": difference_explained,
+            "screen_default_against_ssi_gross_by_pass": differences,
         },
         "5_done_by_16_december": {
             "passes": deadline_ok,
@@ -766,6 +778,9 @@ def main() -> int:
         },
     }
     validated = all(c["passes"] for c in checks.values())
+    # Check 5's deadline has passed, so a rerun is judged on checks 0 to 4
+    # (the rule's addendum of 20 December 2026).
+    rerun_ok = all(c["passes"] for name, c in checks.items() if name != "5_done_by_16_december")
 
     gaps = {}
     for group in (*STATES, "self_care_pooled"):
@@ -849,6 +864,7 @@ def main() -> int:
         "checks": checks,
         "monotonicity_exceptions_excluded": len(excluded_indices),
         "validated": validated,
+        "checks_0_to_4_pass": rerun_ok,
         "close_enough": {
             "ownership": {"passes": ownership_ok, "gaps": gaps},
             "cells_under_50_records": cells_under_50,
@@ -858,7 +874,11 @@ def main() -> int:
             "reported": not disagreements,
             "runs_where_a_gap_contradicts_the_screen": disagreements,
         },
-        "population_figures_may_be_cited": validated and ownership_ok,
+        # The rule's additions of 23 December 2026: no piece B result from this engine
+        # is published unless losses and rounding explain the income difference and
+        # checks 0 to 3 pass. Check 4 is the one those additions excuse.
+        "results_may_be_published": difference_explained and all(c["passes"] for name, c in checks.items() if name[0] in "0123"),
+        "population_figures_may_be_cited": validated and ownership_ok and difference_explained,
         "written_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     summary["validated"] = validation["validated"]
@@ -866,9 +886,9 @@ def main() -> int:
     (d / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
     (d / "validation.json").write_text(json.dumps(validation, indent=2, sort_keys=True))
     (d / "TABLES.md").write_text(render(summary, validation))
-    print(json.dumps({k: validation[k] for k in ("validated", "population_figures_may_be_cited")}))
+    print(json.dumps({k: validation[k] for k in ("validated", "results_may_be_published", "population_figures_may_be_cited")}))
     print(json.dumps({k: v["passes"] for k, v in checks.items()}))
-    return 0
+    return 0 if rerun_ok and difference_explained else 1
 
 
 if __name__ == "__main__":

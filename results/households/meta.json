@@ -1,10 +1,28 @@
 {
   "month": "2026-07",
   "year": 2026,
-  "versions": {
-    "policyengine-us": "2.154.3",
-    "policyengine-core": "3.38.0"
+  "levies": {
+    "hr4289": {
+      "rates": {
+        "employee": 0.003,
+        "employer": 0.003,
+        "self_employment": 0.006
+      },
+      "exempt_age": null
+    },
+    "arc_exempt_62": {
+      "rates": {
+        "employee": 0.0085,
+        "employer": 0.0085,
+        "self_employment": 0.017
+      },
+      "exempt_age": 62
+    }
   },
-  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "finished_utc": "2026-12-03T15:17:48Z"
+  "versions": {
+    "policyengine-us": "2.247.2",
+    "policyengine-core": "3.49.41"
+  },
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "finished_utc": "2026-12-23T23:54:17Z"
 }

@@ -1,0 +1,187 @@
+# Reruns every result on the pinned engine and data, on GitHub's machines. Pushing a branch named rerun/<anything> starts it;
+# a name starting rerun/trial runs the tests, H.R. 4289 and its second check, and one ARC scenario split two ways, only.
+# A name starting rerun/population runs only the population screen.
+# A name starting rerun/check runs only the tests of the household slices and of the scripts that use them,
+# the tables, the summary, the engine facts the text rests on, and piece B's scripts.
+# Reforms run in household slices to fit the machine's memory. Each heavy job still adds swap first, as a margin.
+# Each job that uploads results deletes the committed ones first, so a failed job can't upload old ones as new.
+# Only group totals, run records and memory logs are uploaded: never an .npz, which holds one row per person or household.
+# To take a full rerun's results into the repository, delete results/ first, unpack every artifact, then run build_tables.py and check_summary_figures.py.
+name: Rerun results
+on:
+  push:
+    branches: ["rerun/**"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+env:
+  UV_FROZEN: "1"
+jobs:
+  check:
+    name: Household slices, quick check
+    if: ${{ startsWith(github.ref_name, 'rerun/check') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py tests/test_build_tables.py tests/test_same_results.py tests/test_check_summary_figures.py tests/test_summary_against_results.py tests/test_population.py tests/test_population_branches.py tests/test_summarize_population.py tests/test_engine_facts.py
+
+  small:
+    name: Tests, pins and household cases
+    if: ${{ !startsWith(github.ref_name, 'rerun/check') && !startsWith(github.ref_name, 'rerun/population') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - run: rm -rf results
+      - uses: ./.github/actions/setup
+      - name: Compare the installed engine with the pinned commit
+        run: |
+          commit=$(uv run python -c "from wish_ltss import pins; print(pins.POLICYENGINE_US_COMMIT)")
+          git init -q "$RUNNER_TEMP/engine"
+          git -C "$RUNNER_TEMP/engine" fetch -q --depth 1 https://github.com/PolicyEngine/policyengine-us "$commit"
+          uv run python scripts/verify_pins.py --repo "$RUNNER_TEMP/engine"
+      - run: uv run python scripts/run_households.py --out results/households
+      - if: ${{ !cancelled() }}
+        run: uv run python scripts/run_moop_offsets.py --out results/moop_offsets
+      - name: Tests, last so that a changed answer doesn't lose the results above
+        if: ${{ !cancelled() }}
+        run: uv run pytest
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: small
+          path: |
+            results/pins.json
+            results/households
+            results/moop_offsets
+
+  financing:
+    name: Financing, ${{ matrix.scenario }}
+    if: ${{ !startsWith(github.ref_name, 'rerun/check') && !startsWith(github.ref_name, 'rerun/population') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(startsWith(github.ref_name, 'rerun/trial') && '["hr4289","arc_exempt_61"]' || '["hr4289","arc_exempt_59","arc_exempt_60","arc_exempt_61","arc_exempt_62","arc_exempt_63","arc_all_workers"]') }}
+    env:
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: rm -rf results
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
+      - run: mkdir -p "results/financing/$SCENARIO" && cp results/financing/baseline/baseline.json "results/financing/$SCENARIO/"
+      - run: uv run python scripts/run_financing.py --scenario "$SCENARIO" --baseline-from results/financing/baseline --out "results/financing/$SCENARIO"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: financing-${{ matrix.scenario }}
+          path: |
+            results/financing/${{ matrix.scenario }}
+            memory.txt
+            !**/*.npz
+
+  striped:
+    name: ARC, exempt 61+, households split another way
+    if: ${{ startsWith(github.ref_name, 'rerun/trial') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - run: rm -rf results
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
+      - run: uv run python scripts/run_financing.py --scenario arc_exempt_61 --slices 13 --striped --baseline-from results/financing/baseline --out results/striped
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: striped
+          path: |
+            results/striped
+            memory.txt
+            !**/*.npz
+
+  direct:
+    name: H.R. 4289 totals, second route
+    if: ${{ !startsWith(github.ref_name, 'rerun/check') && !startsWith(github.ref_name, 'rerun/population') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - run: rm -rf results
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: uv run python scripts/direct_totals.py --side baseline --out results/direct_totals
+      - run: uv run python scripts/direct_totals.py --side reform --out results/direct_totals
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: direct
+          path: |
+            results/direct_totals
+            memory.txt
+
+  population:
+    name: Population screen
+    if: ${{ !startsWith(github.ref_name, 'rerun/trial') && !startsWith(github.ref_name, 'rerun/check') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - run: rm -rf results
+      - uses: ./.github/actions/setup
+        with: {swap: "true"}
+      - run: mkdir -p results/population
+      - run: uv run pytest tests/test_population.py tests/test_population_branches.py tests/test_screen.py tests/test_summarize_population.py --junitxml=results/population/property_tests.xml
+      - run: uv run python scripts/run_population_screen.py --pass 1 --checks-only --out results/population
+      - run: uv run python scripts/run_population_screen.py --pass 1 --out results/population
+      - run: uv run python scripts/run_population_screen.py --pass 2 --out results/population
+      - run: uv run python scripts/hand_check.py --dir results/population
+      - run: uv run python scripts/summarize_population.py --dir results/population
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: population
+          path: |
+            results/population
+            memory.txt
+            !**/*.npz
+
+  agree:
+    name: Do the two routes agree?
+    needs: [financing, direct, striped]
+    if: ${{ !cancelled() && !startsWith(github.ref_name, 'rerun/check') && !startsWith(github.ref_name, 'rerun/population') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with: {data: "false"}
+      - uses: actions/download-artifact@v8
+        with: {name: financing-hr4289, path: found/financing}
+      - uses: actions/download-artifact@v8
+        with: {name: direct, path: found/direct}
+      - name: Compare H.R. 4289's totals
+        run: |
+          meta=$(find found/financing -path '*hr4289/meta.json'); direct=$(dirname "$(find found/direct -name reform.json)")
+          code=0; uv run python scripts/direct_totals.py --check "$meta" --out "$direct" || code=$?
+          mkdir -p agree; cp "$direct/check.json" agree/; exit $code
+      - if: ${{ !cancelled() && startsWith(github.ref_name, 'rerun/trial') }}
+        uses: actions/download-artifact@v8
+        with: {name: financing-arc_exempt_61, path: found/plain}
+      - if: ${{ !cancelled() && startsWith(github.ref_name, 'rerun/trial') }}
+        uses: actions/download-artifact@v8
+        with: {name: striped, path: found/striped}
+      - name: Compare the two ways of splitting the households
+        if: ${{ !cancelled() && startsWith(github.ref_name, 'rerun/trial') }}
+        run: |
+          uv run python scripts/same_results.py "$(dirname "$(find found/plain -name by_state.csv)")" "$(dirname "$(find found/striped -name by_state.csv)")"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: agree, path: agree}

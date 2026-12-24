@@ -5,10 +5,10 @@ description = "Who would pay to finance the WISH Act under named scenarios, and 
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    # Pinned to the wheel built from policyengine-us commit fa8c98f4
-    # (scripts/verify_pins.py checks the installed tree against that commit).
-    "policyengine-us==2.154.3",
-    "policyengine-core==3.38.0",
+    # src/wish_ltss/pins.py names the commit this wheel was built from, and
+    # scripts/verify_pins.py checks the installed tree against it.
+    "policyengine-us==2.247.2",
+    "policyengine-core==3.49.41",
 ]
 
 [dependency-groups]
@@ -29,4 +29,5 @@ packages = ["src/wish_ltss"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 addopts = "-q"

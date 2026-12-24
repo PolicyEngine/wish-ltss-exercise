@@ -1,9 +1,12 @@
 """Check the installed packages and the population file against the pins.
 
 1. policyengine-us and policyengine-core are the pinned versions.
-2. Every file in the installed policyengine_us package matches commit
-   fa8c98f4 of upstream policyengine-us, byte for byte (compiled caches
-   aside), and no file is missing on either side.
+2. Every file in the installed policyengine_us package matches the
+   pinned commit of upstream policyengine-us, byte for byte (compiled caches
+   aside), and no file is missing on either side. Paths that upstream's
+   own wheel build leaves out (``[tool.hatch.build.targets.wheel] exclude``
+   in that commit's pyproject.toml) are dropped from the commit side first
+   and reported.
 3. The cached population file's bytes have the pinned SHA-256.
 
 Usage: uv run python scripts/verify_pins.py [--repo ~/PolicyEngine/policyengine-us]
@@ -18,6 +21,7 @@ import io
 import json
 import subprocess
 import tarfile
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,6 +29,32 @@ from wish_ltss import pins
 
 SKIP_SUFFIXES = (".pyc",)
 SKIP_PARTS = ("__pycache__",)
+GLOB_CHARACTERS = set("*?[]!")
+
+
+def wheel_exclusions(pyproject_text: str) -> tuple[str, ...]:
+    """The paths upstream's hatch wheel build excludes, as plain paths.
+
+    Only plain paths are supported: a pattern with glob characters raises,
+    so the check fails rather than guessing what the pattern drops.
+    """
+    config = tomllib.loads(pyproject_text)
+    wheel = config.get("tool", {}).get("hatch", {}).get("build", {}).get("targets", {}).get("wheel", {})
+    patterns = wheel.get("exclude", [])
+    for pattern in patterns:
+        if GLOB_CHARACTERS & set(pattern):
+            raise ValueError(f"unsupported wheel exclude pattern {pattern!r}")
+    return tuple(pattern.strip("/") for pattern in patterns)
+
+
+def drop_excluded(tree: dict[str, str], exclusions: tuple[str, ...]) -> tuple[dict[str, str], int]:
+    """The tree without excluded paths, and how many files were dropped."""
+    kept = {
+        name: digest
+        for name, digest in tree.items()
+        if not any(name == path or name.startswith(path + "/") for path in exclusions)
+    }
+    return kept, len(tree) - len(kept)
 
 
 def installed_tree() -> dict[str, str]:
@@ -77,7 +107,14 @@ def main() -> int:
         raise RuntimeError(f"{args.repo} resolves the pin to {commit}")
 
     installed = installed_tree()
-    pinned = commit_tree(args.repo, commit)
+    pyproject = subprocess.run(
+        ["git", "-C", str(args.repo), "show", f"{commit}:pyproject.toml"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    exclusions = wheel_exclusions(pyproject)
+    pinned, excluded_count = drop_excluded(commit_tree(args.repo, commit), exclusions)
     only_installed = sorted(set(installed) - set(pinned))
     only_pinned = sorted(set(pinned) - set(installed))
     differ = sorted(k for k in set(installed) & set(pinned) if installed[k] != pinned[k])
@@ -88,6 +125,8 @@ def main() -> int:
         "versions": versions,
         "policyengine_us_commit": commit,
         "files_compared": len(set(installed) & set(pinned)),
+        "excluded_by_upstream_wheel_build": list(exclusions),
+        "files_excluded_by_upstream_wheel_build": excluded_count,
         "only_in_installed_wheel": only_installed,
         "only_in_commit": only_pinned,
         "differ": differ,

@@ -16,8 +16,9 @@ Reported groups:
   and self-employment Medicare leaves.
 - ``existing_payroll_taxes``: every other change in employee and
   self-employment payroll taxes, mostly existing taxes on the lower wages.
-- ``federal_income_tax``: income_tax_before_refundable_credits less
-  income_tax_refundable_credits_in_force, the federal return's tax after
+- ``federal_income_tax``: income_tax_before_refundable_credits, plus
+  dependents' tax on their own returns (dependent_income_tax), less
+  income_tax_refundable_credits_in_force: federal income tax after
   refundable credits (so EITC and refundable CTC count here). The premium
   tax credit is reported on its own.
 - ``state_local_income_tax``: state and local taxes before refundable
@@ -41,7 +42,11 @@ SELF_EMPLOYMENT = [
     "self_employment_social_security_tax",
     "self_employment_medicare_tax",
 ]
-FEDERAL_INCOME_TAX_BEFORE = ["income_tax_before_refundable_credits", "flat_tax"]
+FEDERAL_INCOME_TAX_BEFORE = [
+    "income_tax_before_refundable_credits",
+    "dependent_income_tax",
+    "flat_tax",
+]
 FEDERAL_REFUNDABLE = ["income_tax_refundable_credits_in_force"]
 PREMIUM_TAX_CREDIT = ["premium_tax_credit_in_force"]
 STATE_LOCAL_BEFORE = [
@@ -64,17 +69,31 @@ def _as_list(spec, parameters):
     return list(spec)
 
 
+def check_adds_up(variable) -> None:
+    """Fail if a variable's year isn't the sum of its months.
+
+    Asked for a year, the engine adds up a monthly flow but takes a monthly
+    stock's last month.
+    """
+    if variable.definition_period == "month" and variable.quantity_type != "flow":
+        raise RuntimeError(f"{variable.name} is a monthly stock, so its year isn't the sum of its months")
+
+
 def annual(sim, variable, period, map_to=None):
-    """A variable's annual value as a float array, summing months if needed."""
-    definition = sim.tax_benefit_system.get_variable(variable).definition_period
-    if definition == "month":
-        return sum(
-            arr(sim.calculate(variable, f"{period}-{m:02d}", map_to=map_to)).astype(
-                np.float64
-            )
-            for m in range(1, 13)
-        )
-    return arr(sim.calculate(variable, period, map_to=map_to)).astype(np.float64)
+    """A variable's value for a year as a float64 array.
+
+    The engine adds up a monthly variable's months. A ``SlicedYear`` does the
+    same, so a whole run and a sliced one round in the same places and a
+    household the reform doesn't touch shows no change.
+    """
+    if hasattr(sim, "annual"):  # a SlicedYear, which holds the year already
+        return sim.annual(variable, map_to)
+    definition = sim.tax_benefit_system.get_variable(variable)
+    check_adds_up(definition)
+    values = arr(sim.calculate(variable, period)).astype(np.float64)
+    if map_to in (None, definition.entity.key):
+        return values
+    return np.asarray(sim.map_result(values, definition.entity.key, map_to), dtype=np.float64)
 
 
 def check_tree(system, period) -> None:
@@ -101,6 +120,7 @@ def check_tree(system, period) -> None:
                 "employee_payroll_tax",
                 "self_employment_tax",
                 "income_tax_before_refundable_credits",
+                "dependent_income_tax",
                 "flat_tax",
                 "household_state_tax_before_refundable_credits",
                 "local_income_tax_before_refundable_credits",
@@ -143,30 +163,31 @@ def leaves(system, period) -> dict[str, list[str]]:
     }
 
 
-def leaf_values(sim, period) -> dict[str, np.ndarray]:
+def leaf_variables(system, period) -> dict[str, str]:
+    """The variable behind each key of ``leaf_values``."""
+    tree = leaves(system, period)
+    names = {f"market:{name}": name for name in tree["market"]}
+    names |= {f"benefit:{name}": name for name in tree["benefits"]}
+    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
+        names[f"refundable:{name}"] = name
+    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
+        names[f"tax:{name}"] = name
+    names["health_costs"] = "household_health_costs"
+    names["net_income"] = "household_net_income"
+    return names
+
+
+def leaf_values(sim, period, names=None) -> dict[str, np.ndarray]:
     """Each leaf's annual value by household, plus household net income.
 
     Values are as the variables define them (taxes positive); signs are set
     in ``household_changes``. Computing one simulation's values at a time
     lets a caller drop that simulation's computed arrays before the next.
+    ``names`` is ``leaf_variables``'s answer, for a ``SlicedYear``, which has
+    no tax system of its own.
     """
-    tree = leaves(sim.tax_benefit_system, period)
-
-    def value(variable):
-        return annual(sim, variable, period, "household")
-
-    values = {}
-    for name in tree["market"]:
-        values[f"market:{name}"] = value(name)
-    for name in tree["benefits"]:
-        values[f"benefit:{name}"] = value(name)
-    for name in FEDERAL_REFUNDABLE + PREMIUM_TAX_CREDIT + STATE_LOCAL_REFUNDABLE:
-        values[f"refundable:{name}"] = value(name)
-    for name in EMPLOYEE_PAYROLL + SELF_EMPLOYMENT + FEDERAL_INCOME_TAX_BEFORE + STATE_LOCAL_BEFORE:
-        values[f"tax:{name}"] = value(name)
-    values["health_costs"] = value("household_health_costs")
-    values["net_income"] = value("household_net_income")
-    return values
+    names = names or leaf_variables(sim.tax_benefit_system, period)
+    return {key: annual(sim, name, period, "household") for key, name in names.items()}
 
 
 def household_changes(reform_values, baseline_values, levy_surcharge_household):

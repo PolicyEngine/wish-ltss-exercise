@@ -1,0 +1,20 @@
+{
+  "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
+  "finished_utc": "2026-12-23T23:46:53Z",
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "side": "baseline",
+  "slices": 16,
+  "totals": {
+    "employee_medicare_tax": 170202265323.45438,
+    "employer_medicare_tax": 170202265323.45438,
+    "employment_income": 11738087585876.318,
+    "household_net_income": 17221441732075.375,
+    "income_tax": 2598070024350.036,
+    "self_employment_medicare_tax": 27110500352.82045
+  },
+  "versions": {
+    "policyengine-core": "3.49.41",
+    "policyengine-us": "2.247.2"
+  },
+  "year": 2026
+}

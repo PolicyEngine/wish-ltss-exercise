@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from hypothesis import given
@@ -161,6 +163,19 @@ def test_counting_a_full_benefit_as_income_fails_a_texas_case_that_passes():
     passes = screen(Simulation(situation=situation(case)), case)[0]["passes"]
     counted = screen(Simulation(situation=situation(case, extra_unearned=3_600)), case)[0]["passes"]
     assert passes and not counted
+
+
+@pytest.mark.parametrize("state", ["TX", "DE", "WA"])
+def test_a_home_the_spouse_lives_in_is_exempt_whatever_its_equity(state):
+    """The couples' own home is under every limit, so only a dearer one shows the exemption at work."""
+    case = next(c for c in base_cases() if c.key == "couple_spouse_63" and c.state == state)
+
+    def passes(lives_there):
+        people = tuple(replace(p, home_value=5_000_000.0, lives_in_home=lives_there and not p.applicant) for p in case.people)
+        sim = Simulation(situation=situation(replace(case, people=people)))
+        return bool(arr(sim.calculate("medicaid_ltss_home_equity_eligible", MONTH))[0])
+
+    assert passes(True) and not passes(False)
 
 
 def test_home_equity_between_the_two_limits_splits_the_states():

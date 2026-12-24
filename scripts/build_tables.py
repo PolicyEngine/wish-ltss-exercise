@@ -1,7 +1,8 @@
 """Build results/TABLES.md from the scenario and household outputs.
 
-Reads only the aggregate files the run scripts write. Scenarios missing
-from results/financing are left out of the tables and named at the top.
+Reads only the aggregate files the run scripts write. Scenarios other than
+hr4289 missing from results/financing are left out of the tables and named at
+the top. Without hr4289 the script stops.
 
 Usage: uv run python scripts/build_tables.py
 """
@@ -13,6 +14,9 @@ from pathlib import Path
 
 import pandas as pd
 
+import direct_totals
+import summarize_population
+from wish_ltss import pins, population
 from wish_ltss.scenarios import LEVIES
 
 RESULTS = Path("results")
@@ -91,6 +95,117 @@ def load(name):
         "leaves": pd.read_csv(folder / "leaves.csv", index_col=0)["change"],
         "single_age": read("bases_by_single_age.csv"),
     }
+
+
+def check_sources(metas: dict[str, dict]) -> None:
+    """Fail unless every result came from the pinned engine, data file and year.
+
+    The page prints one engine and data line for everything on it.
+    """
+    expected = {
+        "versions": {
+            "policyengine-us": pins.POLICYENGINE_US_VERSION,
+            "policyengine-core": pins.POLICYENGINE_CORE_VERSION,
+        },
+        "policyengine_us_commit": pins.POLICYENGINE_US_COMMIT,
+        "year": pins.YEAR,
+    }
+    for name, meta in metas.items():
+        wanted = dict(expected)
+        if name in SCENARIOS:  # the household cases don't read the data file
+            wanted["dataset_sha256_checked"] = pins.DATASET_SHA256
+            if meta.get("slices", {}).get("striped") is not False:
+                raise RuntimeError(f"{name} isn't an ordinary scenario run: its slices are {meta.get('slices')}")
+        for key, value in wanted.items():
+            if meta.get(key) != value:
+                raise RuntimeError(f"{name} has {key} {meta.get(key)}, but the pin is {value}")
+
+
+def check_package(report: dict) -> None:
+    """Fail unless verify_pins.py found the installed engine and the pinned commit identical."""
+    versions = {
+        "policyengine-us": pins.POLICYENGINE_US_VERSION,
+        "policyengine-core": pins.POLICYENGINE_CORE_VERSION,
+    }
+    if report["versions"] != versions or report["policyengine_us_commit"] != pins.POLICYENGINE_US_COMMIT:
+        raise RuntimeError("results/pins.json covers other versions")
+    if report["package_matches_commit"] is not True:
+        raise RuntimeError("the installed engine doesn't match its pinned commit")
+
+
+def check_scenarios(metas: dict[str, dict]) -> None:
+    """Fail unless each run used the cutoff and rates its label promises."""
+    for name, meta in metas.items():
+        if (meta["scenario"], {key: meta[key] for key in ("rates", "exempt_age")}) != (name, LEVIES[name].settings):
+            raise RuntimeError(f"{name} ran as {meta['scenario']}, exempting {meta['exempt_age']}, at {meta['rates']}")
+
+
+def check_household_levies(households: dict, moop: dict) -> None:
+    """Fail unless the household runs charged the levies the page names, in the screen's month."""
+    for name, meta, levies in (("households", households, ("hr4289", "arc_exempt_62")), ("moop_offsets", moop, ("arc_exempt_62",))):
+        if meta["levies"] != {k: LEVIES[k].settings for k in levies}:
+            raise RuntimeError(f"{name} charged {meta['levies']}")
+    if households["month"] != population.MONTH:
+        raise RuntimeError(f"the household screen ran for {households['month']}")
+
+
+def check_breakdowns(name: str, run: dict) -> None:
+    """Fail unless each breakdown adds up to the scenario's national levy."""
+    for key in ("decile", "state", "head_age", "worker_age"):
+        gap = run[key]["surcharge_total"].sum() - run["meta"]["national"]["surcharge_total"]
+        if not abs(gap) < 1:
+            raise RuntimeError(f"{name}'s by_{key}.csv is ${gap:,.0f} off its national levy")
+
+
+def check_second_route(meta: dict, baseline: dict, reform: dict, check: dict) -> None:
+    """Fail unless direct_totals.py's two sides agree with this very run, compared again here."""
+    again = direct_totals.compare(meta, baseline, reform)
+    if again["all_agree"] is not True:
+        raise RuntimeError("the second route disagrees with hr4289's totals")
+    if check != again:
+        raise RuntimeError("results/direct_totals/check.json isn't the comparison of these three files")
+
+
+def check_population(passes: list[dict], hand: dict, tests: dict, validation: dict) -> None:
+    """Fail unless piece B's files come from one run on the pins and its rule lets the results be published.
+
+    The income condition is worked out again from both passes, and the hand checks' and tests' own files
+    must give the answers validation.json has. ``tests`` is property_tests.xml as summarize_population.py reads it.
+    """
+    checks = validation["checks"]
+    times = checks["5_done_by_16_december"]["all_timestamps"]
+    if hand["finished_utc"] != times["hand_checks"]:
+        raise RuntimeError("validation.json covers another run than hand_checks.json")
+    if hand["all_match"] is not True:
+        raise RuntimeError("a hand check in hand_checks.json doesn't match")
+    if tests != checks["2_property_tests_pass"]:
+        raise RuntimeError("validation.json covers another run than property_tests.xml")
+    for number, meta in enumerate(passes, 1):
+        if meta["pass"] != number or meta["dataset_sha256_checked"] != pins.DATASET_SHA256:
+            raise RuntimeError(f"pass{number}.json holds pass {meta['pass']} on data file {meta['dataset_sha256_checked']}")
+        report = meta["input_checks"].get("screen_default_against_ssi_gross")
+        same = (
+            times[f"pass{number}"] == meta["finished_utc"]
+            and checks["4_income_default_plausible"]["screen_default_against_ssi_gross_by_pass"][str(number)] == report
+        )
+        if not same:
+            raise RuntimeError(f"validation.json covers another run than pass{number}.json")
+        checked = hand["passes_checked"][str(number)]
+        if (checked["finished_utc"], checked["npz_sha256"]) != (meta["finished_utc"], meta["npz_sha256"]):
+            raise RuntimeError(f"hand_checks.json covers another run than pass{number}.json")
+        if meta["month"] != population.MONTH:
+            raise RuntimeError(f"pass{number}.json is for {meta['month']}")
+        found = (meta["versions"], meta["policyengine_us_commit"])
+        wanted = {"policyengine-us": pins.POLICYENGINE_US_VERSION, "policyengine-core": pins.POLICYENGINE_CORE_VERSION}
+        if found != (wanted, pins.POLICYENGINE_US_COMMIT):
+            raise RuntimeError(f"a population pass ran on {found}")
+        if not population.income_difference_explained(report):
+            raise RuntimeError("losses and rounding don't explain the screen's default income, so piece B can't be published")
+    needed = {name[0]: check["passes"] for name, check in checks.items() if name[0] in "0123"}
+    if needed != dict.fromkeys("0123", True):
+        raise RuntimeError(f"piece B needs checks 0 to 3 to pass before it can be published: {needed}")
+    if validation["results_may_be_published"] is not True:
+        raise RuntimeError("validation.json says piece B can't be published")
 
 
 DECILE_ORDER = ["negative income"] + [str(d) for d in range(1, 11)]
@@ -287,10 +402,10 @@ def residual_section(run) -> str:
     fed_gap = -n["change_income_tax"] - federal_leaves
     return (
         "## The residual in household net income (H.R. 4289)\n\n"
-        "The 28 November smoke test left about $4.3 billion of the change in household "
-        "net income unexplained by wages, the two Medicare taxes and federal income tax. "
+        f"Wages, the two Medicare taxes and federal income tax leave about ${abs(residual) / B:.1f} billion "
+        "of the change in household net income unexplained. "
         "The run below walks household net income to its leaves and lists every other "
-        "leaf's change; all 62 non-excluded leaves are in `results/financing/hr4289/leaves.csv`.\n\n"
+        f"leaf's change; all {len(rest)} non-excluded leaves are in `results/financing/hr4289/leaves.csv`.\n\n"
         + lead
         + "\n\nThe residual, leaf by leaf (household net income sign: positive comes back "
         "to households):\n\n"
@@ -557,8 +672,8 @@ def moop_offsets_section() -> str:
         "2% gross-income medical-deduction floor (in `itemizing_retiree_middle`, NJ's $75,000 "
         "single-filer pension exclusion leaves $5,000 of taxable pension, below NJ's $10,000 "
         "filing threshold, while `itemizing_retiree_high` and the working-spouse couple show "
-        "large NJ state tax clawbacks; at pinned `policyengine-us 2.154.3`, "
-        "`de_itemized_deductions_unit` omits `medical_expense_deduction`). `Clawback % MOOP` "
+        "large NJ state tax clawbacks; Delaware's itemized deductions include medical expenses "
+        "above the federal AGI floor, through `medical_expense_deduction`). `Clawback % MOOP` "
         "measures the incremental tax/transfer clawback of the MOOP cut holding any ARC levy "
         "fixed; `SPM net Δ $` reports modeled SPM resource changes counting capped housing "
         "assistance and leaves the disposition of WISH dollars above the MOOP cut ($31,200 in "
@@ -606,6 +721,22 @@ def moop_offsets_section() -> str:
 def main() -> int:
     runs = {k: v for k in SCENARIOS if (v := load(k)) is not None}
     missing = [k for k in SCENARIOS if k not in runs]
+    metas = {name: run["meta"] for name, run in runs.items()}
+    for folder in ("households", "moop_offsets"):
+        metas[folder] = json.loads((RESULTS / folder / "meta.json").read_text())
+    check_sources(metas)
+    check_package(json.loads((RESULTS / "pins.json").read_text()))
+    if "hr4289" not in runs:
+        raise RuntimeError("H.R. 4289's results are missing, so the two routes can't be compared")
+    direct = [json.loads((RESULTS / "direct_totals" / f"{f}.json").read_text()) for f in ("baseline", "reform", "check")]
+    check_second_route(runs["hr4289"]["meta"], *direct)
+    check_scenarios({name: run["meta"] for name, run in runs.items()})
+    for name, run in runs.items():
+        check_breakdowns(name, run)
+    piece_b = {f: json.loads((RESULTS / "population" / f"{f}.json").read_text()) for f in ("pass1", "pass2", "hand_checks", "validation")}
+    tests = summarize_population.junit(RESULTS / "population" / "property_tests.xml")
+    check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["hand_checks"], tests, piece_b["validation"])
+    check_household_levies(metas["households"], metas["moop_offsets"])
     parts = ["# Results\n"]
     if runs:
         first = next(iter(runs.values()))["meta"]

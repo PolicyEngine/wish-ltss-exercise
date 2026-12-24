@@ -1,9 +1,12 @@
 """Piece B: run the monthly Medicaid LTSS screen on the population, one pass.
 
 Choices are fixed in ``docs/piece-b-validation-rule.md`` (addendum of 2
-December 2026). Pass 1 first runs the input checks: target counts against
-the claim rule's, and the income default (rule check 4). If either fails it
-stops before any screen result exists. Each pass then runs every ownership
+December 2026). Each pass first runs the input checks: target counts
+against the claim rule's, check 4 as written, and the screen's own default
+income. It stops before any screen result exists if the counts differ or the
+screen's own default falls outside check 4's bands. A failure of check 4
+itself is recorded and doesn't stop the run (the rule's addition of 23
+December 2026). Each pass then runs every ownership
 scenario and Washington variant as a branch of one simulation, and pass 1
 also runs the same-facility sensitivity.
 
@@ -45,7 +48,9 @@ STARTED = time.time()
 
 
 def peak_gb() -> float:
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9, 2)
+    """This process's peak resident memory so far, without anything swapped out."""
+    unit = 1 if sys.platform == "darwin" else 1024  # macOS reports bytes, Linux KiB
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9, 2)
 
 
 def progress(message: str) -> None:
@@ -107,14 +112,120 @@ def self_care(person_ids: np.ndarray) -> np.ndarray:
     return flag == 1
 
 
+def screen_default_income(sim) -> np.ndarray:
+    """The monthly gross unearned income the screen uses when none is reported.
+
+    Computed on a branch, so the runs' own branches don't inherit it.
+    """
+    branch = sim.get_branch("income_default")
+    values = arr(branch.calculate("medicaid_ltss_gross_unearned_income", pop.MONTH)).astype(np.float64)
+    sim.branches.pop("income_default", None)
+    return values
+
+
+def single_precision_step(values) -> np.ndarray:
+    """The most that storing each value in single precision can move it."""
+    return 0.5 * np.spacing(np.abs(values).astype(np.float32)).astype(np.float64)
+
+
+def to_the_cent(values) -> np.ndarray:
+    """A stored amount as the screen reads it: the exact cent, if that's within single precision's step of it."""
+    stored = values.astype(np.float64)
+    cents = np.round(stored, 2)
+    step = single_precision_step(stored)
+    return np.where((step < 0.005) & (np.abs(stored - cents) <= step * 1.01), cents, stored)
+
+
+def as_the_screen_adds(sim, name) -> np.ndarray:
+    """A source in double precision, added up again from the stored amounts it is a sum of, as the
+    screen's default does (medicaid_ltss_gross_unearned_income's _exact_annual_64)."""
+    variable = sim.tax_benefit_system.variables[name]
+    adds = getattr(variable, "adds", None)
+    entered = pop.YEAR in {p.start.year for p in sim.get_holder(name).get_input_periods()}
+    if entered or variable.get_formula(f"{pop.YEAR}-01-01") is not None or getattr(variable, "subtracts", None) or not isinstance(adds, (list, tuple)):
+        return to_the_cent(arr(sim.calculate(name, pop.YEAR)))
+    return sum(as_the_screen_adds(sim, part) for part in adds)
+
+
+def default_against_gross(default, gross, sources, exact=None) -> dict:
+    """What `pop.income_difference_explained` needs to tell whether losses explain
+    every gap between the screen's default and SSI's gross income.
+
+    The screen floors each source at zero before adding them up; SSI's gross
+    income adds losses in. So the default must match the floored sources, and
+    gross income the sources as they are, for every person: then the losses'
+    own dollars are the whole difference. `default` is monthly; `gross` and
+    `sources` are annual.
+
+    "Match" means to within the rounding the engine itself does. It adds the
+    stored sources up for gross income in single precision, one rounding for
+    each source that isn't zero. For the default it adds in double precision,
+    from the amounts `as_the_screen_adds` gives (`exact`), and rounds once, to
+    store the answer.
+    """
+    exact = exact or {k: to_the_cent(v) for k, v in sources.items()}
+    floored = sum(np.maximum(v, 0.0) for v in sources.values()) / 12
+    size = sum(np.abs(v) for v in sources.values()) / 12
+    off = np.abs(gross - sum(sources.values())) / 12
+    off_share = np.divide(off, size, out=np.where(off > 0, np.inf, off), where=size > 0)
+    gross_rounding = sum((v != 0).astype(float) for v in sources.values()) * single_precision_step(12 * size)
+    rebuilt = sum(np.maximum(v, 0.0) for v in exact.values()) / 12
+    default_rounding = single_precision_step(default) + 1e-9  # the last for double precision's own
+    has_loss = np.any([v < 0 for v in sources.values()], axis=0)
+    gap = np.abs(default - gross / 12)
+    differs = gap > 0.01
+    share = np.divide(gap, np.abs(default), out=np.where(gap > 0, np.inf, 0.0), where=default != 0)
+    return {
+        "records_that_differ": int(differs.sum()),
+        "records_that_differ_without_a_loss": int(np.sum(differs & ~has_loss)),
+        "largest_gap_without_a_loss": float(np.max(gap[~has_loss], initial=0.0)),
+        "largest_share_among_those_without_a_loss": float(np.max(share[differs & ~has_loss], initial=0.0)),
+        "largest_gap_from_floored_sources": float(np.max(np.abs(default - floored), initial=0.0)),
+        "largest_gap_of_ssi_gross_from_its_sources": float(np.max(off, initial=0.0)),
+        "largest_share_of_ssi_gross_from_its_sources": float(np.max(off_share, initial=0.0)),
+        # Written so that an amount that isn't a number counts.
+        "records_off_from_floored_sources_by_more_than_rounding": int(np.sum(~(np.abs(default - rebuilt) <= default_rounding))),
+        "records_with_gross_off_by_more_than_rounding": int(np.sum(~(12 * off <= gross_rounding))),
+        "records_with_a_missing_amount": int(np.sum(~np.isfinite(default + gross + size + rebuilt))),
+        "records_with_a_loss_by_source": {k: int(np.sum(v < 0)) for k, v in sources.items() if np.any(v < 0)},
+    }
+
+
+def unearned_sources(sim) -> list[str]:
+    """SSI's unearned sources and the ones it excludes, as ssi_gross_unearned_income reads them."""
+    income = sim.tax_benefit_system.parameters(f"{pop.YEAR}-01-01").gov.ssa.ssi.income
+    return list(dict.fromkeys([*income.sources.unearned, *income.exclusions.unearned_sources]))
+
+
+def income_summary(monthly, weight) -> dict:
+    """The weighted median and zero share, and whether both lie in check 4's bands."""
+    median = weighted_median(monthly, weight)
+    zero_share = float(np.sum(weight[monthly <= 0]) / np.sum(weight))
+    return {
+        "median": median,
+        "zero_share": zero_share,
+        "in_bands": INCOME_MEDIAN_BAND[0] <= median <= INCOME_MEDIAN_BAND[1] and zero_share < INCOME_ZERO_SHARE_MAX,
+    }
+
+
+def may_run(checks: dict) -> bool:
+    """The rule's addition of 23 December 2026: go on only if the screen's own default is plausible."""
+    return checks["counts_match_rule"] and checks["screen_default"]["in_bands"]
+
+
 def input_checks(s, weight, care, sim) -> dict:
     target = s.target
     counts = {state: int(np.sum(target & (s.state == state))) for state in pop.STATES}
     care_count = int(np.sum(target & care))
     monthly = arr(sim.calculate("ssi_unearned_income", pop.YEAR))[target] / 12
     w = weight[target]
-    median = weighted_median(monthly, w)
-    zero_share = float(np.sum(w[monthly <= 0]) / np.sum(w))
+    # Check 4 as written reads ssi_unearned_income, which leaves out interest and
+    # dividends since SSI's exclusion of them entered the model. The screen adds them back.
+    written = income_summary(monthly, w)
+    median, zero_share = written["median"], written["zero_share"]
+    default = screen_default_income(sim)[target]
+    gross = arr(sim.calculate("ssi_gross_unearned_income", pop.YEAR)).astype(np.float64)[target]
+    sources = {v: arr(sim.calculate(v, pop.YEAR)).astype(np.float64)[target] for v in unearned_sources(sim)}
     result = {
         "target_records_by_state": counts,
         "self_care_records_pooled": care_count,
@@ -124,8 +235,12 @@ def input_checks(s, weight, care, sim) -> dict:
         "income_default_weighted_share_zero_raw": zero_share,
         "income_default_weighted_median_monthly": round(median, 2),
         "income_default_weighted_share_zero": round(zero_share, 4),
-        "income_check_passes": INCOME_MEDIAN_BAND[0] <= median <= INCOME_MEDIAN_BAND[1]
-        and zero_share < INCOME_ZERO_SHARE_MAX,
+        "income_check_passes": written["in_bands"],
+        "screen_default": income_summary(default, w),
+        "ssi_gross": income_summary(gross / 12, w),
+        "screen_default_against_ssi_gross": default_against_gross(
+            default, gross, sources, {v: as_the_screen_adds(sim, v)[target] for v in sources}
+        ),
     }
     return result
 
@@ -223,8 +338,8 @@ def main() -> int:
         meta["memory_peak_gb"] = peak_gb()
         meta["finished_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         (args.out / "input_checks.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
-        return 0 if (checks["counts_match_rule"] and checks["income_check_passes"]) else 3
-    if not (checks["counts_match_rule"] and checks["income_check_passes"]):
+        return 0 if may_run(checks) else 3
+    if not may_run(checks):
         meta["stopped"] = "input checks failed; no screen result computed"
         (args.out / f"pass{args.pass_number}.json").write_text(json.dumps(meta, indent=2))
         print(meta["stopped"], flush=True)

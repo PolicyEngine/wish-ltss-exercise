@@ -4,20 +4,17 @@
       "age": 0.0,
       "baseline_branch_employment_income": 0.0,
       "baseline_branch_head_age": 0.0,
-      "baseline_branch_household_id": 0.0,
       "baseline_branch_is_head": 0.0,
       "baseline_branch_payroll_tax_gross_wages": 0.0,
-      "baseline_branch_person_id": 0.0,
+      "baseline_branch_person_household_membership": 0.0,
       "baseline_branch_state": 0.0,
       "baseline_branch_taxable_self_employment_income": 0.0,
-      "household_id": 0.0,
       "household_weight": 0.0,
       "person_household_membership": 0.0,
-      "person_id": 0.0,
       "person_weight": 0.0
     },
-    "arrays_sha256": "cc7f7c29ccf07271deae4554e5490aaef24147f5f9b2080f2c0a7d978dcba393",
-    "finished_utc": "2026-12-01T13:28:10Z"
+    "arrays_sha256": "9c91ae36d73d03dd696d95692babccc9fed3dd0f3ad3b4e4d87bb3a812404152",
+    "finished_utc": "2026-12-23T23:49:54Z"
   },
   "bases": {
     "mean_age_2024": 39.60111824865474,
@@ -34,12 +31,12 @@
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
   "exempt_age": 59,
-  "finished_utc": "2026-12-03T19:15:35Z",
+  "finished_utc": "2026-12-24T00:04:27Z",
   "label": "ARC 1.70% (0.85% + 0.85%), exempt frame age 59+ (fixed frame-age sensitivity)",
   "memory_peak_gb": {
-    "baseline_process_gb": 15.24,
-    "final": 15.59,
-    "reform_process_gb": 15.54
+    "baseline_process_gb": 15.11,
+    "final": 7.19,
+    "reform_process_gb": 7.19
   },
   "national": {
     "baseline_employee_medicare_tax": 170202265323.45438,
@@ -48,8 +45,8 @@
     "baseline_employer_medicare_tax": 170202265323.45438,
     "baseline_employer_social_security_tax": 615564137901.9783,
     "baseline_employment_income": 11738087585876.318,
-    "baseline_household_net_income": 17245916983357.723,
-    "baseline_income_tax": 2595034179507.363,
+    "baseline_household_net_income": 17221441732075.375,
+    "baseline_income_tax": 2598070024350.036,
     "baseline_self_employment_medicare_tax": 27110500352.82045,
     "baseline_self_employment_social_security_tax": 96857191857.0193,
     "change_employee_medicare_tax": 76687231408.99335,
@@ -58,23 +55,24 @@
     "change_employer_medicare_tax": -1063776815.2171936,
     "change_employer_social_security_tax": -3321163436.3640137,
     "change_employment_income": -73363935944.76953,
-    "change_household_net_income": -134409699251.21094,
-    "change_income_tax": -16787588854.143066,
+    "change_household_net_income": -134293102006.04883,
+    "change_income_tax": -16786382342.875488,
     "change_self_employment_medicare_tax": 10576018369.97985,
     "change_self_employment_social_security_tax": -469017289.91064453,
+    "employer_cost_gap": 32216.18243408203,
     "employment_income_change": -73363935944.77048,
-    "group_abs_unexplained": 595081.2312515404,
-    "group_benefits": 942121671.1942463,
+    "group_abs_unexplained": 598293.6773763713,
+    "group_benefits": 901038222.7704208,
     "group_employee_surcharge": -77751003892.67789,
-    "group_existing_payroll_taxes": 5456791815.316848,
-    "group_federal_income_tax": 16787588851.661783,
+    "group_existing_payroll_taxes": 5456972244.368181,
+    "group_federal_income_tax": 16951649362.285341,
     "group_health_costs": 0.0,
-    "group_net_income": -134409699251.21103,
+    "group_net_income": -134293102006.04733,
     "group_other_market_income": 0.0,
-    "group_premium_tax_credit": 649809386.7899599,
+    "group_premium_tax_credit": 653092898.4258537,
     "group_self_employment_surcharge": -10746493804.374876,
-    "group_state_local_income_tax": 3615409026.024641,
-    "group_unexplained": 13639.624720724129,
+    "group_state_local_income_tax": 3605565650.238342,
+    "group_unexplained": 13257.687749835026,
     "group_wages": -73363935944.77048,
     "households": 124557998.60092863,
     "liable_workers": 151312733.78988922,
@@ -85,8 +83,8 @@
     "reform_employer_medicare_tax": 169138488508.23718,
     "reform_employer_social_security_tax": 612242974465.6143,
     "reform_employment_income": 11664723649931.549,
-    "reform_household_net_income": 17111507284106.512,
-    "reform_income_tax": 2578246590653.2197,
+    "reform_household_net_income": 17087148630069.326,
+    "reform_income_tax": 2581283642007.1606,
     "reform_self_employment_medicare_tax": 37686518722.8003,
     "reform_self_employment_social_security_tax": 96388174567.10866,
     "reform_wish_employer_levy": 77751008097.32507,
@@ -96,16 +94,19 @@
     "surcharge_total": 166248501589.73065,
     "workers": 189748683.24880195
   },
-  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
-  "python": "3.13.9",
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
+  "python": "3.13.16",
   "rates": {
     "employee": 0.0085,
     "employer": 0.0085,
     "self_employment": 0.017
   },
   "scenario": "arc_exempt_59",
-  "seconds": 250,
-  "smoke_check": {},
+  "seconds": 844,
+  "slices": {
+    "count": 10,
+    "striped": false
+  },
   "untouched_households": {
     "households": 16728,
     "leaves_failing": [],
@@ -117,8 +118,8 @@
     "worst_leaf": "net_income"
   },
   "versions": {
-    "policyengine-core": "3.38.0",
-    "policyengine-us": "2.154.3"
+    "policyengine-core": "3.49.41",
+    "policyengine-us": "2.247.2"
   },
   "year": 2026
 }

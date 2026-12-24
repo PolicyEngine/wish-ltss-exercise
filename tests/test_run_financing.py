@@ -105,3 +105,72 @@ def test_untouched_households_pass_on_noise_and_fail_on_a_real_change():
     assert run_financing.untouched_households(sub_ppm, base, untouched, weights)["leaves_failing"] == [
         "market:employment_income"
     ]
+
+
+def national(**changes):
+    """An employer levy of $30 billion that comes wholly out of wages."""
+    return {
+        "pass_through_variable": -30e9,
+        "change_employment_income": -30e9,
+        "change_employer_social_security_tax": -1e9,
+        "change_employer_medicare_tax": 31e9,
+        "change_employer_federal_unemployment_tax": 0.0,
+    } | changes
+
+
+@pytest.mark.parametrize(
+    "totals",
+    [national(), national(change_employer_medicare_tax=-1e9, reform_wish_employer_levy=32e9)],
+    ids=["levy inside the Medicare tax", "levy kept apart"],
+)
+def test_fixed_employer_cost_passes(totals):
+    totals["employer_cost_gap"] = run_financing.employer_cost_gap(totals)
+    assert totals["employer_cost_gap"] == 0
+    run_financing.check_employer_cost(totals)
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        "change_employment_income",
+        "change_employer_social_security_tax",
+        "change_employer_medicare_tax",
+        "change_employer_federal_unemployment_tax",
+        "reform_wish_employer_levy",
+    ],
+)
+@pytest.mark.parametrize("size", [2e6, -2e6])
+def test_employer_cost_that_moves_is_refused(part, size):
+    totals = national()
+    totals[part] = totals.get(part, 0.0) + size
+    totals["employer_cost_gap"] = run_financing.employer_cost_gap(totals)
+    with pytest.raises(RuntimeError, match="employer cost moved"):
+        run_financing.check_employer_cost(totals)
+
+
+@pytest.mark.parametrize("wage_change", [0.0, 5.0, float("nan")])
+def test_a_levy_that_doesnt_reach_wages_is_refused(wage_change):
+    totals = national(pass_through_variable=wage_change)
+    totals["employer_cost_gap"] = 0.0
+    with pytest.raises(RuntimeError, match="didn't lower wages"):
+        run_financing.check_employer_cost(totals)
+
+
+def test_ages_that_move_are_refused():
+    age = np.array([30.0, 61.0])
+    run_financing.check_ages(age, age.copy())
+    with pytest.raises(RuntimeError, match="ages differ"):
+        run_financing.check_ages(age, np.array([30.0, 60.0]))
+
+
+@pytest.mark.parametrize("script", ["run_financing", "run_population_screen"])
+@pytest.mark.parametrize("platform, reported", [("darwin", 3_000_000_000), ("linux", 2_929_688)])
+def test_peak_memory_reads_each_systems_unit(script, platform, reported, monkeypatch):
+    path = SCRIPT.with_name(f"{script}.py")
+    spec = importlib.util.spec_from_file_location(f"{script}_peak", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module.sys, "platform", platform)
+    usage = type("Usage", (), {"ru_maxrss": reported})()
+    monkeypatch.setattr(module.resource, "getrusage", lambda who: usage)
+    assert module.peak_gb() == 3.0

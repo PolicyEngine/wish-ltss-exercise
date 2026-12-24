@@ -7,8 +7,18 @@
     "couple_both_in_effect_arc",
     "couple_financing_only_arc"
   ],
-  "finished_utc": "2026-12-03T19:44:13Z",
-  "policyengine_us_commit": "fa8c98f4cf677f8c560dad449626fa72167ef33e",
+  "finished_utc": "2026-12-24T00:00:38Z",
+  "levies": {
+    "arc_exempt_62": {
+      "exempt_age": 62,
+      "rates": {
+        "employee": 0.0085,
+        "employer": 0.0085,
+        "self_employment": 0.017
+      }
+    }
+  },
+  "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
   "rows": 40,
   "states": [
     "TX",
@@ -17,8 +27,8 @@
     "NJ"
   ],
   "versions": {
-    "policyengine-core": "3.38.0",
-    "policyengine-us": "2.154.3"
+    "policyengine-core": "3.49.41",
+    "policyengine-us": "2.247.2"
   },
   "year": 2026
 }

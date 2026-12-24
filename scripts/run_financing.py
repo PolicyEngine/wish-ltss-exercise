@@ -2,9 +2,10 @@
 
 Current law runs once, in its own process, and saves its arrays by person
 and household (``baseline.npz``, kept out of git). Each scenario then runs
-in a second process and writes group aggregates only (national totals, leaf
-changes, and tables by baseline income decile, state, household head's age
-band and worker's age band).
+in a second process, in household slices so that it fits in memory, and
+writes group aggregates only (national totals, leaf changes, and tables by
+baseline income decile, state, household head's age band and worker's age
+band).
 
 Usage:
   uv run python scripts/run_financing.py --side baseline --out results/financing/baseline
@@ -30,20 +31,9 @@ import pandas as pd
 
 from wish_ltss import arr, decompose, pins
 from wish_ltss.scenarios import LEVIES, reform_for, surcharge
+from wish_ltss.slices import SlicedYear, slice_labels
 
 YEAR = pins.YEAR
-
-# The 28 November smoke test (policyengine-us 2.154.3, default dataset), in
-# dollars: (baseline, reform). The hr4289 run must reproduce these.
-SMOKE = {
-    "employee_medicare_tax": (170.20e9, 204.84e9),
-    "employer_medicare_tax": (170.20e9, 204.84e9),
-    "self_employment_medicare_tax": (27.11e9, 32.61e9),
-    "employment_income": (11_738.09e9, 11_704.88e9),
-    "income_tax": (2_595.03e9, 2_587.05e9),
-    "household_net_income": (17_245.92e9, 17_184.82e9),
-    "employer_payroll_tax_fixed_employer_cost_change": (0.0, -33.21e9),
-}
 
 DECILE_LABELS = {-1: "negative income"} | {d: str(d) for d in range(1, 11)}
 HEAD_AGE_BANDS = [(0, 25), (25, 35), (35, 45), (45, 55), (55, 61), (61, 62), (62, 65), (65, 200)]
@@ -79,17 +69,65 @@ NATIONAL_VARIABLES = [
 ]
 
 
+ENTITIES = ["person", "household", "tax_unit", "spm_unit", "family", "marital_unit"]
+# What a scenario reads besides NATIONAL_VARIABLES and the leaves.
+REFORM_VARIABLES = [
+    "age",
+    "person_weight",
+    "household_weight",
+    "payroll_tax_gross_wages",
+    "taxable_self_employment_income",
+    "employer_payroll_tax_fixed_employer_cost_change",
+    "employment_income",
+    "tax_unit_weight",
+]
+
+
+def employer_cost_gap(national: dict) -> float:
+    """How far wages plus federal employer payroll taxes move, in dollars.
+
+    Employers' total cost is fixed by assumption, so this should be about zero.
+    ``reform_wish_employer_levy`` exists only where the levy is kept apart from
+    ``employer_medicare_tax``.
+    """
+    return (
+        national["change_employment_income"]
+        + national["change_employer_social_security_tax"]
+        + national["change_employer_medicare_tax"]
+        + national["change_employer_federal_unemployment_tax"]
+        + national.get("reform_wish_employer_levy", 0.0)
+    )
+
+
+def check_employer_cost(national: dict) -> None:
+    """Fail unless the levy lowers wages and employers' total cost holds."""
+    if not national["pass_through_variable"] < 0:
+        raise RuntimeError("the employer levy didn't lower wages")
+    if not abs(national["employer_cost_gap"]) <= 1e6:
+        raise RuntimeError(f"employer cost moved by ${national['employer_cost_gap']:,.0f}")
+
+
+def check_ages(age, age_2024) -> None:
+    """The exemption cutoffs are frame ages, which only works if nobody ages."""
+    if not np.array_equal(age, age_2024):
+        raise RuntimeError("ages differ between 2024 and 2026, so the exemption cutoffs change meaning")
+
+
 def weighted_total(sim, variable) -> float:
     """A variable's 2026 total, weighted by its own entity's weight."""
-    entity = sim.tax_benefit_system.get_variable(variable).entity.key
+    if isinstance(sim, SlicedYear):
+        entity = sim.entity[variable]
+    else:
+        entity = sim.tax_benefit_system.get_variable(variable).entity.key
     return float(
         np.sum(values(sim, variable) * values(sim, f"{entity}_weight"))
     )
 
 
 def peak_gb() -> float:
-    """This process's peak resident memory so far (macOS reports bytes)."""
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9, 2)
+    """This process's peak resident memory so far, without anything swapped out."""
+    unit = 1 if sys.platform == "darwin" else 1024  # macOS reports bytes, Linux KiB
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9, 2)
 
 
 STARTED = time.time()
@@ -139,6 +177,148 @@ def setup():
     return found_versions, dataset_path, Microsimulation
 
 
+def household_rows(sim) -> dict[str, np.ndarray]:
+    """Each entity's ids, and the household row each of its members belongs to."""
+    row = np.asarray(sim.populations["household"].members_entity_id)
+    found = {}
+    for entity in ENTITIES:
+        population = sim.populations[entity]
+        found[f"{entity}_id"] = np.asarray(population.ids)
+        if entity == "person":
+            found["row_person"] = row
+            continue
+        member_of = np.asarray(population.members_entity_id)
+        rows = np.full(population.count, -1)
+        rows[member_of] = row
+        if np.any(rows < 0) or not np.array_equal(rows[member_of], row):
+            raise RuntimeError(f"a {entity} is empty or spans households")
+        found[f"row_{entity}"] = rows
+    return found
+
+
+class SliceCheck:
+    """Compares each slice's current-law branch with the saved baseline.
+
+    A slice's branch must hold the slice's own people and households, in order
+    and with the same memberships, and match their saved rows. ``finish`` fails
+    unless the slices covered every saved row exactly once.
+    """
+
+    def __init__(self, saved: dict):
+        self.saved = saved
+        self.index = {entity: pd.Index(saved[f"{entity}_id"]) for entity in ("person", "household")}
+        self.seen = {entity: np.zeros(len(index), dtype=int) for entity, index in self.index.items()}
+        self.gaps = {}
+
+    def __call__(self, sim) -> None:
+        branch, saved, found = sim.baseline, self.saved, {}
+        if branch is None:
+            raise RuntimeError("reform simulation has no baseline branch")
+        rows = {}
+        for entity, index in self.index.items():
+            ids = np.asarray(sim.populations[entity].ids)
+            if not len(ids):
+                raise RuntimeError("a slice is empty")
+            if not np.array_equal(np.asarray(branch.populations[entity].ids), ids):
+                raise RuntimeError(f"a slice's current-law branch holds other {entity} rows than the slice")
+            rows[entity] = index.get_indexer(ids)
+            if np.any(rows[entity] < 0):
+                raise RuntimeError(f"a slice holds a {entity} the saved baseline lacks")
+            np.add.at(self.seen[entity], rows[entity], 1)
+        people, homes = rows["person"], rows["household"]
+        for label, side in (("", sim), ("baseline_branch_", branch)):
+            members = np.asarray(side.populations["household"].members_entity_id)
+            if members.dtype.kind not in "iu" or np.any(members < 0) or np.any(members >= len(homes)):
+                raise RuntimeError("a slice puts people in households it doesn't hold")
+            membership = homes[members]
+            same(f"{label}person_household_membership", membership, saved["row_person"][people], found)
+        is_head = values(branch, "is_household_head")
+        head_age = sum_to_household(branch, values(branch, "age") * is_head)
+        state = arr(branch.calculate("state_code", YEAR, decode_enums=True)).astype(str)
+        same("baseline_branch_is_head", is_head, saved["is_head"][people], found)
+        same("baseline_branch_head_age", head_age, saved["head_age"][homes], found)
+        same("baseline_branch_state", state, saved["state"][homes], found)
+        for name, key in (
+            ("employment_income", "employment_base"),
+            ("payroll_tax_gross_wages", "wages_base"),
+            ("taxable_self_employment_income", "se_base"),
+        ):
+            same(f"baseline_branch_{name}", values(branch, name), saved[key][people], found)
+        for name, gap in found.items():
+            self.gaps[name] = max(self.gaps.get(name, 0.0), gap)
+
+    def finish(self) -> dict:
+        for entity, count in self.seen.items():
+            if not np.all(count == 1):
+                raise RuntimeError(
+                    f"the slices missed {int(np.sum(count == 0))} {entity} rows "
+                    f"and repeated {int(np.sum(count > 1))}"
+                )
+        return dict(self.gaps)
+
+
+def run_slices(Microsimulation, dataset, levy, saved: dict, slices: int, striped: bool):
+    """The reform run in household slices, checked against the saved current law.
+
+    Returns the ``SlicedYear``, the leaf variables and each check's largest gap.
+    """
+    from policyengine_us.system import system
+
+    names = decompose.leaf_variables(system, YEAR)
+    check = SliceCheck(saved)
+
+    def make_simulation(part):
+        sim = Microsimulation(dataset=part, reform=reform_for(levy))
+        decompose.check_tree(sim.tax_benefit_system, YEAR)
+        if decompose.leaf_variables(sim.tax_benefit_system, YEAR) != names:
+            raise RuntimeError("the reform changes which variables make up household net income")
+        check(sim)
+        progress(f"slice of {sim.populations['household'].count:,} households")
+        return sim
+
+    reform = SlicedYear(
+        make_simulation,
+        [*REFORM_VARIABLES, *NATIONAL_VARIABLES, *names.values()]
+        + (["wish_employer_levy"] if levy.has_exemption else []),
+        YEAR,
+        dataset,
+        rows={entity: saved[f"row_{entity}"] for entity in ENTITIES},
+        ids={entity: saved[f"{entity}_id"] for entity in ENTITIES},
+        labels=slice_labels(len(saved["household_id"]), slices, striped),
+    )
+    alignment = check.finish()
+    for name in ("person_weight", "household_weight", "age"):
+        same(name, values(reform, name), saved[name], alignment)
+    return reform, names, alignment
+
+
+def baseline_arrays(sim) -> dict[str, np.ndarray]:
+    """What the scenario runs need from current law, by person and household."""
+    age = values(sim, "age")
+    is_head = values(sim, "is_household_head")
+    arrays = {
+        **household_rows(sim),
+        "person_weight": values(sim, "person_weight"),
+        "household_weight": values(sim, "household_weight"),
+        "age": age,
+        "age_2024": decompose.annual(sim, "age", 2024),
+        "is_head": is_head,
+        "wages_base": values(sim, "payroll_tax_gross_wages"),
+        "se_base": values(sim, "taxable_self_employment_income"),
+        "employment_base": values(sim, "employment_income"),
+        "state": arr(sim.calculate("state_code", YEAR, decode_enums=True)).astype(str),
+        "decile": arr(sim.calculate("household_income_decile", YEAR)).astype(int),
+        "head_age": sum_to_household(sim, age * is_head),
+    }
+    check_ages(arrays["age"], arrays["age_2024"])
+    heads = sum_to_household(sim, is_head)
+    if not np.all(heads == 1):
+        raise RuntimeError(f"{int(np.sum(heads != 1))} households lack exactly one head")
+    for key, value in decompose.leaf_values(sim, YEAR).items():
+        arrays[LEAF_PREFIX + key] = np.asarray(value)
+    return arrays
+
+
 def run_baseline(out: Path) -> int:
     """Current law, once for every scenario, in its own process.
 
@@ -153,28 +333,7 @@ def run_baseline(out: Path) -> int:
     sim = Microsimulation(dataset=str(dataset_path))
     decompose.check_tree(sim.tax_benefit_system, YEAR)
     progress("baseline side")
-    age = values(sim, "age")
-    is_head = values(sim, "is_household_head")
-    arrays = {
-        "person_id": arr(sim.calculate("person_id", YEAR)),
-        "household_id": arr(sim.calculate("household_id", YEAR)),
-        "person_weight": values(sim, "person_weight"),
-        "household_weight": values(sim, "household_weight"),
-        "age": age,
-        "age_2024": decompose.annual(sim, "age", 2024),
-        "is_head": is_head,
-        "wages_base": values(sim, "payroll_tax_gross_wages"),
-        "se_base": values(sim, "taxable_self_employment_income"),
-        "employment_base": values(sim, "employment_income"),
-        "state": arr(sim.calculate("state_code", YEAR, decode_enums=True)).astype(str),
-        "decile": arr(sim.calculate("household_income_decile", YEAR)).astype(int),
-        "head_age": sum_to_household(sim, age * is_head),
-    }
-    heads = sum_to_household(sim, is_head)
-    if not np.all(heads == 1):
-        raise RuntimeError(f"{int(np.sum(heads != 1))} households lack exactly one head")
-    for key, value in decompose.leaf_values(sim, YEAR).items():
-        arrays[LEAF_PREFIX + key] = np.asarray(value)
+    arrays = baseline_arrays(sim)
     national = {v: weighted_total(sim, v) for v in NATIONAL_VARIABLES}
     progress("baseline side done")
 
@@ -273,6 +432,8 @@ def main() -> int:
     parser.add_argument("--side", choices=["baseline", "reform"], default="reform")
     parser.add_argument("--scenario", choices=sorted(LEVIES))
     parser.add_argument("--baseline-from", type=Path, help="directory a --side baseline run wrote")
+    parser.add_argument("--slices", type=int, default=10, help="household slices for the reform")
+    parser.add_argument("--striped", action="store_true", help="every nth household to a slice, instead of neighbours")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     if args.side == "baseline":
@@ -287,76 +448,12 @@ def main() -> int:
     saved, base_leaves, base_meta = load_baseline(args.baseline_from, found_versions)
     base_national = base_meta["national"]
 
-    reform = Microsimulation(
-        dataset=str(dataset_path), reform=reform_for(levy)
-    )
-    if reform.baseline is None:
-        raise RuntimeError("reform simulation has no baseline branch")
-    decompose.check_tree(reform.tax_benefit_system, YEAR)
     memory = {"baseline_process_gb": base_meta["memory_peak_gb"]}
-
-    # The saved arrays must be this simulation's current law, record for
-    # record: same people, households, weights, ages, groups and baseline
-    # income/tax bases.
-    progress("reform side")
-    alignment = {}
-    same("person_id", arr(reform.calculate("person_id", YEAR)), saved["person_id"], alignment)
-    same("household_id", arr(reform.calculate("household_id", YEAR)), saved["household_id"], alignment)
-    same(
-        "baseline_branch_person_id",
-        arr(reform.baseline.calculate("person_id", YEAR)),
-        saved["person_id"],
-        alignment,
-    )
-    same(
-        "baseline_branch_household_id",
-        arr(reform.baseline.calculate("household_id", YEAR)),
-        saved["household_id"],
-        alignment,
-    )
-    hh_id_r = arr(reform.calculate("household_id", YEAR))
-    hh_id_b = arr(reform.baseline.calculate("household_id", YEAR))
-    same(
-        "person_household_membership",
-        np.asarray(reform.map_result(hh_id_r, "household", "person")),
-        np.asarray(reform.baseline.map_result(hh_id_b, "household", "person")),
-        alignment,
-    )
-    same("person_weight", values(reform, "person_weight"), saved["person_weight"], alignment)
-    same("household_weight", values(reform, "household_weight"), saved["household_weight"], alignment)
-    same("age", values(reform, "age"), saved["age"], alignment)
-    age_b = values(reform.baseline, "age")
-    is_head_b = values(reform.baseline, "is_household_head")
-    same("baseline_branch_is_head", is_head_b, saved["is_head"], alignment)
-    same(
-        "baseline_branch_head_age",
-        np.asarray(reform.baseline.map_result(age_b * is_head_b, "person", "household"), dtype=np.float64),
-        saved["head_age"],
-        alignment,
-    )
-    same(
-        "baseline_branch_state",
-        arr(reform.baseline.calculate("state_code", YEAR, decode_enums=True)).astype(str),
-        saved["state"],
-        alignment,
-    )
-    same(
-        "baseline_branch_employment_income",
-        values(reform.baseline, "employment_income"),
-        saved["employment_base"],
-        alignment,
-    )
-    same(
-        "baseline_branch_payroll_tax_gross_wages",
-        values(reform.baseline, "payroll_tax_gross_wages"),
-        saved["wages_base"],
-        alignment,
-    )
-    same(
-        "baseline_branch_taxable_self_employment_income",
-        values(reform.baseline, "taxable_self_employment_income"),
-        saved["se_base"],
-        alignment,
+    # Every record must be the saved current law's: same people, households,
+    # weights, ages, groups and baseline income and tax bases.
+    progress(f"reform side, {args.slices} slices")
+    reform, names, alignment = run_slices(
+        Microsimulation, str(dataset_path), levy, saved, args.slices, args.striped
     )
     progress("baseline alignment checked")
 
@@ -376,7 +473,7 @@ def main() -> int:
     pass_through = values(reform, "employer_payroll_tax_fixed_employer_cost_change")
     wage_change = values(reform, "employment_income") - employment_base
     levy_parts = surcharge(reform, levy, YEAR)
-    reform_leaves = decompose.leaf_values(reform, YEAR)
+    reform_leaves = decompose.leaf_values(reform, YEAR, names)
     reform_national = {v: weighted_total(reform, v) for v in NATIONAL_VARIABLES}
     wish_employer_levy = (
         values(reform, "wish_employer_levy") if levy.has_exemption else None
@@ -455,6 +552,12 @@ def main() -> int:
         national[f"change_{variable}"] = reform_national[variable] - base_national[variable]
     if wish_employer_levy is not None:
         national["reform_wish_employer_levy"] = total(wish_employer_levy, person_weight)
+    national["employer_cost_gap"] = employer_cost_gap(national)
+    try:
+        check_employer_cost(national)
+    except RuntimeError:
+        print(json.dumps(national, indent=1))  # the totals show which part moved
+        raise
 
     unexplained = abs(national["group_unexplained"])
     abs_unexplained = national["group_abs_unexplained"]
@@ -462,26 +565,6 @@ def main() -> int:
         raise RuntimeError(
             f"decomposition leaves signed ${unexplained:,.0f} / abs ${abs_unexplained:,.0f} unexplained"
         )
-
-    smoke_check = {}
-    if levy.name == "hr4289":
-        for variable, (smoke_base, smoke_reform) in SMOKE.items():
-            if variable == "employer_payroll_tax_fixed_employer_cost_change":
-                ours_base, ours_reform = 0.0, national["pass_through_variable"]
-            else:
-                ours_base = national[f"baseline_{variable}"]
-                ours_reform = national[f"reform_{variable}"]
-            smoke_check[variable] = {
-                "smoke_baseline_b": smoke_base / 1e9,
-                "ours_baseline_b": round(ours_base / 1e9, 2),
-                "smoke_reform_b": smoke_reform / 1e9,
-                "ours_reform_b": round(ours_reform / 1e9, 2),
-                "matches_to_0.01b": abs(round(ours_base / 1e9, 2) - smoke_base / 1e9) < 0.006
-                and abs(round(ours_reform / 1e9, 2) - smoke_reform / 1e9) < 0.006,
-            }
-        failed_smoke = [k for k, v in smoke_check.items() if not v["matches_to_0.01b"]]
-        if failed_smoke:
-            raise RuntimeError(f"smoke check failed on {failed_smoke}: {smoke_check}")
 
     households = pd.DataFrame(
         {
@@ -599,6 +682,7 @@ def main() -> int:
             "alignment_max_abs_gap": alignment,
         },
         "label": levy.label,
+        "slices": {"count": args.slices, "striped": args.striped},
         "rates": {
             "employee": levy.employee,
             "employer": levy.employer,
@@ -617,14 +701,11 @@ def main() -> int:
         "finished_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "national": national,
         "bases": bases,
-        "smoke_check": smoke_check,
         "untouched_households": untouched_check,
     }
     (args.out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
     print(json.dumps({k: meta[k] for k in ("scenario", "seconds", "finished_utc")}))
     print(json.dumps(national, indent=1))
-    if smoke_check:
-        print(json.dumps(smoke_check, indent=1))
     return 0
 
 

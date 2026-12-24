@@ -11,7 +11,7 @@
   },
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
-  "finished_utc": "2026-12-23T23:47:19Z",
+  "finished_utc": "2026-12-24T01:10:54Z",
   "gap_disagreements": {
     "alone:carrier:cost_12000": {
       "income": 0,
@@ -64,12 +64,14 @@
       "largest_gap_without_a_loss": 0.01041666668606922,
       "largest_share_among_those_without_a_loss": 1.4812560020910318e-07,
       "largest_share_of_ssi_gross_from_its_sources": 1.2580435014657403e-07,
+      "records_off_from_floored_sources_by_more_than_rounding": 0,
       "records_that_differ": 39,
       "records_that_differ_without_a_loss": 2,
       "records_with_a_loss_by_source": {
         "rental_income": 37
       },
-      "records_with_a_missing_amount": 0
+      "records_with_a_missing_amount": 0,
+      "records_with_gross_off_by_more_than_rounding": 0
     },
     "self_care_records_pooled": 93,
     "ssi_gross": {
@@ -83,7 +85,7 @@
       "WA": 543
     }
   },
-  "memory_peak_gb": 8.33,
+  "memory_peak_gb": 8.34,
   "month": "2026-07",
   "npz_sha256": "61ab5155c28b3a17ab7c70053f9393c2d1aed57a4d905b10629cff1949422e34",
   "pass": 2,
@@ -103,7 +105,7 @@
     "alone:pooled:cost_12000",
     "alone:pooled:expenses_1000"
   ],
-  "seconds": 111,
+  "seconds": 152,
   "versions": {
     "policyengine-core": "3.49.41",
     "policyengine-us": "2.247.2"

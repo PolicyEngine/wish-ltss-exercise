@@ -1,7 +1,7 @@
 {
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
-  "finished_utc": "2026-12-23T23:43:10Z",
+  "finished_utc": "2026-12-24T01:05:19Z",
   "input_checks": {
     "counts_match_rule": true,
     "income_check_passes": false,
@@ -20,12 +20,14 @@
       "largest_gap_without_a_loss": 0.01041666668606922,
       "largest_share_among_those_without_a_loss": 1.4812560020910318e-07,
       "largest_share_of_ssi_gross_from_its_sources": 1.2580435014657403e-07,
+      "records_off_from_floored_sources_by_more_than_rounding": 0,
       "records_that_differ": 39,
       "records_that_differ_without_a_loss": 2,
       "records_with_a_loss_by_source": {
         "rental_income": 37
       },
-      "records_with_a_missing_amount": 0
+      "records_with_a_missing_amount": 0,
+      "records_with_gross_off_by_more_than_rounding": 0
     },
     "self_care_records_pooled": 93,
     "ssi_gross": {

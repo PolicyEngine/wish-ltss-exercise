@@ -107,3 +107,5 @@ Added 2026-12-24T01:02Z (from `date -u`), after a second independent code review
 - **What it can't see.** A loss smaller than the rounding at that income can't be told from rounding.
 - **Unchanged.** A gap without a loss must still be under one part in a million, no amount may be missing, and checks 0 to 5 stand.
 - **The hand checks** report one twelfth of `ssi_gross_unearned_income`, or zero if that's negative.
+
+Added 2026-12-24T01:21Z (from `date -u`), after that run, which finished 2026-12-24T01:11:39Z. The condition holds: none of the 1,737 targets is off by more than the engine's rounding, in gross income or in the default. The dollar gaps, the checks' answers and every table are the same as in the run before.

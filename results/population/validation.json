@@ -13,7 +13,7 @@
       "cases": 30,
       "cells_complete": true,
       "checks": 60,
-      "finished_utc": "2026-12-23T23:47:59Z",
+      "finished_utc": "2026-12-24T01:11:39Z",
       "mismatches_by_field": {
         "is_medicaid_ltss_financial_threshold_eligible": 0,
         "is_medicaid_ltss_income_eligible": 0,
@@ -29,12 +29,12 @@
       "failed_or_skipped_cases": [],
       "failures": 0,
       "missing_required_tests": [],
-      "named_testcases": 93,
+      "named_testcases": 95,
       "passes": true,
       "skipped": 0,
       "suite_counts_match": true,
-      "tests": 93,
-      "timestamp_utc": "2026-12-23T23:42:33Z",
+      "tests": 95,
+      "timestamp_utc": "2026-12-24T01:04:40Z",
       "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
@@ -169,12 +169,14 @@
           "largest_gap_without_a_loss": 0.01041666668606922,
           "largest_share_among_those_without_a_loss": 1.4812560020910318e-07,
           "largest_share_of_ssi_gross_from_its_sources": 1.2580435014657403e-07,
+          "records_off_from_floored_sources_by_more_than_rounding": 0,
           "records_that_differ": 39,
           "records_that_differ_without_a_loss": 2,
           "records_with_a_loss_by_source": {
             "rental_income": 37
           },
-          "records_with_a_missing_amount": 0
+          "records_with_a_missing_amount": 0,
+          "records_with_gross_off_by_more_than_rounding": 0
         },
         "2": {
           "largest_gap_from_floored_sources": 0.005045572921517305,
@@ -182,12 +184,14 @@
           "largest_gap_without_a_loss": 0.01041666668606922,
           "largest_share_among_those_without_a_loss": 1.4812560020910318e-07,
           "largest_share_of_ssi_gross_from_its_sources": 1.2580435014657403e-07,
+          "records_off_from_floored_sources_by_more_than_rounding": 0,
           "records_that_differ": 39,
           "records_that_differ_without_a_loss": 2,
           "records_with_a_loss_by_source": {
             "rental_income": 37
           },
-          "records_with_a_missing_amount": 0
+          "records_with_a_missing_amount": 0,
+          "records_with_gross_off_by_more_than_rounding": 0
         }
       },
       "screen_default_by_pass": {
@@ -206,12 +210,12 @@
     },
     "5_done_by_16_december": {
       "all_timestamps": {
-        "hand_checks": "2026-12-23T23:47:59Z",
-        "pass1": "2026-12-23T23:45:23Z",
-        "pass2": "2026-12-23T23:47:19Z",
-        "property_tests": "2026-12-23T23:42:33Z"
+        "hand_checks": "2026-12-24T01:11:39Z",
+        "pass1": "2026-12-24T01:08:18Z",
+        "pass2": "2026-12-24T01:10:54Z",
+        "property_tests": "2026-12-24T01:04:40Z"
       },
-      "finished_utc": "2026-12-23T23:47:59Z",
+      "finished_utc": "2026-12-24T01:11:39Z",
       "passes": false
     }
   },
@@ -354,5 +358,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-23T23:48:04Z"
+  "written_utc": "2026-12-24T01:11:43Z"
 }

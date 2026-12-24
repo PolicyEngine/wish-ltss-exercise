@@ -66,12 +66,13 @@ HOUSEHOLDS = {
 TARGETS = [True, True, True, False, True, False, False, True, True, True, True, True, True, True, True]
 
 
-# Each person's unearned amounts for a year. The last three have more than single precision holds to the cent.
+# Each person's unearned amounts for a year. "two_parts" is off by more than the limit unless its pension is taken apart.
 INCOMES = {
     "several": {"social_security_retirement": 12_345.67, "taxable_private_pension_income": 8_000.01, "taxable_interest_income": 33.33, "rental_income": 1_200.10},
     "loss": {"social_security_retirement": 24_000.0, "rental_income": -6_000.0},
     "pension": {"taxable_private_pension_income": 3_600_001.0},
     "pensions": {"taxable_private_pension_income": 1_234_567.89, "tax_exempt_private_pension_income": 98_765.43, "taxable_public_pension_income": 222_222.22},
+    "two_parts": {"taxable_private_pension_income": 118_952.55, "tax_exempt_private_pension_income": 70_492.37},
     "large_loss": {"taxable_private_pension_income": 1_200_000.0, "rental_income": -1.0},
 }
 
@@ -99,6 +100,8 @@ def test_the_screens_default_is_rebuilt_exactly_from_the_engines_own_sources():
         return report["records_off_from_floored_sources_by_more_than_rounding"], report["records_with_gross_off_by_more_than_rounding"]
 
     assert off(default, gross) == (0, 0)
+    whole = screen.default_against_gross(default, gross, sources)  # each source as stored, not taken apart
+    assert whole["records_off_from_floored_sources_by_more_than_rounding"] >= 1
     single = lambda v: v.astype(np.float32).astype(np.float64)  # noqa: E731
     assert off(single(default + 1 / 12), gross) == (len(names), 0)
     assert off(default, single(gross + 1)) == (0, len(names))

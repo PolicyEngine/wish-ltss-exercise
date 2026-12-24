@@ -2,7 +2,7 @@
 # a name starting rerun/trial runs the tests, H.R. 4289 and its second check, and one ARC scenario split two ways, only.
 # A name starting rerun/population runs only the population screen.
 # A name starting rerun/check runs only the tests of the household slices and of the scripts that use them,
-# the tables, the summary, and piece B's inputs and summarizer.
+# the tables, the summary, the engine facts the text rests on, and piece B's scripts.
 # Reforms run in household slices to fit the machine's memory. Each heavy job still adds swap first, as a margin.
 # Each job that uploads results deletes the committed ones first, so a failed job can't upload old ones as new.
 # Only group totals, run records and memory logs are uploaded: never an .npz, which holds one row per person or household.
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py tests/test_build_tables.py tests/test_same_results.py tests/test_check_summary_figures.py tests/test_summary_against_results.py tests/test_population.py tests/test_summarize_population.py
+      - run: uv run pytest --durations=5 tests/test_slices.py tests/test_run_financing.py tests/test_direct_totals.py tests/test_build_tables.py tests/test_same_results.py tests/test_check_summary_figures.py tests/test_summary_against_results.py tests/test_population.py tests/test_population_branches.py tests/test_summarize_population.py tests/test_engine_facts.py
 
   small:
     name: Tests, pins and household cases

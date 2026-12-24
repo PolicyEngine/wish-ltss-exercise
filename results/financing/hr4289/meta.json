@@ -14,7 +14,7 @@
       "person_weight": 0.0
     },
     "arrays_sha256": "9c91ae36d73d03dd696d95692babccc9fed3dd0f3ad3b4e4d87bb3a812404152",
-    "finished_utc": "2026-12-23T21:02:05Z"
+    "finished_utc": "2026-12-23T23:54:54Z"
   },
   "bases": {
     "mean_age_2024": 39.60111824865474,
@@ -31,7 +31,7 @@
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
   "exempt_age": null,
-  "finished_utc": "2026-12-23T21:18:01Z",
+  "finished_utc": "2026-12-24T00:16:01Z",
   "label": "H.R. 4289 (117th) section 5: 0.3% + 0.3%, 0.6% self-employed, all workers",
   "memory_peak_gb": {
     "baseline_process_gb": 15.11,
@@ -101,7 +101,7 @@
     "self_employment": 0.006
   },
   "scenario": "hr4289",
-  "seconds": 924,
+  "seconds": 1234,
   "slices": {
     "count": 10,
     "striped": false

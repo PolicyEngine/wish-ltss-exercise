@@ -2,9 +2,9 @@
   "all_agree": true,
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
   "finished_utc": {
-    "direct_baseline": "2026-12-23T20:57:03Z",
-    "direct_reform": "2026-12-23T21:05:38Z",
-    "run_financing": "2026-12-23T21:18:01Z"
+    "direct_baseline": "2026-12-23T23:46:53Z",
+    "direct_reform": "2026-12-23T23:57:03Z",
+    "run_financing": "2026-12-24T00:16:01Z"
   },
   "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
   "slices": {

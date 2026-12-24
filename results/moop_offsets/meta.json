@@ -7,7 +7,17 @@
     "couple_both_in_effect_arc",
     "couple_financing_only_arc"
   ],
-  "finished_utc": "2026-12-23T21:12:53Z",
+  "finished_utc": "2026-12-24T00:00:38Z",
+  "levies": {
+    "arc_exempt_62": {
+      "exempt_age": 62,
+      "rates": {
+        "employee": 0.0085,
+        "employer": 0.0085,
+        "self_employment": 0.017
+      }
+    }
+  },
   "policyengine_us_commit": "6c372787ed2dd34513243f0b980e05f297a4c5ff",
   "rows": 40,
   "states": [

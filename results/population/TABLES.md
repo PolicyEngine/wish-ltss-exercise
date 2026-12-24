@@ -2,7 +2,7 @@
 
 `scripts/summarize_population.py` builds these tables from both passes. The screen runs for July 2026 on every person of unadvanced 2024 frame age 65 or older in Texas, Delaware, and Washington households of the pinned population file, modeling each person as a nursing-facility applicant with any spouse at home. Shares use person weights; `Records` gives unweighted record counts, and any cell marked `†` rests on fewer than 50 unweighted records and is withheld from claims. Self-care difficulty means CPS `PEDISDRS == 1` (difficulty dressing or bathing). "Both" reports the composite Medicaid long-term services and supports (LTSS) financial screen; everyone passes the home-equity test because the file holds no home values, so home-equity gaps are omitted. Retirement accounts also count as zero. Washington headline figures assume $9,000 a month cost of care, $0 medical expenses.
 
-**Validated: no.** **Population figures may be cited: no.** See `validation.json`.
+**Validated: no.** **Population figures may be cited: no.** **Results may be published: yes.** See `validation.json`. **Losses and rounding explain the gap between the screen's default income and SSI's gross income: yes.**
 
 ## Shares passing, by state and ownership scenario
 

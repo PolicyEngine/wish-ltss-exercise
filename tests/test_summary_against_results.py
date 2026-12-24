@@ -477,7 +477,7 @@ def test_the_command_fails_on_each_kind_of_problem(tmp_path, monkeypatch, capsys
     code, out = run(text=SUMMARY.replace("four-fifths", "one-fifth"))
     assert code == 1 and "The summary should say, once (1)" in out
     code, out = run(text=SUMMARY + "\nAnd 12 more.\n")
-    assert code == 1 and "The summary should say" not in out and "+And 12 more." in out
+    assert code == 1 and "The summary should say" not in out and "+¶¶ And 12 more." in out
     code, out = run(results=edited(tmp_path, "population/validation.json", pass_income_check))
     assert code == 1 and "No longer true of the results (1)" in out and "Differs" not in out
     code, out = run(results=edited(tmp_path, MOOP, lambda rows: rows[1:]))

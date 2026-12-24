@@ -13,7 +13,7 @@
       "cases": 30,
       "cells_complete": true,
       "checks": 60,
-      "finished_utc": "2026-12-24T01:11:39Z",
+      "finished_utc": "2026-12-24T01:48:22Z",
       "mismatches_by_field": {
         "is_medicaid_ltss_financial_threshold_eligible": 0,
         "is_medicaid_ltss_income_eligible": 0,
@@ -29,12 +29,12 @@
       "failed_or_skipped_cases": [],
       "failures": 0,
       "missing_required_tests": [],
-      "named_testcases": 95,
+      "named_testcases": 96,
       "passes": true,
       "skipped": 0,
       "suite_counts_match": true,
-      "tests": 95,
-      "timestamp_utc": "2026-12-24T01:04:40Z",
+      "tests": 96,
+      "timestamp_utc": "2026-12-24T01:42:46Z",
       "unnamed_testcases": 0
     },
     "3_unmodeled_under_1pct": {
@@ -210,12 +210,12 @@
     },
     "5_done_by_16_december": {
       "all_timestamps": {
-        "hand_checks": "2026-12-24T01:11:39Z",
-        "pass1": "2026-12-24T01:08:18Z",
-        "pass2": "2026-12-24T01:10:54Z",
-        "property_tests": "2026-12-24T01:04:40Z"
+        "hand_checks": "2026-12-24T01:48:22Z",
+        "pass1": "2026-12-24T01:45:42Z",
+        "pass2": "2026-12-24T01:47:41Z",
+        "property_tests": "2026-12-24T01:42:46Z"
       },
-      "finished_utc": "2026-12-24T01:11:39Z",
+      "finished_utc": "2026-12-24T01:48:22Z",
       "passes": false
     }
   },
@@ -358,5 +358,5 @@
       "span_across_cost_range": 0.0
     }
   },
-  "written_utc": "2026-12-24T01:11:43Z"
+  "written_utc": "2026-12-24T01:48:26Z"
 }

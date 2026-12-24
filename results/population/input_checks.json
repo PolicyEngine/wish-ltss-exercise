@@ -1,7 +1,7 @@
 {
   "dataset_cache_path_checked": "populace_us_2024.h5",
   "dataset_sha256_checked": "6496cc4393d4d3c6574f76eca231de5898c803b9067645591fd5c4d3e65aee84",
-  "finished_utc": "2026-12-24T01:05:19Z",
+  "finished_utc": "2026-12-24T01:43:22Z",
   "input_checks": {
     "counts_match_rule": true,
     "income_check_passes": false,

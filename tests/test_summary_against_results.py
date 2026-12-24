@@ -72,6 +72,7 @@ def test_changed_words_and_headings_are_caught(old, new):
         (r"\n## (Who would pay)\n", r"\n##\n\1\n"),
         (r"\n(## Who would pay)\n\n", r"\n\1\n"),
         (r"\n(## Who would pay)\n", r"\n    \1\n"),
+        (r"\A# ", "    # "),
         (r"(\n\|-+)\|-+(\|-+\|-+\|\n\| Benefit age)", r"\1\2"),
     ],
 )
@@ -434,7 +435,7 @@ def test_a_limit_that_differs_by_state_is_caught(tmp_path):
 @pytest.mark.parametrize(
     ("file", "case", "state", "values", "report"),
     [
-        ("households/screen.csv", "single_resources_12k", "WA", {"resources_tested": "500.0"}, "the resource gap isn't the limit less the resources"),
+        ("households/screen.csv", "single_resources_12k", "WA", {"resources_tested": "500.0"}, "other resources than its input"),
         ("households/screen.csv", "single_above_300", "WA", {"income_gap": "-5700.0", "income_eligible": "False"}, "the income gap isn't the limit less the income"),
         ("households/screen.csv", figures.LOW_COST, "WA", {"countable_income": "4500.0"}, "the income gap isn't the limit less the income"),
         ("households/screen.csv", figures.LOW_COST, "WA", {"income_threshold": "cost of care $2,000 (assumed)", "income_gap": "-1300.0"}, "another cost of care than its input"),
@@ -448,10 +449,12 @@ def test_a_limit_that_differs_by_state_is_caught(tmp_path):
         (MOOP, MID, "TX", {"incremental_moop_clawback": "-7270.66"}, "the loss isn't the fall in net income"),
         (MOOP, MID, "TX", {"cut_fed_income_tax_change": "1.0"}, "two answers for fed_income_tax"),
         (MOOP, SNAP, "WA", {"moop_reduction": "100.0"}, "care costs left aren't what the cut leaves"),
-        (MOOP, HUD, "TX", {"oop_savings": "100.0"}, "the saving isn't the cut"),
+        (MOOP, HUD, "TX", {"oop_savings": "100.0", "spm_moop_change": "-100.0"}, "the saving isn't the cut"),
         (MOOP, HIGH, "TX", {"baseline_moop": "50000.0", "remaining_moop": "6800.0"}, "care costs aren't the input"),
         (MOOP, BOTH, "TX", {"apply_arc_levy": "False"}, "the wrong levy"),
         (MOOP, MID, "TX", {"arc_surcharge": "10.0"}, "the wrong levy"),
+        (MOOP, BOTH, "TX", {"fed_income_tax_change": "-3970.97"}, "net income's change isn't its wages', levy's, taxes' and benefits'"),
+        (MOOP, BOTH, "TX", {"spm_moop_change": "43200.0"}, "care costs' change isn't the saving"),
         (MOOP, BOTH, "TX", {"arc_surcharge": "1600.0"}, "the levy isn't its rate times wages"),
         (MOOP, HUD, "TX", {"spm_net_income_change": "9000.0"}, "resources don't change by the saving and net income"),
         (MOOP, HUD, "TX", {"ref_tenant_rent": "6000.0"}, "rent's rise isn't the fall in housing assistance"),
@@ -487,10 +490,15 @@ def test_a_household_in_another_state_or_year_is_caught(tmp_path, file, case):
     def move(inputs):
         inputs[case]["households"]["household"]["state_code"] = {"2026": "TX"}
 
+    def poorer(inputs):
+        inputs["single_resources_12k:WA"]["people"][who]["medicaid_ltss_individual_countable_resources"] = {"2026-07": 500.0}
+
     def later(inputs):
         inputs[case]["people"][who]["age"] = {"2027": 80}
 
     assert f"{case} is a household in" in problems(edited(tmp_path, f"{file}/inputs.json", move))
+    if file == "households":
+        assert "other resources than its input" in problems(edited(tmp_path, f"{file}/inputs.json", poorer))
     assert f"{case} gives age for 2027" in problems(edited(tmp_path, f"{file}/inputs.json", later))
 
 

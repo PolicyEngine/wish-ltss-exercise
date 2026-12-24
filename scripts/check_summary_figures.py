@@ -116,6 +116,8 @@ class Results:
             limit = float(re.search(r"\$([\d,]+)", x["income_threshold"])[1].replace(",", ""))
             if x["pathway"] == "INSTITUTIONAL_MEDICALLY_NEEDY":
                 need(limit == self.given(case, st, who, "medicaid_ltss_cost_of_care"), f"{here} another cost of care than its input")
+            if case in (*SINGLES, LOW_COST):
+                need(get("resources_tested") == self.given(case, st, who, "medicaid_ltss_individual_countable_resources"), f"{here} other resources than its input")
             # The text gives the limit in whole dollars.
             need(abs(limit - get("countable_income") - get("income_gap")) <= 0.5, f"{here} the income gap isn't the limit less the income")
             need(get("resource_gap") == get("resource_threshold") - get("resources_tested"), f"{here} the resource gap isn't the limit less the resources")
@@ -137,6 +139,7 @@ class Results:
             close = lambda a, b, what, here=here: need(abs(a - b) < 0.05, f"{here} {what}: {a:,.2f} and {b:,.2f}")  # noqa: E731
             close(get("snap_change"), get("ref_snap") - get("base_snap"), "SNAP's change isn't its levels'")
             close(get("hud_assistance_change"), get("ref_hud") - get("base_hud"), "housing assistance's change isn't its levels'")
+            close(get("spm_moop_change"), -get("oop_savings"), "care costs' change isn't the saving")
             close(get("remaining_moop"), get("baseline_moop") - get("moop_reduction"), "care costs left aren't what the cut leaves")
             close(get("oop_savings"), get("moop_reduction"), "the saving isn't the cut")
             close(get("baseline_moop"), self.given(case, st, "applicant", "other_medical_expenses"), "care costs aren't the input")
@@ -146,6 +149,9 @@ class Results:
             if levied:
                 wages = self.given(case, st, "spouse", "employment_income") + get("wage_change")
                 close(get("arc_surcharge"), sum(ARC_RATES[p] for p in ("employee", "employer")) * wages, "the levy isn't its rate times wages")
+                # The spouse's own Social Security and Medicare tax falls with wages; states' own payroll taxes add up to $10.
+                kept = get("wage_change") * (1 - 0.0765) - ARC_RATES["employee"] * wages - taxes_and_benefits
+                need(abs(get("household_net_income_change") - kept) < 15, f"{here} net income's change isn't its wages', levy's, taxes' and benefits'")
             else:  # with a levy, the changes from current law include the levy's own
                 close(get("household_net_income_change"), -taxes_and_benefits, "net income's change isn't its taxes' and benefits'")
                 close(get("household_net_income_change"), -get("incremental_moop_clawback"), "the loss isn't the fall in net income")
@@ -513,7 +519,7 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
 
 def squash(text: str) -> str:
     """One space between words, tables without their padding, and marks where a paragraph (¶¶), table row or list item (¶) starts, a line is indented (¶>) or a heading runs on."""
-    text = re.sub(r"(?m)^(#.*)\n(?!\s*\n)", r"\1 ¶ ", re.sub(r"(?m)^[ \t]+(?=\S)", "¶> ", text.strip()))  # a heading's end, an indent
+    text = re.sub(r"(?m)^(#.*)\n(?!\s*\n)", r"\1 ¶ ", re.sub(r"(?m)^[ \t]+(?=\S)", "¶> ", text).strip())  # a heading's end, an indent
     text = re.sub(r"(?m)^\|(\s*:?-{3,}:?\s*\|)+$", lambda m: "|" + "---|" * (m[0].count("|") - 1), text)
     return re.sub(r"\s+", " ", re.sub(r"\n(?=\||\d\. )", " ¶ ", re.sub(r"\n\s*\n", " ¶¶ ", text)))
 

@@ -128,7 +128,26 @@ def single_precision_step(values) -> np.ndarray:
     return 0.5 * np.spacing(np.abs(values).astype(np.float32)).astype(np.float64)
 
 
-def default_against_gross(default, gross, sources, parts=None) -> dict:
+def to_the_cent(values) -> np.ndarray:
+    """A stored amount as the screen reads it: the exact cent, if that's within single precision's step of it."""
+    stored = values.astype(np.float64)
+    cents = np.round(stored, 2)
+    step = single_precision_step(stored)
+    return np.where((step < 0.005) & (np.abs(stored - cents) <= step * 1.01), cents, stored)
+
+
+def as_the_screen_adds(sim, name) -> np.ndarray:
+    """A source in double precision, added up again from the stored amounts it is a sum of, as the
+    screen's default does (medicaid_ltss_gross_unearned_income's _exact_annual_64)."""
+    variable = sim.tax_benefit_system.variables[name]
+    adds = getattr(variable, "adds", None)
+    entered = pop.YEAR in {p.start.year for p in sim.get_holder(name).get_input_periods()}
+    if entered or variable.get_formula(f"{pop.YEAR}-01-01") is not None or getattr(variable, "subtracts", None) or not isinstance(adds, (list, tuple)):
+        return to_the_cent(arr(sim.calculate(name, pop.YEAR)))
+    return sum(as_the_screen_adds(sim, part) for part in adds)
+
+
+def default_against_gross(default, gross, sources, exact=None) -> dict:
     """What `pop.income_difference_explained` needs to tell whether losses explain
     every gap between the screen's default and SSI's gross income.
 
@@ -140,18 +159,18 @@ def default_against_gross(default, gross, sources, parts=None) -> dict:
 
     "Match" means to within the rounding the engine itself does. It adds the
     stored sources up for gross income in single precision, one rounding for
-    each source that isn't zero. For the default it adds in double precision
-    and stores the answer in single, but it starts from the parts each source
-    is itself a sum of (`parts` counts them), restoring each part to the exact
-    cent where it can: at most two roundings a part.
+    each source that isn't zero. For the default it adds in double precision,
+    from the amounts `as_the_screen_adds` gives (`exact`), and rounds once, to
+    store the answer.
     """
-    parts = parts or dict.fromkeys(sources, 1)
+    exact = exact or {k: to_the_cent(v) for k, v in sources.items()}
     floored = sum(np.maximum(v, 0.0) for v in sources.values()) / 12
     size = sum(np.abs(v) for v in sources.values()) / 12
     off = np.abs(gross - sum(sources.values())) / 12
     off_share = np.divide(off, size, out=np.where(off > 0, np.inf, off), where=size > 0)
     gross_rounding = sum((v != 0).astype(float) for v in sources.values()) * single_precision_step(12 * size)
-    default_rounding = single_precision_step(default) + sum(2 * parts[k] * single_precision_step(v) for k, v in sources.items()) / 12
+    rebuilt = sum(np.maximum(v, 0.0) for v in exact.values()) / 12
+    default_rounding = single_precision_step(default) + 1e-9  # the last for double precision's own
     has_loss = np.any([v < 0 for v in sources.values()], axis=0)
     gap = np.abs(default - gross / 12)
     differs = gap > 0.01
@@ -165,9 +184,9 @@ def default_against_gross(default, gross, sources, parts=None) -> dict:
         "largest_gap_of_ssi_gross_from_its_sources": float(np.max(off, initial=0.0)),
         "largest_share_of_ssi_gross_from_its_sources": float(np.max(off_share, initial=0.0)),
         # Written so that an amount that isn't a number counts.
-        "records_off_from_floored_sources_by_more_than_rounding": int(np.sum(~(np.abs(default - floored) <= default_rounding))),
+        "records_off_from_floored_sources_by_more_than_rounding": int(np.sum(~(np.abs(default - rebuilt) <= default_rounding))),
         "records_with_gross_off_by_more_than_rounding": int(np.sum(~(12 * off <= gross_rounding))),
-        "records_with_a_missing_amount": int(np.sum(~np.isfinite(default + gross + size))),
+        "records_with_a_missing_amount": int(np.sum(~np.isfinite(default + gross + size + rebuilt))),
         "records_with_a_loss_by_source": {k: int(np.sum(v < 0)) for k, v in sources.items() if np.any(v < 0)},
     }
 
@@ -176,12 +195,6 @@ def unearned_sources(sim) -> list[str]:
     """SSI's unearned sources and the ones it excludes, as ssi_gross_unearned_income reads them."""
     income = sim.tax_benefit_system.parameters(f"{pop.YEAR}-01-01").gov.ssa.ssi.income
     return list(dict.fromkeys([*income.sources.unearned, *income.exclusions.unearned_sources]))
-
-
-def parts_of(variables, name) -> int:
-    """How many stored amounts a source is a sum of, as the screen takes sums apart."""
-    adds = getattr(variables[name], "adds", None) if name in variables else None
-    return sum(parts_of(variables, part) for part in adds) if isinstance(adds, (list, tuple)) and adds else 1
 
 
 def income_summary(monthly, weight) -> dict:
@@ -226,7 +239,7 @@ def input_checks(s, weight, care, sim) -> dict:
         "screen_default": income_summary(default, w),
         "ssi_gross": income_summary(gross / 12, w),
         "screen_default_against_ssi_gross": default_against_gross(
-            default, gross, sources, {v: parts_of(sim.tax_benefit_system.variables, v) for v in sources}
+            default, gross, sources, {v: as_the_screen_adds(sim, v)[target] for v in sources}
         ),
     }
     return result

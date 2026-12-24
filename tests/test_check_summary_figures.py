@@ -28,7 +28,7 @@ def test_words_put_around_a_statement_are_caught():
 
 def test_lost_line_breaks_and_table_columns_are_caught():
     table = "Intro.\n\n| a | b |\n|---|---:|\n| 1 | 2 |\n\n1. One\n2. Two\n"
-    assert figures.check(table, [], table.replace("---:", "---").replace("Intro.", " Intro. ")) == ([], [])
+    assert figures.check(table, [], table.replace("---:", "---").replace("Intro.", "Intro. ")) == ([], [])
     for old, new in (("|---|---:|", "|---|"), ("Intro.\n\n", "Intro.\n"), ("|\n| 1", "| | 1"), ("\n2. Two", " 2. Two"), ("|\n| 1", "|\n| - | - |\n| 1")):
         assert old in table and figures.check(table.replace(old, new), [], table)[1]
 

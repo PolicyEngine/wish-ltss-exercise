@@ -66,6 +66,44 @@ HOUSEHOLDS = {
 TARGETS = [True, True, True, False, True, False, False, True, True, True, True, True, True, True, True]
 
 
+# Each person's unearned amounts for a year. The last three have more than single precision holds to the cent.
+INCOMES = {
+    "several": {"social_security_retirement": 12_345.67, "taxable_private_pension_income": 8_000.01, "taxable_interest_income": 33.33, "rental_income": 1_200.10},
+    "loss": {"social_security_retirement": 24_000.0, "rental_income": -6_000.0},
+    "pension": {"taxable_private_pension_income": 3_600_001.0},
+    "pensions": {"taxable_private_pension_income": 1_234_567.89, "tax_exempt_private_pension_income": 98_765.43, "taxable_public_pension_income": 222_222.22},
+    "large_loss": {"taxable_private_pension_income": 1_200_000.0, "rental_income": -1.0},
+}
+
+
+def test_the_screens_default_is_rebuilt_exactly_from_the_engines_own_sources():
+    """The production calculation on the engine's variables: right as it stands, and wrong with $1 a year more."""
+    names = list(INCOMES)
+    alone = {n: {"members": [n]} for n in names}
+    sim = Simulation(
+        situation={
+            "people": {n: {"age": {Y: 80}, **{k: {Y: v} for k, v in amounts.items()}} for n, amounts in INCOMES.items()},
+            **{unit: alone for unit in ("families", "marital_units", "spm_units", "tax_units")},
+            "households": {n: {"members": [n], "state_code": {Y: "TX"}} for n in names},
+        }
+    )
+    sources = {v: arr(sim.calculate(v, Y)).astype(np.float64) for v in screen.unearned_sources(sim)}
+    exact = {v: screen.as_the_screen_adds(sim, v) for v in sources}
+    gross = arr(sim.calculate("ssi_gross_unearned_income", Y)).astype(np.float64)
+    default = screen.screen_default_income(sim)
+    for name, amounts in INCOMES.items():
+        assert np.isclose(sum(v[names.index(name)] for v in exact.values()), sum(amounts.values()), atol=0.07)
+
+    def off(default, gross):
+        report = screen.default_against_gross(default, gross, sources, exact)
+        return report["records_off_from_floored_sources_by_more_than_rounding"], report["records_with_gross_off_by_more_than_rounding"]
+
+    assert off(default, gross) == (0, 0)
+    single = lambda v: v.astype(np.float32).astype(np.float64)  # noqa: E731
+    assert off(single(default + 1 / 12), gross) == (len(names), 0)
+    assert off(default, single(gross + 1)) == (0, len(names))
+
+
 def population_situation():
     people = {
         name: {

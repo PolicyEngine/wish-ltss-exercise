@@ -402,7 +402,7 @@ def test_the_engines_own_rounding_is_always_accepted(amounts):
     gross = np.float32(0)
     for amount in stored:
         gross = np.float32(gross + amount)
-    default = np.float32(sum(max(float(np.round(float(a), 2)) if abs(a) < 131_072 and abs(np.round(float(a), 2) - float(a)) <= np.spacing(abs(a)) / 2 else float(a), 0.0) for a in stored) / 12)
+    default = np.float32(sum(max(float(run.to_the_cent(np.array([a]))[0]), 0.0) for a in stored) / 12)
     report = run.default_against_gross(np.array([float(default)]), np.array([float(gross)]), {str(i): np.array([float(a)]) for i, a in enumerate(stored)})
     assert report["records_with_gross_off_by_more_than_rounding"] == 0
     assert report["records_off_from_floored_sources_by_more_than_rounding"] == 0

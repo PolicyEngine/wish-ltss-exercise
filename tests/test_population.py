@@ -364,6 +364,8 @@ def test_only_losses_may_separate_the_screens_default_from_ssi_gross_income():
         "largest_gap_from_floored_sources": 0.0,
         "largest_gap_of_ssi_gross_from_its_sources": 0.0,
         "largest_share_of_ssi_gross_from_its_sources": 0.0,
+        "records_off_from_floored_sources_by_more_than_rounding": 0,
+        "records_with_gross_off_by_more_than_rounding": 0,
         "records_with_a_missing_amount": 0,
         "records_with_a_loss_by_source": {"rental_income": 2},
     }
@@ -374,6 +376,36 @@ def test_only_losses_may_separate_the_screens_default_from_ssi_gross_income():
     assert unexplained["largest_gap_without_a_loss"] == 5.0
     assert unexplained["largest_share_among_those_without_a_loss"] == 5.0 / 2_005.0
     assert not pop.income_difference_explained(unexplained)
+
+
+def test_rounding_is_what_single_precision_allows_and_no_more():
+    """At high incomes a dollar is more than rounding, and a cent a month can be less."""
+    run = screen_script()
+
+    def explained(sources, gross, default):
+        stored = {k: np.array([v], dtype=np.float32).astype(np.float64) for k, v in sources.items()}
+        single = lambda v: np.array([v], dtype=np.float32).astype(np.float64)  # noqa: E731
+        return pop.income_difference_explained(run.default_against_gross(single(default), single(gross), stored))
+
+    with_a_loss = {"pension": 1_200_000.0, "rental_income": -1.0}
+    assert explained(with_a_loss, 1_199_999.0, 100_000.0)
+    assert not explained(with_a_loss, 1_200_000.0, 100_000.0)
+    assert explained({"pension": 3_600_001.0}, 3_600_001.0, 3_600_001.0 / 12)
+    assert not explained({"pension": 3_600_001.0}, 3_600_001.0, 3_600_002.0 / 12)
+    assert not explained({"pension": 24_000.0}, 24_000.0, 2_000.01)
+
+
+@given(st.lists(st.floats(min_value=-200_000, max_value=2_000_000, width=32), min_size=1, max_size=18))
+def test_the_engines_own_rounding_is_always_accepted(amounts):
+    run = screen_script()
+    stored = [np.float32(a) for a in amounts]
+    gross = np.float32(0)
+    for amount in stored:
+        gross = np.float32(gross + amount)
+    default = np.float32(sum(max(float(np.round(float(a), 2)) if abs(a) < 131_072 and abs(np.round(float(a), 2) - float(a)) <= np.spacing(abs(a)) / 2 else float(a), 0.0) for a in stored) / 12)
+    report = run.default_against_gross(np.array([float(default)]), np.array([float(gross)]), {str(i): np.array([float(a)]) for i, a in enumerate(stored)})
+    assert report["records_with_gross_off_by_more_than_rounding"] == 0
+    assert report["records_off_from_floored_sources_by_more_than_rounding"] == 0
 
 
 @pytest.mark.parametrize("gross", [0.0, 23_900.0, 24_000.0, float("nan"), float("inf")])

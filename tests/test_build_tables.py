@@ -105,34 +105,53 @@ def test_a_scenario_must_run_as_labeled(key, value):
         build.check_scenarios(found)
 
 
-def test_piece_b_is_refused_unless_its_rule_lets_it_be_published():
+def piece_b():
     report = {
-        "largest_gap_from_floored_sources": 0.005,
         "largest_share_among_those_without_a_loss": 1.5e-7,
-        "largest_share_of_ssi_gross_from_its_sources": 1.5e-7,
+        "records_off_from_floored_sources_by_more_than_rounding": 0,
+        "records_with_gross_off_by_more_than_rounding": 0,
         "records_with_a_missing_amount": 0,
     }
     stamp = {key: metas()["households"][key] for key in ("versions", "policyengine_us_commit")}
-    stamp |= {"dataset_sha256_checked": pins.DATASET_SHA256, "input_checks": {"screen_default_against_ssi_gross": report}}
-    first, second = ({**stamp, "pass": n, "finished_utc": f"t{n}"} for n in (1, 2))
-    validation = {
-        "results_may_be_published": True,
-        "checks": {"5_done_by_16_december": {"all_timestamps": {"pass1": "t1", "pass2": "t2"}}},
-    }
-    build.check_population([first, second], validation)
-    with pytest.raises(RuntimeError, match="validation.json says"):
-        build.check_population([first, second], {**validation, "results_may_be_published": False})
-    for bad in ({}, {"screen_default_against_ssi_gross": {**report, "records_with_a_missing_amount": 1}}):
-        with pytest.raises(RuntimeError, match="don't explain"):
-            build.check_population([first, {**second, "input_checks": bad}], validation)
-    with pytest.raises(RuntimeError, match="population pass ran on"):
-        build.check_population([{**first, "policyengine_us_commit": "other"}, second], validation)
-    with pytest.raises(RuntimeError, match="pass2.json holds pass 1"):
-        build.check_population([first, first], validation)
-    with pytest.raises(RuntimeError, match="on data file other"):
-        build.check_population([{**first, "dataset_sha256_checked": "other"}, second], validation)
-    with pytest.raises(RuntimeError, match="another run than pass2.json"):
-        build.check_population([first, {**second, "finished_utc": "t3"}], validation)
+    stamp |= {"month": "2026-07", "dataset_sha256_checked": pins.DATASET_SHA256}
+    passes = [{**stamp, "pass": n, "finished_utc": f"t{n}", "npz_sha256": f"h{n}", "input_checks": {"screen_default_against_ssi_gross": dict(report)}} for n in (1, 2)]
+    hand = {"finished_utc": "t3", "passes_checked": {str(n): {"finished_utc": f"t{n}", "npz_sha256": f"h{n}"} for n in (1, 2)}}
+    checks = {f"{n}_check": {"passes": True} for n in range(4)}
+    checks["4_income_default_plausible"] = {"passes": False, "screen_default_against_ssi_gross_by_pass": {"1": dict(report), "2": dict(report)}}
+    checks["5_done_by_16_december"] = {"passes": False, "all_timestamps": {"pass1": "t1", "pass2": "t2", "hand_checks": "t3"}}
+    return passes, hand, {"results_may_be_published": True, "checks": checks}
+
+
+def set_income(found, **values):
+    """The same income measures in pass 2 and in validation.json."""
+    found[0][1]["input_checks"]["screen_default_against_ssi_gross"].update(values)
+    found[2]["checks"]["4_income_default_plausible"]["screen_default_against_ssi_gross_by_pass"]["2"].update(values)
+
+
+@pytest.mark.parametrize(
+    ("change", "report"),
+    [
+        (lambda f: f[2].update(results_may_be_published=False), "validation.json says"),
+        *((lambda f, n=n: f[2]["checks"][f"{n}_check"].update(passes=False), "needs checks 0 to 3") for n in range(4)),
+        (lambda f: f[2]["checks"].pop("2_check"), "needs checks 0 to 3"),
+        (lambda f: set_income(f, records_with_a_missing_amount=1), "don't explain"),
+        (lambda f: set_income(f, records_with_gross_off_by_more_than_rounding=1), "don't explain"),
+        (lambda f: f[0][1]["input_checks"]["screen_default_against_ssi_gross"].update(records_with_a_missing_amount=1), "another run than pass2.json"),
+        (lambda f: f[0][1].update(finished_utc="t9"), "validation.json covers another run than pass2.json"),
+        (lambda f: f[0][1].update(npz_sha256="h9"), "hand_checks.json covers another run than pass2.json"),
+        (lambda f: f[1].update(finished_utc="t9"), "another run than hand_checks.json"),
+        (lambda f: f[0][1].update(month="2026-08"), "pass2.json is for 2026-08"),
+        (lambda f: f[0][1].update({"pass": 1}), "pass2.json holds pass 1"),
+        (lambda f: f[0][0].update(dataset_sha256_checked="other"), "on data file other"),
+        (lambda f: f[0][0].update(policyengine_us_commit="other"), "population pass ran on"),
+    ],
+)
+def test_piece_b_is_refused_unless_its_files_agree_and_its_rule_lets_it_be_published(change, report):
+    build.check_population(*piece_b())
+    found = piece_b()
+    change(found)
+    with pytest.raises(RuntimeError, match=report):
+        build.check_population(*found)
 
 
 def change_json(name, change):
@@ -153,6 +172,11 @@ def change_json(name, change):
         (change_json("financing/arc_exempt_62/meta.json", lambda m: m.update(exempt_age=61)), "arc_exempt_62 ran as"),
         (change_json("direct_totals/check.json", lambda m: m.update(all_agree=False)), "isn't the comparison"),
         (change_json("population/validation.json", lambda m: m.update(results_may_be_published=False)), "validation.json says"),
+        (change_json("population/validation.json", lambda m: m["checks"]["0_target_counts_match_rule"].update(passes=False)), "needs checks 0 to 3"),
+        (change_json("population/pass2.json", lambda m: m.update(month="2026-08")), "pass2.json is for 2026-08"),
+        (change_json("households/meta.json", lambda m: m["levies"]["arc_exempt_62"]["rates"].update(employee=0.01)), "households charged"),
+        (change_json("moop_offsets/meta.json", lambda m: m.update(levies={})), "moop_offsets charged"),
+        (change_json("households/meta.json", lambda m: m.update(month="2026-08")), "the household screen ran for 2026-08"),
         (lambda f: shutil.copy(f / "financing/arc_exempt_61/by_decile.csv", f / "financing/arc_exempt_62"), "arc_exempt_62's by_decile.csv"),
         (lambda f: (f / "financing/hr4289/meta.json").unlink(), "H.R. 4289's results are missing"),
     ],

@@ -38,6 +38,8 @@ EXPLAINED = {
     "largest_gap_from_floored_sources": 0.005,
     "largest_share_among_those_without_a_loss": 1.5e-7,
     "largest_share_of_ssi_gross_from_its_sources": 1.5e-7,
+    "records_off_from_floored_sources_by_more_than_rounding": 0,
+    "records_with_gross_off_by_more_than_rounding": 0,
     "records_with_a_missing_amount": 0,
 }
 
@@ -281,10 +283,11 @@ def test_the_income_difference_is_explained_only_by_losses_and_rounding(tmp_path
     assert explained(fine, fine)
     assert not explained(fine, None)
     assert not explained({**fine, "largest_share_among_those_without_a_loss": 1e-6}, fine)
-    assert not explained(fine, {**fine, "largest_gap_from_floored_sources": 0.01})
-    assert not explained(fine, {**fine, "largest_share_of_ssi_gross_from_its_sources": float("nan")})
+    assert not explained(fine, {**fine, "records_off_from_floored_sources_by_more_than_rounding": 1})
+    assert not explained(fine, {**fine, "records_with_gross_off_by_more_than_rounding": 1})
+    assert not explained(fine, {**fine, "largest_share_among_those_without_a_loss": float("nan")})
     assert not explained(fine, {**fine, "records_with_a_missing_amount": 1})
-    assert not explained(fine, {k: v for k, v in fine.items() if k != "largest_share_of_ssi_gross_from_its_sources"})
+    assert not explained(fine, {k: v for k, v in fine.items() if k != "records_with_gross_off_by_more_than_rounding"})
 
 
 def test_a_large_ownership_gap_blocks_citation_but_not_validation(tmp_path, monkeypatch):

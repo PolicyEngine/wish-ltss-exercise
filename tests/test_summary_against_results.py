@@ -69,6 +69,9 @@ def test_changed_words_and_headings_are_caught(old, new):
         (r"six-fortieths of it, \$[\d,]+ \|", "six-fortieths of it, $1 |"),
         (r"\n\n(We ran the screen|We gave five constructed)", r"\n\1"),
         (r"\n(\| Disability test)", r" \1"),
+        (r"\n## (Who would pay)\n", r"\n##\n\1\n"),
+        (r"\n(## Who would pay)\n\n", r"\n\1\n"),
+        (r"\n(## Who would pay)\n", r"\n    \1\n"),
         (r"(\n\|-+)\|-+(\|-+\|-+\|\n\| Benefit age)", r"\1\2"),
     ],
 )
@@ -137,6 +140,14 @@ def house(value):
     return change
 
 
+def together(**values):
+    def change(r):
+        for name, value in values.items():
+            r.inputs[f"{figures.FACILITY}:TX"]["marital_units"]["couple"][name] = {"2026-07": value}
+
+    return change
+
+
 def pays(b, **values):
     return lambda r: [row.update(values) for key, row in r.benefit.items() if key[3] == b]
 
@@ -160,8 +171,9 @@ FALSE_CLAIMS = {
         owe(H, group_premium_tax_credit=-0.5e9, group_benefits=0.5e9),
         owe(H, group_benefits=-0.5e9, group_premium_tax_credit=0.5e9),
         owe(H, group_benefits=2e9),
+        owe("arc_exempt_60", group_benefits=-3e9, group_premium_tax_credit=2e9),
     ],
-    "| Total levy |": [owe(A, group_existing_payroll_taxes=-9e9, group_state_local_income_tax=9e9), owe(H, group_wages=40e9)],
+    "| Total levy |": [owe(A, group_existing_payroll_taxes=-9e9, group_state_local_income_tax=9e9), owe(H, group_wages=40e9), owe("arc_exempt_60", group_wages=80e9)],
     "We simulate 2026 without advancing": [lambda r: r.meta["arc_exempt_60"]["bases"].update(share_people_age_differs_2024_2026=0.1)],
     "Because we don't advance ages": [lambda r: r.meta[A]["bases"].update(share_people_age_differs_2024_2026=0.1)],
     "levy included, returns to its earlier level": [owe("arc_exempt_61", employer_cost_gap=5e9), owe("arc_exempt_61", employer_cost_gap=-5e9)],
@@ -172,7 +184,7 @@ FALSE_CLAIMS = {
         group("worker_age", A, "61", surcharge_total=0.0),
     ],
     "Rows from wages to benefits sum": [owe(H, group_health_costs=1e9), owe(H, group_wages=-1.5e9)],
-    "Employers cut wages by less than their share": [owe(H, group_wages=40e9)],
+    "Employers cut wages by less than their share": [owe(H, group_wages=40e9), owe("arc_exempt_61", group_wages=90e9)],
     "We count that saving": [owe(H, group_benefits=1e9)],
     "about a tenth of each levy": [owe(H, group_federal_income_tax=8e9), owe(H, group_federal_income_tax=-4e9)],
     "but keep them in the count": [group("decile", A, "3", liable_workers=1e12), group("decile", A, "3", workers=1e12)],
@@ -196,7 +208,7 @@ FALSE_CLAIMS = {
         put("screen", [(home_900k, "TX", who)], resources_tested="1400.0"),
         put("screen", [(home_900k, "TX", who)], resource_gap="400.0"),
         several(
-            given(f"{home_900k}:TX", who, medicaid_ltss_reported_gross_unearned_income=1_700.0),
+            *(given(f"{home_900k}:{st}", who, medicaid_ltss_reported_gross_unearned_income=1_700.0) for st in figures.SCREEN_STATES),
             put("screen", [(home_900k, "TX", who), (home_900k, "WA", who)], countable_income="1700.0"),
             put("screen", [(home_900k, "DE", who)], countable_income="1680.0"),
         ),
@@ -225,6 +237,8 @@ FALSE_CLAIMS = {
         put("screen", [(figures.FACILITY, "WA", "spouse")], unit_size="2"),
         put("screen", [(figures.FACILITY, "TX", who)], passes="False"),
         given(f"{figures.FACILITY}:TX", "spouse", age=84),
+        together(medicaid_ltss_spouses_months_in_same_institutional_facility=0),
+        together(medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility=False),
     ],
     "and nothing for a 63-year-old": [put("levies", [("couple_spouse_63", st, A) for st in figures.SCREEN_STATES], surcharge_employee="100.0")],
     "every result stays the same under either levy": [put("levies", [("single_modest", "TX", H)], screen_unchanged="False")],
@@ -333,15 +347,10 @@ def flip(cases, column):
 @pytest.mark.parametrize(
     ("case", "column"),
     [
-        (MID, "cut_fed_income_tax_change"),
-        (MID, "incremental_moop_clawback"),
-        (SNAP, "snap_change"),
-        (SNAP, "moop_reduction"),
-        (HUD, "snap_change"),
+        (BOTH, "incremental_moop_clawback"),
         (HUD, "ref_tenant_rent"),
         (HUD, "spm_net_income_change"),
         (BOTH, "arc_surcharge"),
-        (BOTH, "oop_savings"),
     ],
 )
 def test_an_effect_that_changes_direction_is_caught(tmp_path, case, column):
@@ -351,9 +360,9 @@ def test_an_effect_that_changes_direction_is_caught(tmp_path, case, column):
 @pytest.mark.parametrize(
     ("cases", "column", "report"),
     [
-        (["single_modest"], "income_gap", "doesn't pass or fail on its income"),
-        (figures.COUPLES, "resource_gap", "the couples' excess goes the other way"),
-        (["single_home_900k"], "equity_gap", "doesn't pass or fail on its equity"),
+        (["single_modest"], "income_gap", "the income gap isn't the limit less the income"),
+        (figures.COUPLES, "resource_gap", "the resource gap isn't the limit less the resources"),
+        (["single_home_900k"], "equity_gap", "the equity gap isn't the limit less the equity"),
     ],
 )
 def test_a_screen_gap_that_changes_sign_is_caught(tmp_path, cases, column, report):
@@ -398,8 +407,8 @@ def test_a_breakdown_from_another_scenario_is_caught(tmp_path):
 @pytest.mark.parametrize(
     ("state", "case", "column", "value", "report"),
     [
-        ("DE", "single_modest", "resource_threshold", "2200.0", "a single applicant's resource limit isn't one value"),
-        ("DE", "single_modest", "resource_gap", "700.0", "Single applicants, all 80"),
+        ("DE", "single_modest", "resource_threshold", "2200.0", "the resource gap isn't the limit less the resources"),
+        ("DE", "single_modest", "resource_gap", "700.0", "the resource gap isn't the limit less the resources"),
         ("DE", "single_modest", "equity_limit", "900000", "DE's equity limit isn't one value"),
         ("TX", "couple_spouse_58", "csra", "30000.0", "the couples' csra in TX isn't one value"),
     ],
@@ -413,6 +422,61 @@ def test_a_resource_amount_the_prose_covers_is_caught(tmp_path, state, case, col
         return rows
 
     assert report in problems(edited(tmp_path, "households/screen.csv", change))
+
+
+def test_a_limit_that_differs_by_state_is_caught(tmp_path):
+    def change(rows):
+        for r in rows:
+            if (r["state"], r["case"]) == ("DE", "single_modest"):
+                r.update(resource_threshold="2200.0", resource_gap="700.0")
+        return rows
+
+    assert "a single applicant's resource limit isn't one value" in problems(edited(tmp_path, "households/screen.csv", change))
+
+
+@pytest.mark.parametrize(
+    ("file", "case", "state", "values", "report"),
+    [
+        ("households/screen.csv", "single_resources_12k", "WA", {"resources_tested": "500.0"}, "the resource gap isn't the limit less the resources"),
+        ("households/screen.csv", "single_above_300", "WA", {"income_gap": "-5700.0", "income_eligible": "False"}, "the income gap isn't the limit less the income"),
+        ("households/screen.csv", figures.LOW_COST, "WA", {"countable_income": "4500.0"}, "the income gap isn't the limit less the income"),
+        ("households/screen.csv", figures.LOW_COST, "WA", {"income_threshold": "cost of care $2,000 (assumed)", "income_gap": "-1300.0"}, "another cost of care than its input"),
+        ("households/screen.csv", "single_modest", "TX", {"income_eligible": "False"}, "doesn't pass or fail on its income"),
+        ("households/screen.csv", "single_home_900k", "TX", {"equity_gap": ""}, "none where one does"),
+        ("households/screen.csv", "single_modest", "TX", {"passes": "False"}, "the answer isn't its three tests'"),
+        (MOOP, SNAP, "TX", {"ref_snap": "5000.0"}, "SNAP's change isn't its levels'"),
+        (MOOP, SNAP, "TX", {"ref_snap": "5000.0", "snap_change": "2570.0"}, "net income's change isn't its taxes' and benefits'"),
+        (MOOP, HUD, "DE", {"ref_hud": "0.0"}, "housing assistance's change isn't its levels'"),
+        (MOOP, MID, "NJ", {"state_income_tax_change": "-10000.0"}, "net income's change isn't its taxes' and benefits'"),
+        (MOOP, MID, "TX", {"incremental_moop_clawback": "-7270.66"}, "the loss isn't the fall in net income"),
+        (MOOP, MID, "TX", {"cut_fed_income_tax_change": "1.0"}, "two answers for fed_income_tax"),
+        (MOOP, SNAP, "WA", {"moop_reduction": "100.0"}, "care costs left aren't what the cut leaves"),
+        (MOOP, HUD, "TX", {"oop_savings": "100.0"}, "the saving isn't the cut"),
+        (MOOP, HIGH, "TX", {"baseline_moop": "50000.0", "remaining_moop": "6800.0"}, "care costs aren't the input"),
+        (MOOP, BOTH, "TX", {"apply_arc_levy": "False"}, "the wrong levy"),
+        (MOOP, MID, "TX", {"arc_surcharge": "10.0"}, "the wrong levy"),
+    ],
+)
+def test_a_row_that_contradicts_itself_is_caught(tmp_path, file, case, state, values, report):
+    def change(rows):
+        found = [r for r in rows if (r["case"], r["state"]) == (case, state) and float(r.get("oop_offset_share", 1)) == 1]
+        assert len(found) == 1 and all(found[0][k] != v for k, v in values.items())
+        found[0].update(values)
+        return rows
+
+    assert report in problems(edited(tmp_path, file, change))
+
+
+@pytest.mark.parametrize(("file", "case"), [("households", "single_250_300:DE"), ("moop_offsets", f"{MID}:NJ")])
+def test_a_household_in_another_state_or_year_is_caught(tmp_path, file, case):
+    def move(inputs):
+        inputs[case]["households"]["household"]["state_code"] = {"2026": "TX"}
+
+    def later(inputs):
+        inputs[case]["people"][who]["age"] = {"2027": 80}
+
+    assert f"{case} is a household in" in problems(edited(tmp_path, f"{file}/inputs.json", move))
+    assert f"{case} gives age for 2027" in problems(edited(tmp_path, f"{file}/inputs.json", later))
 
 
 OTHER_ENGINE = {"policyengine-us": "2.154.3", "policyengine-core": "3.49.41"}

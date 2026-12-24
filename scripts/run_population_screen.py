@@ -123,7 +123,12 @@ def screen_default_income(sim) -> np.ndarray:
     return values
 
 
-def default_against_gross(default, gross, sources) -> dict:
+def single_precision_step(values) -> np.ndarray:
+    """The most that storing each value in single precision can move it."""
+    return 0.5 * np.spacing(np.abs(values).astype(np.float32)).astype(np.float64)
+
+
+def default_against_gross(default, gross, sources, parts=None) -> dict:
     """What `pop.income_difference_explained` needs to tell whether losses explain
     every gap between the screen's default and SSI's gross income.
 
@@ -132,11 +137,21 @@ def default_against_gross(default, gross, sources) -> dict:
     gross income the sources as they are, for every person: then the losses'
     own dollars are the whole difference. `default` is monthly; `gross` and
     `sources` are annual.
+
+    "Match" means to within the rounding the engine itself does. It adds the
+    stored sources up for gross income in single precision, one rounding for
+    each source that isn't zero. For the default it adds in double precision
+    and stores the answer in single, but it starts from the parts each source
+    is itself a sum of (`parts` counts them), restoring each part to the exact
+    cent where it can: at most two roundings a part.
     """
+    parts = parts or dict.fromkeys(sources, 1)
     floored = sum(np.maximum(v, 0.0) for v in sources.values()) / 12
     size = sum(np.abs(v) for v in sources.values()) / 12
     off = np.abs(gross - sum(sources.values())) / 12
     off_share = np.divide(off, size, out=np.where(off > 0, np.inf, off), where=size > 0)
+    gross_rounding = sum((v != 0).astype(float) for v in sources.values()) * single_precision_step(12 * size)
+    default_rounding = single_precision_step(default) + sum(2 * parts[k] * single_precision_step(v) for k, v in sources.items()) / 12
     has_loss = np.any([v < 0 for v in sources.values()], axis=0)
     gap = np.abs(default - gross / 12)
     differs = gap > 0.01
@@ -149,6 +164,9 @@ def default_against_gross(default, gross, sources) -> dict:
         "largest_gap_from_floored_sources": float(np.max(np.abs(default - floored), initial=0.0)),
         "largest_gap_of_ssi_gross_from_its_sources": float(np.max(off, initial=0.0)),
         "largest_share_of_ssi_gross_from_its_sources": float(np.max(off_share, initial=0.0)),
+        # Written so that an amount that isn't a number counts.
+        "records_off_from_floored_sources_by_more_than_rounding": int(np.sum(~(np.abs(default - floored) <= default_rounding))),
+        "records_with_gross_off_by_more_than_rounding": int(np.sum(~(12 * off <= gross_rounding))),
         "records_with_a_missing_amount": int(np.sum(~np.isfinite(default + gross + size))),
         "records_with_a_loss_by_source": {k: int(np.sum(v < 0)) for k, v in sources.items() if np.any(v < 0)},
     }
@@ -158,6 +176,12 @@ def unearned_sources(sim) -> list[str]:
     """SSI's unearned sources and the ones it excludes, as ssi_gross_unearned_income reads them."""
     income = sim.tax_benefit_system.parameters(f"{pop.YEAR}-01-01").gov.ssa.ssi.income
     return list(dict.fromkeys([*income.sources.unearned, *income.exclusions.unearned_sources]))
+
+
+def parts_of(variables, name) -> int:
+    """How many stored amounts a source is a sum of, as the screen takes sums apart."""
+    adds = getattr(variables[name], "adds", None) if name in variables else None
+    return sum(parts_of(variables, part) for part in adds) if isinstance(adds, (list, tuple)) and adds else 1
 
 
 def income_summary(monthly, weight) -> dict:
@@ -201,7 +225,9 @@ def input_checks(s, weight, care, sim) -> dict:
         "income_check_passes": written["in_bands"],
         "screen_default": income_summary(default, w),
         "ssi_gross": income_summary(gross / 12, w),
-        "screen_default_against_ssi_gross": default_against_gross(default, gross, sources),
+        "screen_default_against_ssi_gross": default_against_gross(
+            default, gross, sources, {v: parts_of(sim.tax_benefit_system.variables, v) for v in sources}
+        ),
     }
     return result
 

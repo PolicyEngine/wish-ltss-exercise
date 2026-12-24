@@ -117,7 +117,8 @@ def case_situation(state, applicant, spouse, values, resources):
             "medicaid_ltss_reported_gross_unearned_income": {
                 # Reported gross unearned income includes the interest and
                 # dividends reported below, so it is SSI's unearned income
-                # before SSI's interest and dividend exclusion.
+                # before SSI's interest and dividend exclusion. No less than
+                # zero, since the screen reads -1 as "not reported".
                 MONTH: max(float(values["model:ssi_gross_unearned_income"][i]) / 12, 0.0)
             },
             # The screen's own default also takes off other pretax payroll contributions, such

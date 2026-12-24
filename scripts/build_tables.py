@@ -139,6 +139,15 @@ def check_scenarios(metas: dict[str, dict]) -> None:
             raise RuntimeError(f"{name} ran as {meta['scenario']}, exempting {meta['exempt_age']}, at {meta['rates']}")
 
 
+def check_household_levies(households: dict, moop: dict) -> None:
+    """Fail unless the household runs charged the levies the page names, in the screen's month."""
+    for name, meta, levies in (("households", households, ("hr4289", "arc_exempt_62")), ("moop_offsets", moop, ("arc_exempt_62",))):
+        if meta["levies"] != {k: LEVIES[k].settings for k in levies}:
+            raise RuntimeError(f"{name} charged {meta['levies']}")
+    if households["month"] != population.MONTH:
+        raise RuntimeError(f"the household screen ran for {households['month']}")
+
+
 def check_breakdowns(name: str, run: dict) -> None:
     """Fail unless each breakdown adds up to the scenario's national levy."""
     for key in ("decile", "state", "head_age", "worker_age"):
@@ -156,19 +165,39 @@ def check_second_route(meta: dict, baseline: dict, reform: dict, check: dict) ->
         raise RuntimeError("results/direct_totals/check.json isn't the comparison of these three files")
 
 
-def check_population(passes: list[dict], validation: dict) -> None:
-    """Fail unless piece B ran on the pins and its rule lets the results be published."""
+def check_population(passes: list[dict], hand: dict, validation: dict) -> None:
+    """Fail unless piece B's files come from one run on the pins and its rule lets the results be published.
+
+    The rule's evidence is read again here, so the stored decision has to follow from it.
+    """
+    checks = validation["checks"]
+    times = checks["5_done_by_16_december"]["all_timestamps"]
+    if hand["finished_utc"] != times["hand_checks"]:
+        raise RuntimeError("validation.json covers another run than hand_checks.json")
     for number, meta in enumerate(passes, 1):
         if meta["pass"] != number or meta["dataset_sha256_checked"] != pins.DATASET_SHA256:
             raise RuntimeError(f"pass{number}.json holds pass {meta['pass']} on data file {meta['dataset_sha256_checked']}")
-        if validation["checks"]["5_done_by_16_december"]["all_timestamps"][f"pass{number}"] != meta["finished_utc"]:
+        report = meta["input_checks"].get("screen_default_against_ssi_gross")
+        same = (
+            times[f"pass{number}"] == meta["finished_utc"]
+            and checks["4_income_default_plausible"]["screen_default_against_ssi_gross_by_pass"][str(number)] == report
+        )
+        if not same:
             raise RuntimeError(f"validation.json covers another run than pass{number}.json")
+        checked = hand["passes_checked"][str(number)]
+        if (checked["finished_utc"], checked["npz_sha256"]) != (meta["finished_utc"], meta["npz_sha256"]):
+            raise RuntimeError(f"hand_checks.json covers another run than pass{number}.json")
+        if meta["month"] != population.MONTH:
+            raise RuntimeError(f"pass{number}.json is for {meta['month']}")
         found = (meta["versions"], meta["policyengine_us_commit"])
         wanted = {"policyengine-us": pins.POLICYENGINE_US_VERSION, "policyengine-core": pins.POLICYENGINE_CORE_VERSION}
         if found != (wanted, pins.POLICYENGINE_US_COMMIT):
             raise RuntimeError(f"a population pass ran on {found}")
-        if not population.income_difference_explained(meta["input_checks"].get("screen_default_against_ssi_gross")):
+        if not population.income_difference_explained(report):
             raise RuntimeError("losses and rounding don't explain the screen's default income, so piece B can't be published")
+    needed = {name[0]: check["passes"] for name, check in checks.items() if name[0] in "0123"}
+    if needed != dict.fromkeys("0123", True):
+        raise RuntimeError(f"piece B needs checks 0 to 3 to pass before it can be published: {needed}")
     if validation["results_may_be_published"] is not True:
         raise RuntimeError("validation.json says piece B can't be published")
 
@@ -698,8 +727,9 @@ def main() -> int:
     check_scenarios({name: run["meta"] for name, run in runs.items()})
     for name, run in runs.items():
         check_breakdowns(name, run)
-    piece_b = {f: json.loads((RESULTS / "population" / f"{f}.json").read_text()) for f in ("pass1", "pass2", "validation")}
-    check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["validation"])
+    piece_b = {f: json.loads((RESULTS / "population" / f"{f}.json").read_text()) for f in ("pass1", "pass2", "hand_checks", "validation")}
+    check_population([piece_b["pass1"], piece_b["pass2"]], piece_b["hand_checks"], piece_b["validation"])
+    check_household_levies(metas["households"], metas["moop_offsets"])
     parts = ["# Results\n"]
     if runs:
         first = next(iter(runs.values()))["meta"]

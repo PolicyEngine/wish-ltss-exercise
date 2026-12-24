@@ -4,8 +4,8 @@
 included, from the results files. The summary must hold each one once, word for
 word, and what it says in words ("about four-fifths", "only the Texas
 applicant") must be true of the results. A result with the wrong sign, a missing
-or repeated row, or a scenario run with other settings than its label stops the
-check.
+or repeated row, a row that contradicts itself, or a scenario run with other
+settings than its label stops the check.
 
 docs/summary-reviewed-text.txt holds the rest of the summary, as people checked
 it against the bills, ARC's report and the engine, with a marker where each
@@ -99,6 +99,52 @@ class Results:
         self.moop = keyed(whole_cut, ("case", "state"), cases, "moop_offsets.csv")
         self.piece_b = read(folder / "population" / "validation.json")
         self.inputs = {**read(homes / "inputs.json"), **read(moop / "inputs.json")}
+        self.check_screen_rows()
+        self.check_moop_rows()
+
+    def check_household(self, case: str, st: str) -> None:
+        state = self.inputs[f"{case}:{st}"]["households"]["household"]["state_code"]
+        need(state == {"2026": st}, f"{case}:{st} is a household in {state}")
+
+    def check_screen_rows(self) -> None:
+        """Each screen row's amounts, limits, gaps, tests and answer agree."""
+        for (case, st, who), x in self.screen.items():
+            self.check_household(case, st)
+            here = f"{case} in {st}, {who}:"
+            get = lambda name, x=x: float(x[name])  # noqa: E731
+            limit = float(re.search(r"\$([\d,]+)", x["income_threshold"])[1].replace(",", ""))
+            if x["pathway"] == "INSTITUTIONAL_MEDICALLY_NEEDY":
+                need(limit == self.given(case, st, who, "medicaid_ltss_cost_of_care"), f"{here} another cost of care than its input")
+            # The text gives the limit in whole dollars.
+            need(abs(limit - get("countable_income") - get("income_gap")) <= 0.5, f"{here} the income gap isn't the limit less the income")
+            need(get("resource_gap") == get("resource_threshold") - get("resources_tested"), f"{here} the resource gap isn't the limit less the resources")
+            free = true(x["equity_exception"]) or get("home_equity") == 0
+            need((x["equity_gap"] == "") == free, f"{here} an equity gap where none applies, or none where one does")
+            need(free or get("equity_gap") == get("equity_limit") - get("home_equity"), f"{here} the equity gap isn't the limit less the equity")
+            for test, holds in {"income": get("income_gap") >= 0, "resource": get("resource_gap") >= 0, "equity": free or get("equity_gap") >= 0}.items():
+                need(true(x[f"{test}_eligible"]) == holds, f"{here} doesn't pass or fail on its {test} as the gap says")
+            need(true(x["passes"]) == all(true(x[f"{test}_eligible"]) for test in ("income", "resource", "equity")), f"{here} the answer isn't its three tests'")
+
+    def check_moop_rows(self) -> None:
+        """Each out-of-pocket row's changes are its levels', and the levy applies where the case says."""
+        for (case, st), x in self.moop.items():
+            self.check_household(case, st)
+            here = f"{case} in {st}:"
+            get = lambda name, x=x: float(x[name])  # noqa: E731
+            levied = case in (BOTH, LEVY_ONLY)
+            need(true(x["apply_arc_levy"]) == levied == (get("arc_surcharge") != 0), f"{here} the wrong levy")
+            close = lambda a, b, what, here=here: need(abs(a - b) < 0.05, f"{here} {what}: {a:,.2f} and {b:,.2f}")  # noqa: E731
+            close(get("snap_change"), get("ref_snap") - get("base_snap"), "SNAP's change isn't its levels'")
+            close(get("hud_assistance_change"), get("ref_hud") - get("base_hud"), "housing assistance's change isn't its levels'")
+            close(get("remaining_moop"), get("baseline_moop") - get("moop_reduction"), "care costs left aren't what the cut leaves")
+            close(get("oop_savings"), get("moop_reduction"), "the saving isn't the cut")
+            close(get("baseline_moop"), self.given(case, st, "applicant", "other_medical_expenses"), "care costs aren't the input")
+            taxes_and_benefits = get("fed_income_tax_change") + get("state_income_tax_change") - get("snap_change") - get("hud_assistance_change")
+            if not levied:  # with a levy, the changes from current law include the levy's own
+                close(get("household_net_income_change"), -taxes_and_benefits, "net income's change isn't its taxes' and benefits'")
+                close(get("household_net_income_change"), -get("incremental_moop_clawback"), "the loss isn't the fall in net income")
+                for name in ("fed_income_tax", "state_income_tax", "snap", "hud_assistance"):
+                    close(get(f"cut_{name}_change"), get(f"{name}_change"), f"two answers for {name}")
 
     def check_groups(self, k: str, name: str) -> None:
         """A breakdown adds up to its scenario's national levy, and divides whole levies and net costs by all workers."""
@@ -141,7 +187,8 @@ class Results:
 
     def setting(self, case: str, st: str, who: str, name: str):
         """The same, for one that isn't a number."""
-        (value,) = self.inputs[f"{case}:{st}"]["people"][who][name].values()
+        ((period, value),) = self.inputs[f"{case}:{st}"]["people"][who][name].items()
+        need(period in ("2026", "2026-07"), f"{case}:{st} gives {name} for {period}")
         return value
 
     def alone(self, case: str, st: str) -> bool:
@@ -198,7 +245,7 @@ def statements(r: Results) -> dict[str, bool | None]:
 
 
 def financing(r: Results) -> dict[str, bool | None]:
-    B, n, main = 1e9, r.nation, [r.nation[k] for k in COLUMNS]
+    B, n, main, every = 1e9, r.nation, [r.nation[k] for k in COLUMNS], list(r.nation.values())
     age = r.meta[A]["exempt_age"]
     us, core = (r.meta[H]["versions"][p] for p in ("policyengine-us", "policyengine-core"))
     file, revision = r.meta[H]["dataset"].rsplit("/", 1)[1].split("@")
@@ -210,7 +257,9 @@ def financing(r: Results) -> dict[str, bool | None]:
     taxes = [x["group_existing_payroll_taxes"] + x["group_state_local_income_tax"] for x in main]
     benefits = [x["group_premium_tax_credit"] + x["group_benefits"] for x in main]
     eased = ("group_federal_income_tax", "group_existing_payroll_taxes", "group_state_local_income_tax", "group_premium_tax_credit", "group_benefits")
-    less_owed = all(x[part] > 0 for x in main for part in eased)
+    less_owed = all(x[part] > 0 for x in every for part in eased)
+    for x in every:
+        positive(x["surcharge_employer"] + x["group_wages"], "the employer saving")
     ages_kept = all(m["bases"]["share_people_age_differs_2024_2026"] == 0 for m in r.meta.values())
     money = [[f"{x['surcharge_total'] / B:.2f}" for x in main]] + [
         [signed(v / B) for v in values]
@@ -240,7 +289,7 @@ def financing(r: Results) -> dict[str, bool | None]:
         f"We estimate that employers, workers and the self-employed would pay ${n[H]['surcharge_total'] / B:.1f} billion in 2026 under H.R. 4289's levy, and ${levies[0] / B:.0f} billion to ${levies[-1] / B:.0f} billion under ARC's rate, depending on the age cutoff we use for ARC's exemption.": levies == sorted(levies),
         "If employers cut wages to hold their federal payroll costs fixed, as we assume, household net income would fall by about four-fifths of each levy.": all(0.78 < -x["group_net_income"] / x["surcharge_total"] < 0.82 for x in n.values()),
         "Employers would save on existing payroll taxes as they cut wages, and households would owe less in existing taxes and receive slightly more in benefits.": less_owed
-        and all(b < 0.02 * x["surcharge_total"] for x, b in zip(main, benefits, strict=True)),
+        and all(x["group_premium_tax_credit"] + x["group_benefits"] < 0.02 * x["surcharge_total"] for x in every),
         "We simulate 2026 without advancing anyone's age,": ages_kept,
         "In our runs, employers cut wages until their total federal payroll cost, levy included, returns to its earlier level.": all(abs(x["employer_cost_gap"]) < 1e6 for x in n.values()),
         "Because we don't advance ages from 2024 to 2026,": ages_kept,
@@ -251,15 +300,15 @@ def financing(r: Results) -> dict[str, bool | None]:
         f"H.R. 4289's levy on them would average {dollars(workers[H]['65+'][levy])} per worker, employer half included.": None,
         "We ran all five cutoffs and show three below.": None,
         f"For a single main case we exempt workers {age} and older, the lower of the two year-end 2026 cutoffs and the one in our household examples.": None,
-        grid(["$ billions, 2026", *map(column, COLUMNS)], [[label, *cells] for label, cells in zip(labels, money, strict=True)] + [["Offsets as a share of the levy", *(f"{offsets(x):.1%}" for x in main)]]): less_owed and all(x["group_wages"] < 0 for x in main),
+        grid(["$ billions, 2026", *map(column, COLUMNS)], [[label, *cells] for label, cells in zip(labels, money, strict=True)] + [["Offsets as a share of the levy", *(f"{offsets(x):.1%}" for x in main)]]): less_owed and all(x["group_wages"] < 0 for x in every),
         "Rows from wages to benefits sum to the change in household net income, up to rounding.": all(
-            abs(parts(x) - x["group_net_income"]) < 5e6 and abs(x["group_health_costs"]) + abs(x["group_other_market_income"]) < 5e6 for x in main
+            abs(parts(x) - x["group_net_income"]) < 5e6 and abs(x["group_health_costs"]) + abs(x["group_other_market_income"]) < 5e6 for x in every
         ),
-        "Employers cut wages by less than their share of the levy, since they save on existing payroll taxes as wages fall.": all(0 < -x["group_wages"] < x["surcharge_employer"] for x in main),
+        "Employers cut wages by less than their share of the levy, since they save on existing payroll taxes as wages fall.": all(0 < -x["group_wages"] < x["surcharge_employer"] for x in every),
         "We count that saving, with households' lower taxes and higher benefits, in the offsets.": all(
             abs(gain + sum(x[part] for part in eased) - x["surcharge_total"] - x["group_net_income"]) < 5e6 for x, gain in zip(main, saving, strict=True)
         ),
-        "The fall in federal income tax alone equals about a tenth of each levy.": all(0.09 < x["group_federal_income_tax"] / x["surcharge_total"] < 0.115 for x in main),
+        "The fall in federal income tax alone equals about a tenth of each levy.": all(0.09 < x["group_federal_income_tax"] / x["surcharge_total"] < 0.115 for x in every),
         grid(
             ["Income decile", "H.R. 4289 levy", "H.R. 4289 net cost", "ARC levy", "ARC net cost"],
             [[d, *(whole(positive(dec[k][d][c], f"decile {d}'s {c}")) for k in (H, A) for c in (levy, cost))] for d in map(str, range(1, 11))],
@@ -279,7 +328,7 @@ def eligibility(r: Results) -> dict[str, bool | None]:
     now = {k: true(v["passes"]) for k, v in r.screen.items()}
     at = lambda case, st="TX": r.screen[case, st, "applicant"]  # noqa: E731
     number = lambda text: float(re.search(r"\$([\d,]+)", text)[1].replace(",", ""))  # noqa: E731
-    income = {c: r.given(c, "TX", "applicant", "medicaid_ltss_reported_gross_unearned_income") for c in [*SINGLES, *COUPLES]}
+    income = {c: one([r.given(c, st, "applicant", "medicaid_ltss_reported_gross_unearned_income") for st in SCREEN_STATES], f"{c}'s income") for c in [*SINGLES, *COUPLES]}
     in_facility = all(
         r.setting(*k, "medicaid_ltss_setting") == "INSTITUTIONAL" and r.given(*k, "social_security_retirement") == 12 * r.given(*k, "medicaid_ltss_reported_gross_unearned_income")
         for k in r.screen
@@ -298,13 +347,12 @@ def eligibility(r: Results) -> dict[str, bool | None]:
             return "Passes as medically needy" if ok else "Fails as medically needy"
         which = {"single_resources_12k": "resource", "single_home_900k": "equity", "single_home_1250k": "equity"}.get(case, "resource" if case in COUPLES else "income")
         gap = float(x[f"{which}_gap"])
-        need(ok == (gap >= 0), f"{case} in {st} doesn't pass or fail on its {which}")
         need(all(true(x[f"{other}_eligible"]) for other in ("income", "resource", "equity") if other != which), f"{case} in {st} fails another test than its {which}")
         return f"{'Passes' if ok else 'Fails'}, ${whole(abs(gap))} {'under' if ok else 'over'}"
 
     homes = {c: one([float(at(c, st)["home_equity"]) for st in SCREEN_STATES], f"{c}'s home") for c in ("single_home_900k", "single_home_1250k")}
     rows = {f"Single, ${whole(income[c])} income": c for c in ("single_modest", "single_250_300", "single_above_300")}
-    rows |= {f"Single, ${whole(float(at('single_resources_12k')['resources_tested']))} saved": "single_resources_12k"}
+    rows |= {f"Single, ${whole(one([float(at('single_resources_12k', st)['resources_tested']) for st in SCREEN_STATES], 'the savings'))} saved": "single_resources_12k"}
     rows |= {f"Single, ${whole(equity)} home": c for c, equity in homes.items()} | {"Couple, spouse at home": "couple_spouse_63"}
 
     couple = lambda st, k: one([float(at(c, st)[k]) for c in COUPLES], f"the couples' {k} in {st}")  # noqa: E731
@@ -320,6 +368,11 @@ def eligibility(r: Results) -> dict[str, bool | None]:
     both = [(FACILITY, st, who) for st in SCREEN_STATES for who in ("applicant", "spouse")]
     levy = {(c, k): one([sum(float(r.levies[c, st, k][f"surcharge_{p}"]) for p in HR4289_RATES) for st in SCREEN_STATES], f"{c}'s levy") for c in COUPLES for k in (H, A)}  # fmt: skip
 
+    couple_unit = [r.inputs[f"{FACILITY}:{st}"]["marital_units"]["couple"] for st in SCREEN_STATES]
+    together = all(
+        u["medicaid_ltss_spouses_requesting_or_receiving_institutional_services_in_same_facility"]["2026-07"] is True and u["medicaid_ltss_spouses_months_in_same_institutional_facility"]["2026-07"] > 0
+        for u in couple_unit
+    )
     income_check = r.piece_b["checks"]["4_income_default_plausible"]
     amount = {b: one([float(v["monthly_benefit"]) for k, v in r.benefit.items() if k[3] == b], f"the {b} benefit") for b in (SIX_QUARTERS, FULL)}
     counted = {k: true(v["passes_if_counted_as_income"]) for k, v in r.benefit.items()}
@@ -353,7 +406,8 @@ def eligibility(r: Results) -> dict[str, bool | None]:
         f"Washington sets a state minimum of ${whole(wa_share)} for the spouse, so the same couple passes its ${whole(wa_top)} threshold with ${whole(spare)} to spare.": wa_top - held == spare and wa_top - wa_share == top - share,
         f"Washington also lets the ${whole(income['single_above_300'])} applicant qualify as medically needy while their cost of care, which we set at ${whole(care['single_above_300'])} a month, exceeds that income.": now["single_above_300", "WA", "applicant"] and care["single_above_300"] > income["single_above_300"],
         f"At a cost of ${whole(care[LOW_COST])} a month, they would fail by ${whole(short)}.": not now[LOW_COST, "WA", "applicant"],
-        "In our ninth type, two 85-year-old spouses in the same facility both pass in all three states, on one joint budget in Texas and Delaware and on two individual budgets in Washington.": all(now[k] and r.given(*k, "age") == 85 for k in both)
+        "In our ninth type, two 85-year-old spouses in the same facility both pass in all three states, on one joint budget in Texas and Delaware and on two individual budgets in Washington.": together
+        and all(now[k] and r.given(*k, "age") == 85 for k in both)
         and [r.screen[k]["unit_size"] for k in both] == ["2", "2", "2", "2", "1", "1"],
         f"Counting both halves, H.R. 4289's levy on a spouse who would otherwise earn ${whole(wages)} comes to ${whole(one([levy[c, H] for c in COUPLES], 'the levy'))} a year, and ARC's to ${whole(levy['couple_spouse_58', A])} for a 58-year-old spouse and nothing for a 63-year-old.": levy["couple_spouse_63", A] == 0,
         "every result stays the same under either levy, because the spouse's wages fall outside the applicant's income test.": all(true(v["screen_unchanged"]) for v in r.levies.values()),
@@ -440,8 +494,9 @@ def out_of_pocket(r: Results) -> dict[str, bool | None]:
 
 
 def squash(text: str) -> str:
-    """One space between words, tables without their padding, and marks where a paragraph (¶¶), table row or list item (¶) starts."""
-    text = re.sub(r"(?m)^\|(\s*:?-{3,}:?\s*\|)+$", lambda m: "|" + "---|" * (m[0].count("|") - 1), text.strip())
+    """One space between words, tables without their padding, and marks where a paragraph (¶¶), table row or list item (¶) starts, a line is indented (¶>) or a heading runs on."""
+    text = re.sub(r"(?m)^(#.*)\n(?!\s*\n)", r"\1 ¶ ", re.sub(r"(?m)^[ \t]+(?=\S)", "¶> ", text.strip()))  # a heading's end, an indent
+    text = re.sub(r"(?m)^\|(\s*:?-{3,}:?\s*\|)+$", lambda m: "|" + "---|" * (m[0].count("|") - 1), text)
     return re.sub(r"\s+", " ", re.sub(r"\n(?=\||\d\. )", " ¶ ", re.sub(r"\n\s*\n", " ¶¶ ", text)))
 
 

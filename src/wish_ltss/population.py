@@ -302,9 +302,9 @@ def income_difference_explained(report: dict | None) -> bool:
     23 December 2026). `report` is run_population_screen.py's `default_against_gross`.
     """
     limits = {
-        "largest_gap_from_floored_sources": 0.01,  # dollars a month
         "largest_share_among_those_without_a_loss": 1e-6,  # single precision holds about seven digits
-        "largest_share_of_ssi_gross_from_its_sources": 1e-6,
+        "records_off_from_floored_sources_by_more_than_rounding": 1,
+        "records_with_gross_off_by_more_than_rounding": 1,
         "records_with_a_missing_amount": 1,
     }
     return report is not None and all(name in report and 0 <= report[name] < limit for name, limit in limits.items())
